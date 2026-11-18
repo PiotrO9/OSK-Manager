@@ -1,0 +1,9 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "osk-manager",
+    "compatibility_date": "2026-11-18",
+    "observability": { "enabled": true },
+    "routes": [
+        { "pattern": "osk-manager.piotr-ostrowski.eu", "custom_domain": true },
+    ],
+}

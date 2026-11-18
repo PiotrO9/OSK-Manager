@@ -1,3 +1,5 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { localizePages } from './build/localizePages';
 
@@ -10,11 +12,44 @@ if (routeVariant !== 'en' && routeVariant !== 'pl') {
 export default defineNuxtConfig({
     hooks: {
         'pages:extend': (pages) => localizePages(pages, routeVariant),
+        'nitro:init': (nitro) => {
+            if (nitro.options.preset !== 'cloudflare-module') return;
+
+            nitro.hooks.hook('compiled', async () => {
+                const path = join(nitro.options.output.publicDir, '_headers');
+                const contents = await readFile(path, 'utf8');
+                const sections = contents.split(/(?=^\/)/m);
+                const isBuildMetadata = (section: string) =>
+                    section.startsWith('/_nuxt/builds/');
+
+                // Cloudflare combines matching headers. Apply metadata rules
+                // after the asset wildcard and replace its cache duration.
+                const metadata = sections
+                    .filter(isBuildMetadata)
+                    .sort((a, b) => a.indexOf('\n') - b.indexOf('\n'))
+                    .map((section) =>
+                        section.replace(
+                            /^  cache-control:/im,
+                            '  ! cache-control\n  cache-control:',
+                        ),
+                    );
+                const other = sections.filter(
+                    (section) => !isBuildMetadata(section),
+                );
+                await writeFile(
+                    path,
+                    [...other, ...metadata]
+                        .map((section) => section.trimEnd())
+                        .join('\n') + '\n',
+                );
+            });
+        },
     },
     nitro: {
         replace: { __OSK_ROUTE_VARIANT__: JSON.stringify(routeVariant) },
+        cloudflare: { deployConfig: true, nodeCompat: true },
     },
-    compatibilityDate: '2025-07-15',
+    compatibilityDate: '2025-07-17',
     devtools: { enabled: true },
     aiReady: false,
     skewProtection: false,

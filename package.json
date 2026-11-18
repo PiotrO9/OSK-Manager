@@ -24,6 +24,8 @@
     },
     "scripts": {
         "build": "nuxt build",
+        "build:cloudflare": "nuxt build --preset cloudflare_module --dotenv .env.cloudflare",
+        "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy --env-file .env.cloudflare",
         "dev": "nuxt dev",
         "generate": "nuxt generate",
         "api:types": "openapi-typescript http://localhost:3001/openapi.json -o app/types/generated/api.ts",
@@ -78,6 +80,7 @@
         "shadcn-nuxt": "^2.8.2",
         "tailwindcss": "^4.3.3",
         "vitest": "^5.0.5",
-        "vue-tsc": "^3.3.13"
+        "vue-tsc": "^3.3.13",
+        "wrangler": "4.164.0"
     }
 }
