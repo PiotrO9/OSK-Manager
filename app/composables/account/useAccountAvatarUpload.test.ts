@@ -66,7 +66,7 @@ describe('useAccountAvatarUpload', () => {
         });
     });
 
-    it('rejects avatars larger than 5 MB before upload', async () => {
+    it('rejects avatars larger than 4 MB before upload', async () => {
         const addToast = vi.fn();
 
         installVueGlobals({ addToast });
@@ -80,7 +80,7 @@ describe('useAccountAvatarUpload', () => {
 
         await avatar.handleAvatarFileChange(
             fileInputEvent(
-                new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'large.png', {
+                new File([new Uint8Array(4_000_000 + 1)], 'large.png', {
                     type: 'image/png',
                 }),
             ),
@@ -90,7 +90,7 @@ describe('useAccountAvatarUpload', () => {
         expect(addToast).toHaveBeenCalledWith({
             variant: 'error',
             title: 'Plik za duży',
-            description: 'Maksymalny rozmiar avatara to 5 MB.',
+            description: 'Maksymalny rozmiar avatara to 4 MB.',
         });
     });
 

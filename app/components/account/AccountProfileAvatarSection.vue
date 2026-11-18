@@ -89,7 +89,7 @@ function chooseAvatar(): void {
                         </button>
                     </TooltipTrigger>
                     <TooltipContent side="top" align="end">
-                        JPEG, PNG lub WebP, maksymalnie 5 MB.
+                        JPEG, PNG lub WebP, maksymalnie 4 MB.
                     </TooltipContent>
                 </Tooltip>
             </TooltipProvider>

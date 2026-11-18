@@ -287,13 +287,13 @@ describe('useVehicleEditPage', () => {
         expect(page.hasPendingPhoto.value).toBe(false);
 
         input.select(
-            new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'large.png', {
+            new File([new Uint8Array(4_000_000 + 1)], 'large.png', {
                 type: 'image/png',
             }),
         );
         page.handlePhotoFileInputChange({ target: input } as unknown as Event);
         expect(page.photoUploadError.value).toBe(
-            'Plik jest za duży. Maksymalny rozmiar to 5 MB.',
+            'Plik jest za duży. Maksymalny rozmiar to 4 MB.',
         );
         expect(input.files).toHaveLength(0);
         expect(createUrl).not.toHaveBeenCalled();

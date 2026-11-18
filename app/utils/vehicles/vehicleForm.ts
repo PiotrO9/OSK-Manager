@@ -3,7 +3,7 @@ import type { Vehicle, VehicleWritePayload } from '~/types/vehicles/vehicle';
 export const VEHICLE_MODEL_YEAR_MIN = 1900;
 export const VEHICLE_MODEL_YEAR_MAX = 2100;
 export const VEHICLE_MILEAGE_KM_MAX = 99_999_999;
-export const VEHICLE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const VEHICLE_PHOTO_MAX_BYTES = 4_000_000;
 export const VEHICLE_PHOTO_ACCEPTED_TYPES = [
     'image/jpeg',
     'image/png',
@@ -165,7 +165,7 @@ export function validateVehiclePhotoFile(
     }
 
     if (file.size > VEHICLE_PHOTO_MAX_BYTES) {
-        return 'Plik jest za duży. Maksymalny rozmiar to 5 MB.';
+        return 'Plik jest za duży. Maksymalny rozmiar to 4 MB.';
     }
 
     return null;

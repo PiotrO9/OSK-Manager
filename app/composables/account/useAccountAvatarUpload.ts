@@ -4,7 +4,7 @@ import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 import { requestBffData } from '../core/useApi';
 import { useAppToast } from '../core/useAppToast';
 
-const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const MAX_AVATAR_BYTES = 4_000_000;
 const ALLOWED_AVATAR_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 interface UseAccountAvatarUploadInput {
@@ -54,7 +54,7 @@ export function useAccountAvatarUpload(input: UseAccountAvatarUploadInput) {
             addToast({
                 variant: 'error',
                 title: 'Plik za duży',
-                description: 'Maksymalny rozmiar avatara to 5 MB.',
+                description: 'Maksymalny rozmiar avatara to 4 MB.',
             });
 
             return;

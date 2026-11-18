@@ -147,13 +147,13 @@ describe('vehicle form utilities', () => {
         expect(
             validateVehiclePhotoFile({
                 type: 'image/jpeg',
-                size: 5 * 1024 * 1024 + 1,
+                size: 4_000_000 + 1,
             }),
-        ).toBe('Plik jest za duży. Maksymalny rozmiar to 5 MB.');
+        ).toBe('Plik jest za duży. Maksymalny rozmiar to 4 MB.');
         expect(
             validateVehiclePhotoFile({
                 type: 'image/webp',
-                size: 5 * 1024 * 1024,
+                size: 4_000_000,
             }),
         ).toBeNull();
     });

@@ -62,8 +62,8 @@ Wykonuj na odizolowanym środowisku z rzeczywistym backendem. Zapisz wersję FE 
 ## COM-08 — Zdjęcie profilowe i walidacja pliku [P2]
 
 - **Wymaganie:** `REQ-COM-08` — obsługiwane zdjęcie zapisuje się, a niepoprawne pliki są odrzucane.
-- **Dane/warunki:** konto inne niż demo; mały plik PNG/JPEG/WebP, plik tekstowy i obraz większy niż 5 MB; brak danych wrażliwych na zdjęciu.
-- **Kroki i wynik:** (1) Na `/konto` wybierz „Zmień zdjęcie” i poprawny plik. Po zapisie widoczny jest obraz; po odświeżeniu pozostaje. (2) Wybierz plik tekstowy. Pojawia się komunikat „Nieobsługiwany format”; poprzednie zdjęcie pozostaje. (3) Wybierz obraz >5 MB. Pojawia się „Plik za duży”; poprzednie zdjęcie pozostaje.
+- **Dane/warunki:** konto inne niż demo; mały plik PNG/JPEG/WebP, plik tekstowy i obraz większy niż 4 MB; brak danych wrażliwych na zdjęciu.
+- **Kroki i wynik:** (1) Na `/konto` wybierz „Zmień zdjęcie” i poprawny plik. Po zapisie widoczny jest obraz; po odświeżeniu pozostaje. (2) Wybierz plik tekstowy. Pojawia się komunikat „Nieobsługiwany format”; poprzednie zdjęcie pozostaje. (3) Wybierz obraz >4 MB. Pojawia się „Plik za duży”; poprzednie zdjęcie pozostaje.
 - **Stan końcowy/powtórzenie:** przywróć obraz testowy zgodny ze stanem bazowym; plik w storage może wymagać osobnego sprzątania.
 - **Źródła:** `FE/OSK-Manager-FE/app/composables/account/useAccountAvatarUpload.ts`, `app/components/account/AccountProfileAvatarSection.vue`, `BE/src/routes/auth.routes.ts`.
 
