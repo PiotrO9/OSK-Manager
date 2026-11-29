@@ -12,7 +12,7 @@ import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import { formatLessonRatingValue } from '~/utils/lessons/myReviews';
 
-defineProps<{
+const props = defineProps<{
     schools: readonly DrivingSchool[];
     nextItem: ScheduleLessonItem | null;
     todayCount: number;
@@ -24,6 +24,9 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{ retry: [] }>();
+const studentPhoneHref = useInstructorLessonContact(() =>
+    props.isLoading ? null : props.nextItem,
+);
 </script>
 
 <template>
@@ -51,6 +54,7 @@ const emit = defineEmits<{ retry: [] }>();
             <DashboardNextLessonCard
                 :item="nextItem"
                 role="INSTRUCTOR"
+                :student-phone-href="studentPhoneHref"
                 :is-loading="isLoading"
             />
 

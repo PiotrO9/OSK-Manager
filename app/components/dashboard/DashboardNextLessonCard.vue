@@ -10,6 +10,7 @@ import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 const props = defineProps<{
     item: ScheduleLessonItem | null;
     role: 'STUDENT' | 'INSTRUCTOR';
+    studentPhoneHref?: string | null;
     isLoading: boolean;
 }>();
 
@@ -113,6 +114,15 @@ const dateLabel = computed(() => {
                         <UserRound class="size-4" aria-hidden="true" />
                         {{ personLabel }}
                     </span>
+                    <UiButton
+                        v-if="role === 'INSTRUCTOR' && studentPhoneHref"
+                        as-child
+                        variant="outline"
+                        size="sm"
+                        class="min-h-11"
+                    >
+                        <a :href="studentPhoneHref">Zadzwoń do kursanta</a>
+                    </UiButton>
                     <span
                         v-if="item.vehicle"
                         class="inline-flex items-center gap-1.5"
