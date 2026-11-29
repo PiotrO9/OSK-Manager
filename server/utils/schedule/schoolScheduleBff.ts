@@ -6,6 +6,8 @@ import {
     type ScheduleItemResponse,
 } from '~~/server/utils/schedule/scheduleBff';
 
+import { upstreamRequest } from '~~/server/utils/upstream/upstreamRequest';
+
 const instructorRoster = z.object({
     instructors: z.array(
         z.object({
@@ -38,6 +40,7 @@ export async function bffAggregateSchoolSchedule(
     }
 
     const { instructors } = roster.data;
+    const absences = new Map<string, 'leave' | 'day_off'>();
     const results = await Promise.allSettled(
         instructors.map(async (instructor) => {
             const params = new URLSearchParams({
@@ -51,6 +54,27 @@ export async function bffAggregateSchoolSchedule(
                 upstreamBase,
                 params.toString(),
             );
+
+            if (dateFrom === dateTo) {
+                // Absence information is optional; a failed lookup must preserve the schedule.
+                const availability = await upstreamRequest<{
+                    available: boolean;
+                    reason?: string;
+                }>(event, upstreamBase, {
+                    path: `/instructors/${encodeURIComponent(instructor.id)}/availability/compute`,
+                    query: { date: dateFrom },
+                    fallbackError:
+                        'Nie udało się pobrać dostępności instruktora.',
+                }).catch(() => null);
+                const details = availability?.data;
+
+                if (
+                    details?.available === false &&
+                    (details.reason === 'leave' || details.reason === 'day_off')
+                ) {
+                    absences.set(instructor.id, details.reason);
+                }
+            }
 
             return schedule.data.items.map((item) => ({
                 ...item,
@@ -78,6 +102,13 @@ export async function bffAggregateSchoolSchedule(
 
     return {
         success: true as const,
-        data: { instructors, items, failedInstructorIds },
+        data: {
+            instructors: instructors.map((instructor) => ({
+                ...instructor,
+                absence: absences.get(instructor.id),
+            })),
+            items,
+            failedInstructorIds,
+        },
     };
 }

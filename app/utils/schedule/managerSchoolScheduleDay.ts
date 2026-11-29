@@ -13,7 +13,7 @@ import { displayPrimaryLine } from '~/utils/schedule/managerScheduleCalendarUtil
 
 export interface SchoolDaySchedule {
     items: ScheduleLessonItem[];
-    instructors: SchedulePersonRef[];
+    instructors: (SchedulePersonRef & { absence?: 'day_off' | 'leave' })[];
     failedInstructorIds: string[];
 }
 
@@ -154,7 +154,19 @@ export function buildSchoolDay(
             last = Math.max(last, entry.end);
         }
 
-        return { instructor, entries, failed: failed.has(instructor.id) };
+        const absenceLabel =
+            instructor.absence === 'leave'
+                ? 'Urlop'
+                : instructor.absence === 'day_off'
+                  ? 'Dzień wolny'
+                  : undefined;
+
+        return {
+            instructor,
+            entries,
+            absenceLabel,
+            failed: failed.has(instructor.id),
+        };
     });
 
     first = Math.floor(first / hourMs) * hourMs;

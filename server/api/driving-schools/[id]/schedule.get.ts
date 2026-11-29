@@ -47,6 +47,7 @@ export default defineEventHandler(async (event) => {
                     instructors: mockInstructorsListPayload(id).instructors.map(
                         ({ id, firstName, lastName }) => ({
                             id,
+                            absence: undefined,
                             firstName,
                             lastName,
                         }),

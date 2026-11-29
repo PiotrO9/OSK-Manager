@@ -120,17 +120,29 @@ const hasPartialError = computed(() =>
                                 v-for="{
                                     instructor,
                                     entries,
+                                    absenceLabel,
                                     failed,
                                 } in day.columns"
                                 :key="instructor.id"
                                 :aria-label="`Grafik: ${instructor.firstName} ${instructor.lastName}`"
                                 class="min-w-0 border-l"
+                                :class="{ 'bg-muted/60': absenceLabel }"
                             >
                                 <h3
                                     class="flex h-12 items-center justify-center border-b px-2 text-center text-sm font-semibold"
                                 >
-                                    {{ instructor.firstName }}
-                                    {{ instructor.lastName }}
+                                    <span
+                                        >{{ instructor.firstName }}
+                                        {{ instructor.lastName }}
+                                        <small
+                                            v-if="
+                                                absenceLabel && entries.length
+                                            "
+                                            class="text-muted-foreground block"
+                                        >
+                                            {{ absenceLabel }}
+                                        </small>
+                                    </span>
                                 </h3>
                                 <div
                                     class="relative"
@@ -149,6 +161,19 @@ const hasPartialError = computed(() =>
                                         class="bg-card text-destructive absolute inset-x-1 top-2 rounded p-2 text-sm"
                                     >
                                         Nie udało się pobrać grafiku.
+                                    </p>
+                                    <p
+                                        v-else-if="
+                                            !entries.length &&
+                                            !slotsError &&
+                                            !loading
+                                        "
+                                        class="text-muted-foreground pointer-events-none absolute inset-0 grid place-items-center px-3 text-center text-sm"
+                                    >
+                                        <span>{{
+                                            absenceLabel ??
+                                            'Brak zaplanowanych zajęć w tym dniu.'
+                                        }}</span>
                                     </p>
                                     <template v-else>
                                         <div

@@ -63,7 +63,17 @@ async function mockDay(page: Page, conflict = false) {
                 success: true,
                 data: {
                     items,
-                    instructors: [anna, jan],
+                    instructors: [
+                        anna,
+                        jan,
+                        { id: 'empty', firstName: 'Adam', lastName: 'Lis' },
+                        {
+                            id: 'off',
+                            firstName: 'Ewa',
+                            lastName: 'Kot',
+                            absence: 'day_off',
+                        },
+                    ],
                     failedInstructorIds: [],
                 },
             },
@@ -224,6 +234,15 @@ test('OSK-8: osobne kolumny i odświeżenie grafiku po zapisie jazdy', async ({
         name: 'Grafik: Jan Kowalski',
     });
 
+    const emptyColumn = page.getByRole('region', { name: 'Grafik: Adam Lis' });
+    const offColumn = page.getByRole('region', { name: 'Grafik: Ewa Kot' });
+
+    await expect(emptyColumn).toContainText(
+        'Brak zaplanowanych zajęć w tym dniu.',
+    );
+    await expect(offColumn).toContainText('Dzień wolny');
+    await expect(offColumn).toHaveClass(/bg-muted/);
+    await expect(emptyColumn).not.toHaveClass(/bg-muted/);
     await expect(annaColumn).toContainText('Ewa Kursant');
     const slot = janColumn.getByRole('button', { name: slotName });
 

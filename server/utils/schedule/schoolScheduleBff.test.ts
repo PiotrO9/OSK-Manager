@@ -1,10 +1,12 @@
 import type { H3Event } from 'h3';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bffUpstreamInstructorsList } from '../instructors/instructorsBff';
+import { upstreamRequest } from '~~/server/utils/upstream/upstreamRequest';
 import { bffScheduleManagerGet } from './scheduleBff';
 import { bffAggregateSchoolSchedule } from './schoolScheduleBff';
 
 vi.mock('../instructors/instructorsBff');
+vi.mock('~~/server/utils/upstream/upstreamRequest');
 vi.mock('./scheduleBff');
 
 describe('school schedule aggregation', () => {
@@ -72,9 +74,39 @@ describe('school schedule aggregation', () => {
                 return { success: true, data: { items } };
             },
         );
+        vi.mocked(upstreamRequest).mockImplementation(
+            async (_event, _base, options) => {
+                if (
+                    !options.path.includes('/empty/') &&
+                    !options.path.includes('/busy/')
+                )
+                    throw new Error('Availability unavailable');
+
+                const data = {
+                    available: false,
+                    reason: options.path.includes('/empty/')
+                        ? 'day_off'
+                        : 'leave',
+                };
+
+                return {
+                    data,
+                    response: new Response(),
+                    envelope: { success: true, data },
+                };
+            },
+        );
         const { data } = await read();
 
-        expect(data.instructors).toEqual(instructors);
+        expect(data.instructors.map((row) => row.id)).toEqual(
+            instructors.map((row) => row.id),
+        );
+        expect(data.instructors.map((row) => row.absence)).toEqual([
+            'leave',
+            'day_off',
+            undefined,
+            undefined,
+        ]);
         expect(data.failedInstructorIds).toEqual(['unavailable']);
         expect(data.items.map((item) => item.instructor?.id)).toEqual([
             'busy',
