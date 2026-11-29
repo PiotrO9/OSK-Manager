@@ -407,15 +407,16 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i czysty adres', async 
         name: 'Nawigacja tygodnia harmonogramu lekcji',
     });
 
-    const range = await weekToolbar.getByRole('group').boundingBox();
-    const count = await weekToolbar.getByText(/Lekcji:/).boundingBox();
+    const card = page
+        .locator('[data-slot="card"]')
+        .filter({ has: weekToolbar });
+    const cardBounds = await card.boundingBox();
+    const toolbarBounds = await weekToolbar.boundingBox();
 
-    expect(range).toBeTruthy();
-    expect(count).toBeTruthy();
-    expect(
-        Math.abs(range!.y + range!.height / 2 - count!.y - count!.height / 2),
-    ).toBeLessThan(3);
-    expect(count!.x - (range!.x + range!.width)).toBeLessThan(200);
+    expect(cardBounds).toBeTruthy();
+    expect(toolbarBounds).toBeTruthy();
+    expect(toolbarBounds!.y - cardBounds!.y).toBeCloseTo(17, 0);
+    expect(toolbarBounds!.x - cardBounds!.x).toBeCloseTo(21, 0);
 
     await weekToolbar
         .getByRole('button', {

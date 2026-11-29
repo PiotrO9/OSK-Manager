@@ -36,7 +36,6 @@ const props = withDefaults(
         showInstructorCount?: boolean;
         scopeBadgeLabel?: string;
         compactChrome?: boolean;
-        inlineToolbar?: boolean;
         showScheduleCountBadge?: boolean;
         /** Zwija lekcje zaczynające się o tej samej porze w jeden blok. */
         groupSameStart?: boolean;
@@ -142,27 +141,18 @@ defineExpose({
         :class="
             compactChrome
                 ? 'overflow-visible rounded-none border-0 bg-transparent py-0 shadow-none'
-                : inlineToolbar
-                  ? 'overflow-hidden rounded-xl py-0'
-                  : 'overflow-hidden rounded-2xl shadow-sm'
+                : 'overflow-hidden rounded-2xl shadow-sm'
         "
     >
         <UiCardContent
-            :class="
-                compactChrome
-                    ? 'space-y-3 p-0'
-                    : inlineToolbar
-                      ? 'space-y-2 p-2'
-                      : 'space-y-4 p-4'
-            "
+            :class="compactChrome ? 'space-y-3 p-0' : 'space-y-4 p-4'"
         >
             <CalendarPeriodToolbar
                 v-model:calendar-open="isCalendarOpen"
                 :is-loading="displayLoading"
                 :period-label="compactWeekRangeLabel"
                 :calendar-selected-model="calendarSelectedModel"
-                :compact="compactChrome || inlineToolbar"
-                :inline="inlineToolbar"
+                :compact="compactChrome"
                 :min-value="WEEK_PICKER_CALENDAR_MIN"
                 :max-value="WEEK_PICKER_CALENDAR_MAX"
                 aria-label="Nawigacja tygodnia harmonogramu lekcji"
@@ -171,17 +161,7 @@ defineExpose({
                 @previous-keydown="handleKeyDownWeekNav($event, 'prev')"
                 @next-keydown="handleKeyDownWeekNav($event, 'next')"
                 @calendar-update="handleCalendarUpdate"
-            >
-                <template
-                    v-if="inlineToolbar && showScheduleCountBadge"
-                    #actions
-                >
-                    <ManagerScheduleMetaBar
-                        :schedule-count-badge-label="scheduleCountBadgeLabel"
-                        :display-items-count="displayItems.length"
-                    />
-                </template>
-            </CalendarPeriodToolbar>
+            />
 
             <p
                 v-if="displayError"
@@ -193,9 +173,7 @@ defineExpose({
             </p>
 
             <ManagerScheduleMetaBar
-                v-if="
-                    !inlineToolbar && !compactChrome && showScheduleCountBadge
-                "
+                v-if="!compactChrome && showScheduleCountBadge"
                 :schedule-count-badge-label="scheduleCountBadgeLabel"
                 :display-items-count="displayItems.length"
             />
