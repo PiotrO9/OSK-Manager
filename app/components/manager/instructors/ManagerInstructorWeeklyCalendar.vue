@@ -126,11 +126,11 @@ watch(
             />
         </template>
 
-        <WeekCalendarToolbar
+        <CalendarPeriodToolbar
             v-if="!props.compact"
             v-model:calendar-open="isCalendarOpen"
             :is-loading="isLoading"
-            :compact-week-range-label="weekRangeCompactLabel"
+            :period-label="weekRangeCompactLabel"
             :calendar-selected-model="calendarSelected"
             :min-value="WEEK_PICKER_CALENDAR_MIN"
             :max-value="WEEK_PICKER_CALENDAR_MAX"

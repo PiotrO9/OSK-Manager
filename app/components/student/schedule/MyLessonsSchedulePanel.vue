@@ -74,9 +74,9 @@ const weekStart = defineModel<Date>('weekStart', {
             role="toolbar"
             aria-label="Nawigacja tygodnia harmonogramu"
         >
-            <WeekCalendarRangeNavigation
+            <CalendarPeriodNavigation
                 :is-loading="isLoading"
-                :compact-week-range-label="
+                :period-label="
                     formatManagerSchoolScheduleCompactWeekRangeLabel(weekStart)
                 "
                 compact

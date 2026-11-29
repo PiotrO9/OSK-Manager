@@ -4,13 +4,15 @@ import { ChevronLeft, ChevronRight } from '@lucide/vue';
 const props = withDefaults(
     defineProps<{
         isLoading: boolean;
-        compactWeekRangeLabel: string;
+        periodLabel: string;
         compact?: boolean;
+        mode?: 'week' | 'day';
         previousDisabled?: boolean;
         nextDisabled?: boolean;
     }>(),
     {
         compact: false,
+        mode: 'week',
         previousDisabled: false,
         nextDisabled: false,
     },
@@ -23,11 +25,8 @@ const emit = defineEmits<{
     nextKeydown: [event: KeyboardEvent];
 }>();
 
-const spacedWeekRangeLabel = computed(() =>
-    props.compactWeekRangeLabel.replace(
-        /(\d)\s*[-–]\s*(\d)/,
-        '$1\u202f–\u202f$2',
-    ),
+const displayLabel = computed(() =>
+    props.periodLabel.replace(/(\d)\s*[-–]\s*(\d)/, '$1\u202f–\u202f$2'),
 );
 </script>
 
@@ -36,14 +35,20 @@ const spacedWeekRangeLabel = computed(() =>
         class="border-border bg-background inline-flex w-full items-center justify-self-center overflow-hidden rounded-lg border shadow-xs sm:col-start-2 sm:w-auto"
         :class="props.compact ? 'h-9' : 'h-10'"
         role="group"
-        aria-label="Przejdź między tygodniami"
+        :aria-label="
+            mode === 'day'
+                ? 'Przejdź między dniami'
+                : 'Przejdź między tygodniami'
+        "
     >
         <UiButton
             type="button"
             variant="ghost"
             size="sm"
             class="border-border h-full shrink-0 rounded-none border-r px-2.5"
-            aria-label="Poprzedni tydzień"
+            :aria-label="
+                mode === 'day' ? 'Poprzedni dzień' : 'Poprzedni tydzień'
+            "
             :disabled="props.isLoading || props.previousDisabled"
             @click="emit('previous', $event)"
             @keydown="emit('previousKeydown', $event)"
@@ -59,14 +64,14 @@ const spacedWeekRangeLabel = computed(() =>
             "
             aria-live="polite"
         >
-            {{ spacedWeekRangeLabel }}
+            {{ displayLabel }}
         </p>
         <UiButton
             type="button"
             variant="ghost"
             size="sm"
             class="border-border h-full shrink-0 rounded-none border-l px-2.5"
-            aria-label="Następny tydzień"
+            :aria-label="mode === 'day' ? 'Następny dzień' : 'Następny tydzień'"
             :disabled="props.isLoading || props.nextDisabled"
             @click="emit('next', $event)"
             @keydown="emit('nextKeydown', $event)"

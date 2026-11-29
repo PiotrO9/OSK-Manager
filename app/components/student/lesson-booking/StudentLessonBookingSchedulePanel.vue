@@ -193,10 +193,10 @@ watch(
         heading-id="student-booking-week-heading"
     >
         <div class="bg-card sticky top-0 z-20 rounded-lg py-0.5 sm:static">
-            <WeekCalendarToolbar
+            <CalendarPeriodToolbar
                 v-model:calendar-open="calendarOpenModel"
                 :is-loading="isLoading"
-                :compact-week-range-label="weekRangeCompactLabel"
+                :period-label="weekRangeCompactLabel"
                 :calendar-selected-model="calendarSelected"
                 :min-value="calendarMin"
                 :max-value="calendarMax"

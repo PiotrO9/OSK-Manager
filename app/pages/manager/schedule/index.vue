@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { appPaths } from '~~/shared/routing/appPaths';
-import { ChevronLeft, ChevronRight } from '@lucide/vue';
+import { toCalendarDate, type DateValue } from '@internationalized/date';
 import {
     getPolishScheduleDay,
     getSchoolCalendarAnchor,
@@ -74,13 +74,21 @@ function selectWeek(monday: Date) {
     );
 }
 
-function changeDate(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const day = isoDateStringToCalendarDate(input.value);
+const dayCalendarOpen = ref(false);
+const dayFormatter = new Intl.DateTimeFormat('pl-PL', {
+    dateStyle: 'long',
+    timeZone: 'Europe/Warsaw',
+});
+const dayLabel = computed(() =>
+    dayFormatter.format(selectedDay.value.toDate('Europe/Warsaw')),
+);
 
-    if (day) return navigateSchedule('day', day);
+function selectDay(value: DateValue | DateValue[] | undefined) {
+    if (!value || Array.isArray(value)) return;
 
-    input.value = selectedDay.value.toString();
+    dayCalendarOpen.value = false;
+
+    return navigateSchedule('day', toCalendarDate(value));
 }
 
 function readSchoolIdFromQuery(): string {
@@ -221,51 +229,38 @@ usePageMeta({
                         >Tydzień</UiButton
                     >
                 </div>
-                <div v-if="isDayView" class="flex flex-wrap items-center gap-2">
-                    <UiButton
-                        variant="outline"
-                        size="icon"
-                        aria-label="Poprzedni dzień"
-                        @click="
-                            navigateSchedule(
-                                'day',
-                                selectedDay.subtract({ days: 1 }),
-                            )
-                        "
-                        ><ChevronLeft aria-hidden="true"
-                    /></UiButton>
-                    <label>
-                        <span class="sr-only">Data harmonogramu</span>
-                        <input
-                            type="date"
-                            class="border-input bg-background h-10 rounded-md border px-2"
-                            :value="selectedDay.toString()"
-                            @change="changeDate"
-                        />
-                    </label>
-                    <UiButton
-                        variant="outline"
-                        size="icon"
-                        aria-label="Następny dzień"
-                        @click="
-                            navigateSchedule(
-                                'day',
-                                selectedDay.add({ days: 1 }),
-                            )
-                        "
-                        ><ChevronRight aria-hidden="true"
-                    /></UiButton>
-                    <UiButton
-                        variant="outline"
-                        @click="
-                            navigateSchedule(
-                                'day',
-                                getPolishScheduleDay(new Date()),
-                            )
-                        "
-                        >Dzisiaj</UiButton
-                    >
-                </div>
+                <CalendarPeriodToolbar
+                    v-if="isDayView"
+                    v-model:calendar-open="dayCalendarOpen"
+                    mode="day"
+                    compact
+                    :period-label="dayLabel"
+                    :calendar-selected-model="selectedDay"
+                    @previous="
+                        navigateSchedule(
+                            'day',
+                            selectedDay.subtract({ days: 1 }),
+                        )
+                    "
+                    @next="
+                        navigateSchedule('day', selectedDay.add({ days: 1 }))
+                    "
+                    @calendar-update="selectDay"
+                >
+                    <template #actions>
+                        <UiButton
+                            variant="outline"
+                            size="sm"
+                            @click="
+                                navigateSchedule(
+                                    'day',
+                                    getPolishScheduleDay(new Date()),
+                                )
+                            "
+                            >Dzisiaj</UiButton
+                        >
+                    </template>
+                </CalendarPeriodToolbar>
             </div>
             <ManagerSchoolScheduleDay
                 v-if="isDayView"

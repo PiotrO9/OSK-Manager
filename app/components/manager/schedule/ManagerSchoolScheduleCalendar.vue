@@ -147,10 +147,10 @@ defineExpose({
         <UiCardContent
             :class="compactChrome ? 'space-y-3 p-0' : 'space-y-4 p-4'"
         >
-            <WeekCalendarToolbar
+            <CalendarPeriodToolbar
                 v-model:calendar-open="isCalendarOpen"
                 :is-loading="displayLoading"
-                :compact-week-range-label="compactWeekRangeLabel"
+                :period-label="compactWeekRangeLabel"
                 :calendar-selected-model="calendarSelectedModel"
                 :compact="compactChrome"
                 :min-value="WEEK_PICKER_CALENDAR_MIN"

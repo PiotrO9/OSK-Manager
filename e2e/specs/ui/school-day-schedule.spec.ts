@@ -289,7 +289,20 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i Wstecz', async ({
     await mockDay(page);
     await page.goto(route);
     await page.locator('html[data-app-ready="true"]').waitFor();
-    await page.getByRole('button', { name: 'Następny dzień' }).click();
+    const toolbar = page.getByRole('toolbar', {
+        name: 'Nawigacja dnia kalendarza',
+    });
+
+    await expect(toolbar).toContainText('13 lipca 2026');
+    await toolbar
+        .getByRole('button', { name: 'Wybierz dzień w kalendarzu' })
+        .click();
+    await page.locator('[data-value="2026-07-14"]').click();
+    await expect(toolbar).toContainText('14 lipca 2026');
+    await expect(page.locator('[data-value="2026-07-14"]')).not.toBeVisible();
+    await toolbar.getByRole('button', { name: 'Poprzedni dzień' }).click();
+    await expect(toolbar).toContainText('13 lipca 2026');
+    await toolbar.getByRole('button', { name: 'Następny dzień' }).click();
     await expect(page).toHaveURL(/date=2026-07-14/);
     await page.reload();
     await page.locator('html[data-app-ready="true"]').waitFor();
@@ -298,6 +311,22 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i Wstecz', async ({
     await expect(
         page.getByRole('grid', { name: /Harmonogram lekcji/ }),
     ).toBeVisible();
+    const weekToolbar = page.getByRole('toolbar', {
+        name: 'Nawigacja tygodnia harmonogramu lekcji',
+    });
+
+    await weekToolbar
+        .getByRole('button', {
+            name: 'Wybierz tydzień w kalendarzu',
+            exact: false,
+        })
+        .click();
+    await page.locator('[data-value="2026-07-22"]').click();
+    await expect(page).toHaveURL(/week=2026-07-20/);
+    await weekToolbar
+        .getByRole('button', { name: 'Poprzedni tydzień' })
+        .click();
+    await expect(page).toHaveURL(/week=2026-07-13/);
     await page.getByRole('button', { name: 'Dzień', exact: true }).click();
     await expect(page).toHaveURL(/date=2026-07-14/);
     await page.getByRole('button', { name: 'Dzisiaj', exact: true }).click();

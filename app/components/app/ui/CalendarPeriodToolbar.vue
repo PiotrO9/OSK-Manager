@@ -4,11 +4,12 @@ import { CalendarDays } from '@lucide/vue';
 
 const props = withDefaults(
     defineProps<{
-        isLoading: boolean;
-        compactWeekRangeLabel: string;
-        calendarSelectedModel: DateValue[];
-        minValue: DateValue;
-        maxValue: DateValue;
+        isLoading?: boolean;
+        mode?: 'day' | 'week';
+        periodLabel: string;
+        calendarSelectedModel: DateValue | DateValue[];
+        minValue?: DateValue;
+        maxValue?: DateValue;
         compact?: boolean;
         ariaLabel?: string;
         previousDisabled?: boolean;
@@ -16,7 +17,10 @@ const props = withDefaults(
     }>(),
     {
         compact: false,
-        ariaLabel: 'Nawigacja tygodnia kalendarza',
+        mode: 'week',
+        ariaLabel: undefined,
+        minValue: undefined,
+        maxValue: undefined,
         previousDisabled: false,
         nextDisabled: false,
     },
@@ -38,11 +42,17 @@ const calendarOpen = defineModel<boolean>('calendarOpen', { required: true });
         class="grid items-center sm:grid-cols-[1fr_auto_1fr]"
         :class="props.compact ? 'gap-2' : 'gap-3'"
         role="toolbar"
-        :aria-label="props.ariaLabel"
+        :aria-label="
+            props.ariaLabel ??
+            (mode === 'day'
+                ? 'Nawigacja dnia kalendarza'
+                : 'Nawigacja tygodnia kalendarza')
+        "
     >
-        <WeekCalendarRangeNavigation
+        <CalendarPeriodNavigation
             :is-loading="props.isLoading"
-            :compact-week-range-label="props.compactWeekRangeLabel"
+            :mode="mode"
+            :period-label="props.periodLabel"
             :compact="props.compact"
             :previous-disabled="props.previousDisabled"
             :next-disabled="props.nextDisabled"
@@ -52,7 +62,9 @@ const calendarOpen = defineModel<boolean>('calendarOpen', { required: true });
             @next-keydown="emit('nextKeydown', $event)"
         />
 
-        <div class="w-full justify-self-end sm:col-start-3 sm:w-auto">
+        <div
+            class="flex w-full items-center gap-2 justify-self-end sm:col-start-3 sm:w-auto"
+        >
             <UiPopover v-model:open="calendarOpen">
                 <UiPopoverTrigger as-child>
                     <UiButton
@@ -61,15 +73,26 @@ const calendarOpen = defineModel<boolean>('calendarOpen', { required: true });
                         size="sm"
                         class="w-full justify-center sm:w-auto"
                         :disabled="props.isLoading"
-                        aria-label="Wybierz tydzień w kalendarzu (poniedziałek do niedzieli)"
+                        :aria-label="
+                            mode === 'day'
+                                ? 'Wybierz dzień w kalendarzu'
+                                : 'Wybierz tydzień w kalendarzu (poniedziałek do niedzieli)'
+                        "
                     >
                         <CalendarDays class="size-4" aria-hidden="true" />
-                        Wybierz tydzień
+                        {{
+                            mode === 'day' ? 'Wybierz dzień' : 'Wybierz tydzień'
+                        }}
                     </UiButton>
                 </UiPopoverTrigger>
                 <UiPopoverContent class="w-auto p-0" align="end">
                     <UiCalendar
-                        multiple
+                        :multiple="mode === 'week'"
+                        :default-placeholder="
+                            Array.isArray(calendarSelectedModel)
+                                ? undefined
+                                : calendarSelectedModel
+                        "
                         fixed-weeks
                         :week-starts-on="1"
                         :min-value="props.minValue"
@@ -81,6 +104,7 @@ const calendarOpen = defineModel<boolean>('calendarOpen', { required: true });
                     />
                 </UiPopoverContent>
             </UiPopover>
+            <slot name="actions" />
         </div>
     </div>
 </template>
