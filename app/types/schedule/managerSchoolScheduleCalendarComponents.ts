@@ -9,7 +9,7 @@ export interface ManagerSchoolScheduleCalendarGridState {
     eventEditEnabled: boolean;
     practicePrimaryLine: 'student' | 'instructor';
     scheduleCountBadgeLabel: string;
-    scheduleItemsCount: number;
+    scheduleItemsCount?: number;
     showInstructorSubtitle: boolean;
     weekDays: ManagerSchoolScheduleWeekDay[];
     weekRangeLabel: string;

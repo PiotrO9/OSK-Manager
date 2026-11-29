@@ -252,6 +252,7 @@ usePageMeta({
                 class="pt-0 md:[&>[data-slot=card-content]]:px-5"
                 :school-id="schoolId"
                 :week-start="weekStart"
+                :show-schedule-count-badge="false"
                 event-edit-enabled
                 group-same-start
                 @update:week-start="selectWeek"

@@ -107,7 +107,9 @@ const calendarGridState = computed<ManagerSchoolScheduleCalendarGridState>(
         eventEditEnabled: props.eventEditEnabled,
         practicePrimaryLine: props.practicePrimaryLine,
         scheduleCountBadgeLabel: props.scheduleCountBadgeLabel,
-        scheduleItemsCount: displayItems.value.length,
+        scheduleItemsCount: props.showScheduleCountBadge
+            ? displayItems.value.length
+            : undefined,
         showInstructorSubtitle: props.showInstructorSubtitle,
         weekDays: weekDays.value,
         weekRangeLabel: weekRangeLabel.value,

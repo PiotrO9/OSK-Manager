@@ -73,7 +73,13 @@ function emitBlockKeydown(
             <UiBadge v-if="state.displayLoading" variant="secondary">
                 Ładowanie…
             </UiBadge>
-            <UiBadge v-else-if="!state.displayError" variant="outline">
+            <UiBadge
+                v-else-if="
+                    !state.displayError &&
+                    state.scheduleItemsCount !== undefined
+                "
+                variant="outline"
+            >
                 {{ state.scheduleCountBadgeLabel }}:
                 {{ state.scheduleItemsCount }}
             </UiBadge>
