@@ -33,13 +33,9 @@ const hasPartialError = computed(() =>
         :aria-busy="loading"
         class="min-w-0 space-y-3"
     >
-        <p
+        <ManagerSchoolScheduleDaySkeleton
             v-if="loading && !day.columns.length"
-            class="text-muted-foreground p-4"
-            role="status"
-        >
-            Ładowanie grafiku…
-        </p>
+        />
         <template v-else>
             <div
                 v-if="scheduleError || slotsError || hasPartialError"

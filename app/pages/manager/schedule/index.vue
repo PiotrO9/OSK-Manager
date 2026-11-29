@@ -188,7 +188,19 @@ usePageMeta({
             @retry="loadSchools"
         />
 
-        <template v-if="schoolId">
+        <template v-if="isDayView && !schoolsLoaded && !schoolsLoadError">
+            <div
+                aria-hidden="true"
+                class="flex min-h-10 flex-wrap items-center justify-between gap-3"
+            >
+                <UiSkeleton class="h-5 w-32 motion-reduce:animate-none" />
+                <UiSkeleton
+                    class="h-9 w-80 max-w-full motion-reduce:animate-none"
+                />
+            </div>
+            <ManagerSchoolScheduleDaySkeleton />
+        </template>
+        <template v-else-if="schoolId">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div
                     class="flex min-h-10 items-center gap-2.5 text-sm font-medium"

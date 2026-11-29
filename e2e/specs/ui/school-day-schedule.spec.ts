@@ -233,6 +233,55 @@ test.beforeEach(async ({ context, baseURL }) => {
     await authenticateMockUser(context, baseURL!, 'MANAGER');
 });
 
+test('OSK-8: szkielet grafiku czeka na dane szkoły i instruktorów', async ({
+    page,
+}) => {
+    await mockDay(page);
+    let releaseSchools!: () => void;
+    let releaseSchedule!: () => void;
+    const schoolsGate = new Promise<void>((resolve) => {
+        releaseSchools = resolve;
+    });
+    const scheduleGate = new Promise<void>((resolve) => {
+        releaseSchedule = resolve;
+    });
+
+    await page.route('**/api/driving-schools', async (route) => {
+        await schoolsGate;
+        await route.fallback();
+    });
+    await page.route('**/api/driving-schools/*/schedule?*', async (route) => {
+        await scheduleGate;
+        await route.fallback();
+    });
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    const loading = page.getByRole('status', {
+        name: 'Ładowanie dziennego grafiku',
+    });
+
+    try {
+        await expect(
+            loading.locator('[data-slot="skeleton"]:visible').first(),
+        ).toBeVisible();
+        releaseSchools();
+        await expect(
+            page
+                .getByRole('region', { name: 'Dzienny grafik instruktorów' })
+                .getByRole('status'),
+        ).toBeVisible();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(
+            loading.locator('[data-slot="skeleton"]:visible'),
+        ).toHaveCount(8);
+    } finally {
+        releaseSchools();
+        releaseSchedule();
+    }
+
+    await expect(page.getByRole('button', { name: slotName })).toBeVisible();
+    await expect(loading).toHaveCount(0);
+});
+
 test('OSK-8: osobne kolumny i odświeżenie grafiku po zapisie jazdy', async ({
     page,
 }) => {
