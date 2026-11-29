@@ -40,6 +40,10 @@ const schoolId = computed(
         schools.value[0]?.id ??
         '',
 );
+const viewOptions = [
+    { value: 'day', label: 'Dzień' },
+    { value: 'week', label: 'Tydzień' },
+] as const;
 const isDayView = computed(() => route.query.view === 'day');
 const selectedDay = computed(() => {
     const date = route.query.date;
@@ -193,7 +197,7 @@ usePageMeta({
                 aria-hidden="true"
                 class="flex min-h-10 flex-wrap items-center justify-between gap-3"
             >
-                <UiSkeleton class="h-5 w-32 motion-reduce:animate-none" />
+                <UiSkeleton class="h-10 w-40 motion-reduce:animate-none" />
                 <UiSkeleton
                     class="h-9 w-80 max-w-full motion-reduce:animate-none"
                 />
@@ -202,33 +206,12 @@ usePageMeta({
         </template>
         <template v-else-if="schoolId">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div
-                    class="flex min-h-10 items-center gap-2.5 text-sm font-medium"
-                >
-                    <span
-                        :class="
-                            isDayView
-                                ? 'text-foreground'
-                                : 'text-muted-foreground'
-                        "
-                        >Dzień</span
-                    >
-                    <UiSwitch
-                        aria-label="Widok tygodniowy"
-                        :model-value="!isDayView"
-                        @update:model-value="
-                            navigateSchedule($event ? 'week' : 'day')
-                        "
-                    />
-                    <span
-                        :class="
-                            isDayView
-                                ? 'text-muted-foreground'
-                                : 'text-foreground'
-                        "
-                        >Tydzień</span
-                    >
-                </div>
+                <SegmentedControl
+                    label="Widok harmonogramu"
+                    :options="viewOptions"
+                    :model-value="isDayView ? 'day' : 'week'"
+                    @update:model-value="navigateSchedule($event)"
+                />
                 <CalendarPeriodToolbar
                     v-if="isDayView"
                     v-model:calendar-open="dayCalendarOpen"
