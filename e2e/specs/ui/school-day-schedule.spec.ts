@@ -417,6 +417,19 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i czysty adres', async 
     expect(toolbarBounds).toBeTruthy();
     expect(toolbarBounds!.y - cardBounds!.y).toBeCloseTo(17, 0);
     expect(toolbarBounds!.x - cardBounds!.x).toBeCloseTo(21, 0);
+    const bottomInset = await card.evaluate((element) => {
+        const gridFrame = element.querySelector(
+            '[data-slot="card-content"]',
+        )!.lastElementChild!;
+
+        return (
+            element.getBoundingClientRect().bottom -
+            element.clientTop -
+            gridFrame.getBoundingClientRect().bottom
+        );
+    });
+
+    expect(bottomInset).toBeCloseTo(16, 0);
 
     await weekToolbar
         .getByRole('button', {

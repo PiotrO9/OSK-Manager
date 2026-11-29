@@ -249,7 +249,7 @@ usePageMeta({
             />
             <ManagerSchoolScheduleCalendar
                 v-else
-                class="pt-0 md:[&>[data-slot=card-content]]:px-5"
+                class="py-0 md:[&>[data-slot=card-content]]:px-5"
                 :school-id="schoolId"
                 :week-start="weekStart"
                 :show-schedule-count-badge="false"
