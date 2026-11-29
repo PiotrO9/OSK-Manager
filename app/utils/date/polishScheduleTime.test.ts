@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    getSchoolCalendarAnchor,
     isoInstantToPolishDatetimeLocal,
     polishLocalDateTimeToIso,
     polishSlotToIso,
@@ -30,6 +31,17 @@ describe('Polish schedule time', () => {
         expect(
             isoInstantToPolishDatetimeLocal('2026-09-24T22:30:00.000Z'),
         ).toBe('2026-09-25T00:30');
+    });
+
+    it('anchors calendar navigation on the Warsaw Monday before UTC midnight', () => {
+        const day = getSchoolCalendarAnchor(new Date('2026-07-12T22:30:00Z'));
+
+        expect([
+            day.getFullYear(),
+            day.getMonth() + 1,
+            day.getDate(),
+            day.getDay(),
+        ]).toEqual([2026, 7, 13, 1]);
     });
 
     it('returns neutral values for invalid inputs', () => {

@@ -1,7 +1,10 @@
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import { labelForInstructorEventStatusRaw } from '~/utils/events/instructorEventStatusDisplay';
 import { isScheduleInstructorEvent } from '~/utils/schedule/scheduleInstructorEvent';
-import { formatDateOnly } from '~/utils/date/weeklyCalendarDates';
+import {
+    formatPolishScheduleTime,
+    getPolishScheduleDay,
+} from '~/utils/date/polishScheduleTime';
 
 /** Oś czasu: 7:00-19:00 (12 h x 60 px). */
 export const BASE_HOUR = 7;
@@ -19,7 +22,7 @@ export function isoToHm(iso: string): string {
         return '00:00';
     }
 
-    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    return formatPolishScheduleTime(date);
 }
 
 export function isoToDateStr(iso: string): string {
@@ -29,7 +32,7 @@ export function isoToDateStr(iso: string): string {
         return '';
     }
 
-    return formatDateOnly(date);
+    return getPolishScheduleDay(date).toString();
 }
 
 export function slotTopPx(startTimeHm: string): number {

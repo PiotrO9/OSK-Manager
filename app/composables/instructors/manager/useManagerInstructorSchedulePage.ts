@@ -1,3 +1,4 @@
+import { getSchoolCalendarAnchor } from '~/utils/date/polishScheduleTime';
 import {
     getMonday,
     weekRangeFromMonday,
@@ -28,7 +29,11 @@ export function useManagerInstructorSchedulePage() {
         const parsed = typeof value === 'string' ? new Date(value) : null;
 
         return getMonday(
-            parsed && Number.isFinite(parsed.getTime()) ? parsed : new Date(),
+            getSchoolCalendarAnchor(
+                parsed && Number.isFinite(parsed.getTime())
+                    ? parsed
+                    : undefined,
+            ),
         );
     }
 

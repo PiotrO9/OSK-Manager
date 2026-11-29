@@ -1,3 +1,4 @@
+import { getSchoolCalendarAnchor } from '~/utils/date/polishScheduleTime';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 import {
     getMonday,
@@ -14,7 +15,7 @@ export function useMyLessonsPage() {
     const { session } = useAuthSession();
     const { fetchMySchedule } = useScheduleApi();
 
-    const weekStart = ref<Date>(getMonday(new Date()));
+    const weekStart = ref<Date>(getMonday(getSchoolCalendarAnchor()));
     const items = ref<ScheduleLessonItem[]>([]);
     const isLoading = ref(false);
     const errorMessage = ref<string | null>(null);
@@ -161,7 +162,7 @@ export function useMyLessonsPage() {
     }
 
     function handleToday(): void {
-        weekStart.value = getMonday(new Date());
+        weekStart.value = getMonday(getSchoolCalendarAnchor());
     }
 
     function handleEventStatusChange(payload: {

@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { appPaths } from '~~/shared/routing/appPaths';
 import { CalendarClock, CarFront, ChevronRight, UserRound } from '@lucide/vue';
+import {
+    formatPolishScheduleTime,
+    POLISH_TIME_ZONE,
+} from '~/utils/date/polishScheduleTime';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 
 const props = defineProps<{
@@ -27,16 +31,13 @@ const dateLabel = computed(() => {
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '';
 
     const day = new Intl.DateTimeFormat('pl-PL', {
+        timeZone: POLISH_TIME_ZONE,
         weekday: 'long',
         day: 'numeric',
         month: 'long',
     }).format(start);
-    const time = new Intl.DateTimeFormat('pl-PL', {
-        hour: '2-digit',
-        minute: '2-digit',
-    });
 
-    return `${day}, ${time.format(start)}–${time.format(end)}`;
+    return `${day}, ${formatPolishScheduleTime(start)}–${formatPolishScheduleTime(end)}`;
 });
 </script>
 

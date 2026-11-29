@@ -24,8 +24,8 @@ function scheduleLesson(
         kind: 'lesson',
         type: 'PRACTICE',
         status: 'SCHEDULED',
-        startTime: '2026-08-10T09:00:00',
-        endTime: '2026-08-10T10:00:00',
+        startTime: '2026-08-10T09:00:00+02:00',
+        endTime: '2026-08-10T10:00:00+02:00',
         instructor: {
             id: 'instructor-1',
             firstName: 'Jan',
@@ -51,18 +51,18 @@ describe('useManagerSchoolScheduleCalendar', () => {
     it('groups parent schedule items by date and stacks same-start lessons deterministically', async () => {
         const later = scheduleLesson({
             id: 'later',
-            startTime: '2026-08-10T11:00:00',
-            endTime: '2026-08-10T12:00:00',
+            startTime: '2026-08-10T11:00:00+02:00',
+            endTime: '2026-08-10T12:00:00+02:00',
         });
         const sameStartSecond = scheduleLesson({
             id: 'b-same-start',
-            startTime: '2026-08-10T09:00:00',
-            endTime: '2026-08-10T10:30:00',
+            startTime: '2026-08-10T09:00:00+02:00',
+            endTime: '2026-08-10T10:30:00+02:00',
         });
         const sameStartFirst = scheduleLesson({
             id: 'a-same-start',
-            startTime: '2026-08-10T09:00:00',
-            endTime: '2026-08-10T10:00:00',
+            startTime: '2026-08-10T09:00:00+02:00',
+            endTime: '2026-08-10T10:00:00+02:00',
         });
 
         const { useManagerSchoolScheduleCalendar } =

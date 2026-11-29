@@ -1,4 +1,6 @@
 import { appPaths } from '~~/shared/routing/appPaths';
+export { formatScheduleLessonDateTime as formatManagerInstructorScheduleRangeLabel } from '~/utils/schedule/managerScheduleLessonTable';
+
 export interface ManagerInstructorScheduleRouteLike {
     params: {
         id?: unknown;
@@ -22,19 +24,6 @@ export function getManagerInstructorScheduleInstructorId(
     route: ManagerInstructorScheduleRouteLike,
 ): string {
     return getManagerInstructorScheduleRouteString(route.params.id);
-}
-
-export function formatManagerInstructorScheduleRangeLabel(iso: string): string {
-    const d = new Date(iso);
-
-    if (Number.isNaN(d.getTime())) {
-        return iso;
-    }
-
-    return new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    }).format(d);
 }
 
 export function formatManagerInstructorScheduleWeekCompact(

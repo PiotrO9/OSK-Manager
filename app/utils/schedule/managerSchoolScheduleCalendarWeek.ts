@@ -1,3 +1,4 @@
+import { getSchoolCalendarAnchor } from '~/utils/date/polishScheduleTime';
 import type { DateValue } from '@internationalized/date';
 import { toDate } from 'reka-ui/date';
 import type {
@@ -19,7 +20,7 @@ const WEEK_RANGE_LABEL_OPTIONS: Intl.DateTimeFormatOptions = {
 
 export function buildManagerSchoolScheduleWeekDays(
     weekStart: Date,
-    today = new Date(),
+    today = getSchoolCalendarAnchor(),
 ): ManagerSchoolScheduleWeekDay[] {
     const start = getMonday(weekStart);
     const todayStr = formatDateOnly(today);

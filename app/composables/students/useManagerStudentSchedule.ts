@@ -1,3 +1,4 @@
+import { getSchoolCalendarAnchor } from '~/utils/date/polishScheduleTime';
 import type { Ref } from 'vue';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import type { StudentDetail } from '~/types/students/student';
@@ -12,7 +13,7 @@ export function useManagerStudentSchedule(input: {
     student: Ref<StudentDetail | null>;
 }) {
     const { fetchScheduleForStudent } = useScheduleApi();
-    const scheduleWeekStart = ref<Date>(getMonday(new Date()));
+    const scheduleWeekStart = ref<Date>(getMonday(getSchoolCalendarAnchor()));
     const scheduleItems = ref<ScheduleLessonItem[]>([]);
     const scheduleLoading = ref(false);
     const scheduleError = ref<string | null>(null);

@@ -1,3 +1,4 @@
+import { POLISH_TIME_ZONE } from '~/utils/date/polishScheduleTime';
 import type {
     ScheduleLessonItem,
     SchedulePersonRef,
@@ -12,6 +13,7 @@ export function formatScheduleLessonDateTime(iso: string): string {
     }
 
     return new Intl.DateTimeFormat('pl-PL', {
+        timeZone: POLISH_TIME_ZONE,
         dateStyle: 'short',
         timeStyle: 'short',
     }).format(d);

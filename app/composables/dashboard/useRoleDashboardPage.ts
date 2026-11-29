@@ -1,3 +1,4 @@
+import { getPolishScheduleDay } from '~/utils/date/polishScheduleTime';
 import type { CurrentUserCourseItem } from '~/types/courses/course';
 import type { LessonRatingsSummary } from '~/types/lessons/lessonRating';
 import type { StudentPaymentsSummary } from '~/types/payments/payment';
@@ -6,13 +7,6 @@ import { getMyCoursesFeaturedCourse } from '~/utils/courses/myCoursesPage';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 
 type DashboardRole = 'STUDENT' | 'INSTRUCTOR';
-
-function formatDateKey(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
-        2,
-        '0',
-    )}-${String(date.getDate()).padStart(2, '0')}`;
-}
 
 function emptyPaymentsSummary(): StudentPaymentsSummary {
     return {
@@ -57,11 +51,16 @@ export function useRoleDashboardPage(role: () => DashboardRole) {
     });
     const nextItem = computed(() => upcomingItems.value[0] ?? null);
     const todayItems = computed(() => {
-        const today = formatDateKey(new Date());
+        const today = getPolishScheduleDay(new Date()).toString();
 
-        return scheduleItems.value.filter(
-            (item) => formatDateKey(new Date(item.startTime)) === today,
-        );
+        return scheduleItems.value.filter((item) => {
+            const start = new Date(item.startTime);
+
+            return (
+                Number.isFinite(start.getTime()) &&
+                getPolishScheduleDay(start).toString() === today
+            );
+        });
     });
     const featuredCourse = computed(() =>
         getMyCoursesFeaturedCourse(courses.value),
@@ -76,15 +75,15 @@ export function useRoleDashboardPage(role: () => DashboardRole) {
     async function load(): Promise<void> {
         const sequence = ++loadSequence;
         const currentRole = role();
-        const dateFrom = formatDateKey(new Date());
-        const end = new Date();
+        const today = getPolishScheduleDay(new Date());
+        const dateFrom = today.toString();
+        const dateTo = today.add({ days: 13 }).toString();
 
-        end.setDate(end.getDate() + 13);
         isLoading.value = true;
         errorMessage.value = null;
 
         const failures: string[] = [];
-        const schedulePromise = fetchMySchedule(dateFrom, formatDateKey(end))
+        const schedulePromise = fetchMySchedule(dateFrom, dateTo)
             .then((items) => {
                 if (sequence === loadSequence) scheduleItems.value = items;
             })

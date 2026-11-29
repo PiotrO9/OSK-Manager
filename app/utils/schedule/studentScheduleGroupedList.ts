@@ -1,3 +1,7 @@
+import {
+    formatPolishScheduleTime,
+    getPolishScheduleDay,
+} from '~/utils/date/polishScheduleTime';
 import type { StatusTone } from '~/types/ui';
 import type {
     ScheduleLessonItem,
@@ -17,7 +21,7 @@ export function getStudentScheduleDateKeyFromIso(iso: string): string {
         return iso.slice(0, 10);
     }
 
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return getPolishScheduleDay(d).toString();
 }
 
 export function formatStudentScheduleDateLabel(dateKey: string): string {
@@ -41,10 +45,7 @@ export function formatStudentScheduleTime(iso: string): string {
         return iso;
     }
 
-    return new Intl.DateTimeFormat('pl-PL', {
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(d);
+    return formatPolishScheduleTime(d);
 }
 
 export function displayStudentScheduleTimeRange(

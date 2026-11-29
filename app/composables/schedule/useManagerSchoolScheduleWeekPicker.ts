@@ -1,3 +1,4 @@
+import { getSchoolCalendarAnchor } from '~/utils/date/polishScheduleTime';
 import type { DateValue } from '@internationalized/date';
 import {
     getMonday,
@@ -19,7 +20,9 @@ export function useManagerSchoolScheduleWeekPicker({
     parentWeekStart,
     updateParentWeekStart,
 }: UseManagerSchoolScheduleWeekPickerOptions) {
-    const initialWeekStart = getMonday(parentWeekStart() ?? new Date());
+    const initialWeekStart = getMonday(
+        parentWeekStart() ?? getSchoolCalendarAnchor(),
+    );
     const localWeekStart = ref<Date>(initialWeekStart);
     const isCalendarOpen = ref(false);
     const calendarSelected = shallowRef<DateValue[]>(

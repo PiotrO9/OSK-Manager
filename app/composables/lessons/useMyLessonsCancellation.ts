@@ -1,3 +1,4 @@
+import { formatScheduleLessonDateTime } from '~/utils/schedule/managerScheduleLessonTable';
 import type { ComputedRef } from 'vue';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
@@ -103,19 +104,6 @@ function isScheduledPracticeLesson(lesson: ScheduleLessonItem): boolean {
     );
 }
 
-function formatIsoLocal(iso: string): string {
-    const d = new Date(iso);
-
-    if (Number.isNaN(d.getTime())) {
-        return iso;
-    }
-
-    return new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    }).format(d);
-}
-
 function formatLessonTimeRange(lesson: ScheduleLessonItem): string {
-    return `${formatIsoLocal(lesson.startTime)} - ${formatIsoLocal(lesson.endTime)}`;
+    return `${formatScheduleLessonDateTime(lesson.startTime)} - ${formatScheduleLessonDateTime(lesson.endTime)}`;
 }

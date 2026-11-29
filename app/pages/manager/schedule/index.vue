@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { appPaths } from '~~/shared/routing/appPaths';
+import { getSchoolCalendarAnchor } from '~/utils/date/polishScheduleTime';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 
@@ -25,7 +26,9 @@ const weekFromQuery = computed(() => {
 
     const date = new Date(value);
 
-    return Number.isFinite(date.getTime()) ? date : undefined;
+    return Number.isFinite(date.getTime())
+        ? getSchoolCalendarAnchor(date)
+        : undefined;
 });
 
 function readSchoolIdFromQuery(): string {

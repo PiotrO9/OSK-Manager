@@ -1,6 +1,32 @@
-import { fromDate, parseDateTime, toZoned } from '@internationalized/date';
+import {
+    fromDate,
+    parseDateTime,
+    toCalendarDate,
+    toZoned,
+} from '@internationalized/date';
 
 export const POLISH_TIME_ZONE = 'Europe/Warsaw';
+
+const schoolTimeFormatter = new Intl.DateTimeFormat('pl-PL', {
+    timeZone: POLISH_TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+});
+
+export function formatPolishScheduleTime(instant: Date): string {
+    return schoolTimeFormatter.format(instant);
+}
+
+export function getPolishScheduleDay(instant: Date) {
+    return toCalendarDate(fromDate(instant, POLISH_TIME_ZONE));
+}
+
+/** Local Date fields used by the week picker represent the school's calendar date. */
+export function getSchoolCalendarAnchor(instant = new Date()): Date {
+    const { year, month, day } = getPolishScheduleDay(instant);
+
+    return new Date(year, month - 1, day);
+}
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;

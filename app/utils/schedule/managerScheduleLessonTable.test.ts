@@ -26,7 +26,7 @@ function lesson(
 describe('managerScheduleLessonTable', () => {
     it('formats valid date-times and preserves invalid raw values', () => {
         expect(formatScheduleLessonDateTime('not-a-date')).toBe('not-a-date');
-        expect(formatScheduleLessonDateTime('2026-09-12T08:15:00')).toContain(
+        expect(formatScheduleLessonDateTime('2026-09-12T06:15:00Z')).toContain(
             '08:15',
         );
     });

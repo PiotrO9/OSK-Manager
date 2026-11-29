@@ -48,6 +48,33 @@ describe('student schedule grouped list utilities', () => {
         );
     });
 
+    it.each([
+        [
+            '2026-07-14T22:30:00Z',
+            '2026-07-14T23:30:00Z',
+            '2026-07-15',
+            'środa, 15 lipca',
+            '00:30 - 01:30',
+        ],
+        [
+            '2026-01-15T15:00:00Z',
+            '2026-01-15T16:30:00Z',
+            '2026-01-15',
+            'czwartek, 15 stycznia',
+            '16:00 - 17:30',
+        ],
+    ])(
+        'groups and labels %s using the Polish schedule day',
+        (startTime, endTime, date, label, timeRange) => {
+            const lesson = item({ startTime, endTime });
+
+            expect(buildStudentScheduleDayGroups([lesson])).toEqual([
+                { date, label, items: [lesson] },
+            ]);
+            expect(displayStudentScheduleTimeRange(lesson)).toBe(timeRange);
+        },
+    );
+
     it('groups schedule items by day and sorts days and items', () => {
         const groups = buildStudentScheduleDayGroups([
             item({

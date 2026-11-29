@@ -1,3 +1,4 @@
+import { formatPolishScheduleTime } from '~/utils/date/polishScheduleTime';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import {
     isoToDateStr,
@@ -75,9 +76,7 @@ export function formatEarliestScheduleStartLabel(
         return '--:--';
     }
 
-    return `${String(times[0]!.getHours()).padStart(2, '0')}:${String(
-        times[0]!.getMinutes(),
-    ).padStart(2, '0')}`;
+    return formatPolishScheduleTime(times[0]!);
 }
 
 export function getSameStartScheduleItems(
