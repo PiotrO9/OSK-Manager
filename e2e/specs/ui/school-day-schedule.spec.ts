@@ -362,7 +362,7 @@ test('OSK-8: mobilny wybór i odświeżenie po konflikcie', async ({ page }) => 
         .toBeGreaterThan(before.slotReads);
 });
 
-test('OSK-8: polska data, dzień/tydzień, odświeżenie i Wstecz', async ({
+test('OSK-8: polska data, dzień/tydzień, odświeżenie i czysty adres', async ({
     page,
 }) => {
     await mockDay(page);
@@ -371,6 +371,9 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i Wstecz', async ({
     const toolbar = page.getByRole('toolbar', {
         name: 'Nawigacja dnia kalendarza',
     });
+
+    await expect(page).toHaveURL(/\/menedzer\/harmonogram$/);
+    const historyLength = await page.evaluate(() => history.length);
 
     await expect(toolbar).toContainText('13 lipca 2026');
     await toolbar
@@ -382,10 +385,12 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i Wstecz', async ({
     await toolbar.getByRole('button', { name: 'Poprzedni dzień' }).click();
     await expect(toolbar).toContainText('13 lipca 2026');
     await toolbar.getByRole('button', { name: 'Następny dzień' }).click();
-    await expect(page).toHaveURL(/date=2026-07-14/);
+    await expect(toolbar).toContainText('14 lipca 2026');
+    await expect(page).toHaveURL(/\/menedzer\/harmonogram$/);
     await page.reload();
     await page.locator('html[data-app-ready="true"]').waitFor();
-    await expect(page).toHaveURL(/date=2026-07-14/);
+    await expect(toolbar).toContainText('14 lipca 2026');
+    await expect(page).toHaveURL(/\/menedzer\/harmonogram$/);
     const selector = page.getByRole('radiogroup', {
         name: 'Widok harmonogramu',
     });
@@ -409,18 +414,18 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i Wstecz', async ({
         })
         .click();
     await page.locator('[data-value="2026-07-22"]').click();
-    await expect(page).toHaveURL(/week=2026-07-20/);
+    await expect(weekToolbar).toContainText(/20\s*–\s*26/);
     await weekToolbar
         .getByRole('button', { name: 'Poprzedni tydzień' })
         .click();
-    await expect(page).toHaveURL(/week=2026-07-13/);
+    await expect(weekToolbar).toContainText(/13\s*–\s*19/);
     await week.press('ArrowLeft');
     await expect(day).toBeChecked();
-    await expect(page).toHaveURL(/date=2026-07-14/);
+    await expect(toolbar).toContainText('14 lipca 2026');
+    await expect(page).toHaveURL(/\/menedzer\/harmonogram$/);
     await page.getByRole('button', { name: 'Dzisiaj', exact: true }).click();
-    await expect(page).toHaveURL(/date=2026-07-13/);
-    await page.goBack();
-    await expect(page).toHaveURL(/date=2026-07-14/);
+    await expect(toolbar).toContainText('13 lipca 2026');
+
     await expect(page).not.toHaveURL(/schoolId=/);
     await expect(page.locator('#schedule-school')).toContainText(
         'Szkoła jazdy',
@@ -432,4 +437,5 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i Wstecz', async ({
     await expect(page.locator('#schedule-school')).toContainText(
         'Szkoła domyślna',
     );
+    expect(await page.evaluate(() => history.length)).toBe(historyLength);
 });

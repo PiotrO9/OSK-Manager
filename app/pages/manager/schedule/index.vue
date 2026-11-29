@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { appPaths } from '~~/shared/routing/appPaths';
 import { toCalendarDate, type DateValue } from '@internationalized/date';
-import {
-    getPolishScheduleDay,
-    getSchoolCalendarAnchor,
-} from '~/utils/date/polishScheduleTime';
+import { getPolishScheduleDay } from '~/utils/date/polishScheduleTime';
 import {
     dateToCalendarDate,
-    formatDateOnly,
     getMonday,
     isoDateStringToCalendarDate,
 } from '~/utils/date/weeklyCalendarDates';
@@ -44,47 +40,28 @@ const viewOptions = [
     { value: 'day', label: 'Dzień' },
     { value: 'week', label: 'Tydzień' },
 ] as const;
-const isDayView = computed(() => route.query.view === 'day');
-const selectedDay = computed(() => {
-    const date = route.query.date;
-    const day = typeof date === 'string' && isoDateStringToCalendarDate(date);
-
-    if (day) return day;
-
-    const week = route.query.week;
-    const anchor = typeof week === 'string' ? new Date(week) : null;
-
-    if (anchor && Number.isFinite(anchor.getTime())) {
-        return dateToCalendarDate(getSchoolCalendarAnchor(anchor));
-    }
-
-    return getPolishScheduleDay(new Date());
-});
+const period = useManagerSchedulePeriod();
+const isDayView = computed(() => period.value.view === 'day');
+const selectedDay = computed(
+    () =>
+        isoDateStringToCalendarDate(period.value.date) ??
+        getPolishScheduleDay(new Date()),
+);
 const weekStart = computed(() => {
     const { year, month, day } = selectedDay.value;
 
     return getMonday(new Date(year, month - 1, day));
 });
 
-function navigateSchedule(view: 'day' | 'week', day = selectedDay.value) {
-    const monday = getMonday(new Date(day.year, day.month - 1, day.day));
-
-    return router.push({
-        query: {
-            ...route.query,
-            schoolId: undefined,
-            view: view === 'day' ? 'day' : undefined,
-            date: day.toString(),
-            week: view === 'week' ? formatDateOnly(monday) : undefined,
-        },
-    });
+function selectPeriod(view: 'day' | 'week', day = selectedDay.value) {
+    period.value = { view, date: day.toString() };
 }
 
 function selectWeek(monday: Date) {
     const { year, month, day } = selectedDay.value;
     const weekdayOffset = (new Date(year, month - 1, day).getDay() + 6) % 7;
 
-    return navigateSchedule(
+    return selectPeriod(
         'week',
         dateToCalendarDate(monday).add({ days: weekdayOffset }),
     );
@@ -104,21 +81,42 @@ function selectDay(value: DateValue | DateValue[] | undefined) {
 
     dayCalendarOpen.value = false;
 
-    return navigateSchedule('day', toCalendarDate(value));
+    return selectPeriod('day', toCalendarDate(value));
 }
 
-async function migrateSchoolQuery() {
-    if (!schoolsLoaded.value || !('schoolId' in route.query)) return;
+async function migrateScheduleQuery() {
+    const { schoolId: legacySchool, date, week, view, ...query } = route.query;
 
-    const query = { ...route.query };
-    const legacyId = Array.isArray(query.schoolId)
-        ? query.schoolId[0]
-        : query.schoolId;
+    if ([legacySchool, date, week, view].every((value) => value === undefined))
+        return;
 
-    if (schools.value.some((school) => school.id === legacyId))
-        selectedSchoolId.value = legacyId!;
+    if (date !== undefined || week !== undefined || view !== undefined) {
+        const day =
+            typeof date === 'string'
+                ? isoDateStringToCalendarDate(date)
+                : undefined;
+        const anchor = typeof week === 'string' ? new Date(week) : undefined;
+        const fallback =
+            anchor && Number.isFinite(anchor.getTime()) ? anchor : new Date();
 
-    delete query.schoolId;
+        selectPeriod(
+            view === 'day' ? 'day' : 'week',
+            day ?? getPolishScheduleDay(fallback),
+        );
+    }
+
+    if (
+        legacySchool !== undefined &&
+        !schoolsLoaded.value &&
+        !schoolsLoadError.value
+    )
+        return;
+
+    const id = Array.isArray(legacySchool) ? legacySchool[0] : legacySchool;
+
+    if (id && schools.value.some((school) => school.id === id))
+        selectedSchoolId.value = id;
+
     await router.replace({ path: route.path, query, hash: route.hash });
 }
 
@@ -137,9 +135,12 @@ async function loadSchools(): Promise<void> {
     }
 }
 
-watch([schoolsLoaded, () => route.query.schoolId], migrateSchoolQuery);
-
 onMounted(() => {
+    watch(
+        [schoolsLoaded, schoolsLoadError, () => route.query],
+        migrateScheduleQuery,
+        { immediate: true },
+    );
     void loadSchools();
 });
 
@@ -210,7 +211,7 @@ usePageMeta({
                     label="Widok harmonogramu"
                     :options="viewOptions"
                     :model-value="isDayView ? 'day' : 'week'"
-                    @update:model-value="navigateSchedule($event)"
+                    @update:model-value="selectPeriod($event)"
                 />
                 <CalendarPeriodToolbar
                     v-if="isDayView"
@@ -220,14 +221,9 @@ usePageMeta({
                     :period-label="dayLabel"
                     :calendar-selected-model="selectedDay"
                     @previous="
-                        navigateSchedule(
-                            'day',
-                            selectedDay.subtract({ days: 1 }),
-                        )
+                        selectPeriod('day', selectedDay.subtract({ days: 1 }))
                     "
-                    @next="
-                        navigateSchedule('day', selectedDay.add({ days: 1 }))
-                    "
+                    @next="selectPeriod('day', selectedDay.add({ days: 1 }))"
                     @calendar-update="selectDay"
                 >
                     <template #actions>
@@ -235,7 +231,7 @@ usePageMeta({
                             variant="outline"
                             size="sm"
                             @click="
-                                navigateSchedule(
+                                selectPeriod(
                                     'day',
                                     getPolishScheduleDay(new Date()),
                                 )

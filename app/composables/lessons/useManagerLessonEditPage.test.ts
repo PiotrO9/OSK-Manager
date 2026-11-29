@@ -15,6 +15,7 @@ const fetchLesson = vi.fn();
 const cancelLesson = vi.fn();
 const updateLesson = vi.fn();
 const navigateTo = vi.fn();
+const period = ref({ view: 'day', date: '' });
 const addToast = vi.fn();
 const applyPrefill = vi.fn();
 const isCancelLoading = ref(false);
@@ -93,6 +94,7 @@ beforeEach(() => {
         onMounted: vi.fn(),
         onUnmounted: vi.fn(),
         useRoute: () => route,
+        useManagerSchedulePeriod: () => period,
         useManagerScheduleSchoolSelection: () => ref(''),
         usePageMeta: vi.fn(),
         navigateTo,
@@ -154,10 +156,8 @@ describe('manager lesson cancellation and page coordination', () => {
         expect(cancelLesson).toHaveBeenCalledWith('lesson-a');
         expect(page.isCancelDialogOpen.value).toBe(false);
         expect(addToast).toHaveBeenCalledTimes(1);
-        expect(navigateTo).toHaveBeenCalledWith({
-            path: '/menedzer/harmonogram',
-            query: { week: lesson().startTime },
-        });
+        expect(period.value).toEqual({ view: 'week', date: '2030-01-10' });
+        expect(navigateTo).toHaveBeenCalledWith('/menedzer/harmonogram');
     });
     it.each([400, 409])(
         'reloads after cancellation error %i and reports a lesson that can no longer be cancelled',

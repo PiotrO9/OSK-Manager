@@ -1,4 +1,5 @@
 import { computed, shallowRef, type Ref } from 'vue';
+import { getPolishScheduleDay } from '~/utils/date/polishScheduleTime';
 import { appPaths } from '~~/shared/routing/appPaths';
 import type { AddToastInput } from '~/types/toast';
 import type { ManagerLessonDetail } from '~/types/lessons/managerLesson';
@@ -15,10 +16,7 @@ interface CancellationInput {
     fetchLesson: ReturnType<typeof useManagerLessonsApi>['fetchLesson'];
     cancelLesson: ReturnType<typeof useManagerLessonsApi>['cancelLesson'];
     addToast: (toast: AddToastInput) => unknown;
-    navigateTo: (target: {
-        path: string;
-        query: Record<string, string>;
-    }) => unknown;
+    navigateTo: (target: string) => unknown;
 }
 export function useManagerLessonCancellation(input: CancellationInput) {
     const {
@@ -31,6 +29,7 @@ export function useManagerLessonCancellation(input: CancellationInput) {
         addToast,
         navigateTo,
     } = input;
+    const period = useManagerSchedulePeriod();
     const isCancelDialogOpen = shallowRef(false);
     const cancelError = shallowRef<string | null>(null);
     const canCancelLesson = computed(() =>
@@ -105,12 +104,11 @@ export function useManagerLessonCancellation(input: CancellationInput) {
             description: 'Jazda została anulowana.',
             variant: 'success',
         });
-        await navigateTo({
-            path: appPaths.managerSchedule(),
-            query: {
-                week: lesson.startTime,
-            },
-        });
+        period.value = {
+            view: 'week',
+            date: getPolishScheduleDay(new Date(lesson.startTime)).toString(),
+        };
+        await navigateTo(appPaths.managerSchedule());
     }
 
     return {

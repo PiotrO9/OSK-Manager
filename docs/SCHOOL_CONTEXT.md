@@ -55,4 +55,4 @@ Proces, płatności i terminarz kursanta oraz podsumowanie ocen instruktora pobi
 
 Jawny wybór OSK pozostaje na listach, w raportach, filtrach historii, logach bezpieczeństwa oraz przy tworzeniu i przenoszeniu zasobów. Szkoła historycznej płatności wynika z kursu.
 
-Harmonogram menedżera zapamiętuje wybór szkoły w bieżącej karcie, osobno dla każdego konta. Widok i data są zapisane w adresie. Przy otwieraniu starego linku z `schoolId` harmonogram sprawdza szkołę na liście dostępnych ośrodków i usuwa parametr z adresu.
+Harmonogram menedżera zapamiętuje wybór szkoły, datę i tryb widoku w bieżącej karcie, osobno dla każdego konta. Stare linki z parametrami `schoolId`, `date`, `week` i `view` odtwarzają kontekst, po czym harmonogram usuwa te parametry z adresu.
