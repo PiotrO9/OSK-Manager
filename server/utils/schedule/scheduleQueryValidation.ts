@@ -104,10 +104,6 @@ export function parseScheduleManagerQuery(query: Record<string, unknown>): {
         });
     }
 
-    if (instructorId !== undefined) {
-        return { ...base, instructorId };
-    }
-
     if (schoolId !== undefined && !isUuid(schoolId)) {
         throw createError({
             statusCode: 400,
@@ -115,5 +111,7 @@ export function parseScheduleManagerQuery(query: Record<string, unknown>): {
         });
     }
 
-    return { ...base, studentId: studentId!, schoolId };
+    return instructorId !== undefined
+        ? { ...base, instructorId, schoolId }
+        : { ...base, studentId, schoolId };
 }

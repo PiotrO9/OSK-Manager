@@ -1,36 +1,20 @@
-import type { H3Event } from 'h3';
+import { createError, type H3Event } from 'h3';
+import { z } from 'zod';
 import { bffUpstreamInstructorsList } from '~~/server/utils/instructors/instructorsBff';
 import {
     bffScheduleManagerGet,
     type ScheduleItemResponse,
 } from '~~/server/utils/schedule/scheduleBff';
 
-function parseInstructorIdsFromListData(data: unknown): string[] {
-    if (!data || typeof data !== 'object') {
-        return [];
-    }
-
-    const responseRecord = data as Record<string, unknown>;
-    const instructorRows = responseRecord.instructors;
-
-    if (!Array.isArray(instructorRows)) {
-        return [];
-    }
-
-    const instructorIds: string[] = [];
-
-    for (const item of instructorRows) {
-        if (item !== null && typeof item === 'object' && 'id' in item) {
-            const id = String((item as { id: unknown }).id).trim();
-
-            if (id) {
-                instructorIds.push(id);
-            }
-        }
-    }
-
-    return instructorIds;
-}
+const instructorRoster = z.object({
+    instructors: z.array(
+        z.object({
+            id: z.string().min(1),
+            firstName: z.string(),
+            lastName: z.string(),
+        }),
+    ),
+});
 
 export async function bffAggregateSchoolSchedule(
     event: H3Event,
@@ -38,66 +22,62 @@ export async function bffAggregateSchoolSchedule(
     schoolId: string,
     dateFrom: string,
     dateTo: string,
-): Promise<{ success: true; data: { items: ScheduleItemResponse[] } }> {
-    const instructorListResponse = await bffUpstreamInstructorsList(
+) {
+    const { data } = await bffUpstreamInstructorsList(
         event,
         upstreamBase,
         schoolId,
     );
+    const roster = instructorRoster.safeParse(data);
 
-    const instructorIds = parseInstructorIdsFromListData(
-        instructorListResponse.data,
-    );
-
-    if (instructorIds.length === 0) {
-        return {
-            success: true,
-            data: { items: [] },
-        };
+    if (!roster.success) {
+        throw createError({
+            statusCode: 502,
+            statusMessage: 'Invalid school instructor list',
+        });
     }
 
-    const settled = await Promise.allSettled(
-        instructorIds.map(async (instructorId) => {
+    const { instructors } = roster.data;
+    const results = await Promise.allSettled(
+        instructors.map(async (instructor) => {
             const params = new URLSearchParams({
                 dateFrom,
                 dateTo,
-                instructorId,
+                schoolId,
+                instructorId: instructor.id,
             });
-
-            const scheduleResponse = await bffScheduleManagerGet(
+            const schedule = await bffScheduleManagerGet(
                 event,
                 upstreamBase,
                 params.toString(),
             );
 
-            return scheduleResponse.data.items;
+            return schedule.data.items.map((item) => ({
+                ...item,
+                instructor: item.instructor ?? instructor,
+            }));
         }),
     );
+    const failedInstructorIds: string[] = [];
+    const itemsById = new Map<string, ScheduleItemResponse>();
 
-    const items: ScheduleItemResponse[] = [];
-
-    for (const requestResult of settled) {
-        if (requestResult.status === 'fulfilled') {
-            items.push(...requestResult.value);
-        }
-    }
-
-    items.sort((a, b) => a.startTime.localeCompare(b.startTime));
-
-    const seen = new Set<string>();
-    const unique: ScheduleItemResponse[] = [];
-
-    for (const scheduleItem of items) {
-        if (seen.has(scheduleItem.id)) {
+    for (const [index, result] of results.entries()) {
+        if (result.status === 'rejected') {
+            failedInstructorIds.push(instructors[index]!.id);
             continue;
         }
 
-        seen.add(scheduleItem.id);
-        unique.push(scheduleItem);
+        for (const item of result.value) {
+            itemsById.set(item.id, item);
+        }
     }
 
+    const items = Array.from(itemsById.values()).sort((a, b) =>
+        a.startTime.localeCompare(b.startTime),
+    );
+
     return {
-        success: true,
-        data: { items: unique },
+        success: true as const,
+        data: { instructors, items, failedInstructorIds },
     };
 }

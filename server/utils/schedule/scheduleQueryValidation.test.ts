@@ -114,4 +114,18 @@ describe('schedule query validation', () => {
             studentId: STUDENT_ID,
         });
     });
+
+    it('validates and preserves an explicit school for instructor queries', () => {
+        const query = {
+            dateFrom: '2026-08-10',
+            dateTo: '2026-08-10',
+            instructorId: INSTRUCTOR_ID,
+            schoolId: SCHOOL_ID,
+        };
+
+        expect(parseScheduleManagerQuery(query)).toEqual(query);
+        expect(() =>
+            parseScheduleManagerQuery({ ...query, schoolId: 'invalid' }),
+        ).toThrow('schoolId');
+    });
 });

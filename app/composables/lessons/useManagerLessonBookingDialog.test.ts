@@ -350,10 +350,13 @@ describe('useManagerLessonBookingDialog', () => {
     });
 
     it('does not create a lesson when the preflight reports a conflict', async () => {
+        const emitUnavailable = vi.fn();
+
         availabilityStatus.value = 'unavailable';
         availabilityMessage.value = 'Pojazd jest zajęty.';
         recheckAvailability.mockResolvedValue('unavailable');
         const dialog = useManagerLessonBookingDialog({
+            emitUnavailable,
             open: ref(true),
             slotCtx: ref(slotCtx()),
             schoolCourses: ref([course()]),
@@ -385,6 +388,7 @@ describe('useManagerLessonBookingDialog', () => {
         expect(recheckAvailability).toHaveBeenCalledOnce();
         expect(createLesson).not.toHaveBeenCalled();
         expect(dialog.formError.value).toBe('Pojazd jest zajęty.');
+        expect(emitUnavailable).toHaveBeenCalledOnce();
     });
 
     it('keeps the completed form open when the final write loses a race', async () => {
@@ -406,11 +410,13 @@ describe('useManagerLessonBookingDialog', () => {
         ]);
         const open = ref(false);
         const emitBooked = vi.fn();
+        const emitUnavailable = vi.fn();
         const dialog = useManagerLessonBookingDialog({
             open,
             slotCtx: ref(slotCtx()),
             schoolCourses: ref([course()]),
             emitBooked,
+            emitUnavailable,
         });
 
         open.value = true;
@@ -430,6 +436,7 @@ describe('useManagerLessonBookingDialog', () => {
 
         expect(open.value).toBe(true);
         expect(emitBooked).not.toHaveBeenCalled();
+        expect(emitUnavailable).toHaveBeenCalledOnce();
         expect(dialog.selectedStudentUserId.value).toBe('student-1');
         expect(dialog.selectedCourseId.value).toBe('course-1');
         expect(dialog.selectedInstructorId.value).toBe('instructor-1');

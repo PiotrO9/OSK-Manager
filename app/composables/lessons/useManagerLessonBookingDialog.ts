@@ -24,6 +24,7 @@ interface UseManagerLessonBookingDialogOptions {
     slotCtx: Readonly<Ref<LessonBookingSlotContext | null>>;
     schoolCourses: Readonly<Ref<readonly CourseListItem[]>>;
     emitBooked: () => void;
+    emitUnavailable?: () => void;
 }
 
 export function useManagerLessonBookingDialog(
@@ -383,6 +384,7 @@ export function useManagerLessonBookingDialog(
         const availabilityStatus = await availability.recheck();
 
         if (availabilityStatus === 'unavailable') {
+            options.emitUnavailable?.();
             formError.value =
                 availability.message.value ||
                 'Wybrany termin jest niedostępny.';
@@ -405,6 +407,7 @@ export function useManagerLessonBookingDialog(
             const code = readManagerLessonBookingFetchStatusCode(err);
 
             if (code === 409) {
+                options.emitUnavailable?.();
                 formError.value =
                     'Slot lub pojazd został już zajęty. Odśwież kalendarz i spróbuj ponownie.';
             } else {

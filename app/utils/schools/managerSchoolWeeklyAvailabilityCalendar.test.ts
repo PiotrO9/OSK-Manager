@@ -176,7 +176,7 @@ describe('manager school weekly availability calendar utilities', () => {
     });
 
     it('filters slots whose start is not in the future', () => {
-        const now = new Date('2026-09-29T10:00:00');
+        const now = new Date('2026-09-29T10:00:00+02:00');
 
         expect(
             isSchoolAvailabilitySlotInPast(

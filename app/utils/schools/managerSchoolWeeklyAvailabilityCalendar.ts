@@ -7,6 +7,7 @@ import type {
 import type { SchoolAvailabilitySlotsQueryFilters } from '~/types/schools/schoolAvailabilityFilters';
 import type { SchoolAvailabilitySlot } from '~/types/schools/schoolAvailabilitySlots';
 import { formatDateOnly, getMonday } from '~/utils/date/weeklyCalendarDates';
+import { polishSlotToIso } from '~/utils/date/polishScheduleTime';
 
 export interface ManagerSchoolAvailabilityWeekDay {
     date: Date;
@@ -179,9 +180,9 @@ export function isSchoolAvailabilitySlotInPast(
     slot: LessonBookingAggregatedSlot,
     now = new Date(),
 ): boolean {
-    const start = new Date(`${slot.date}T${slot.startTime}:00`);
+    const start = polishSlotToIso(slot.date, slot.startTime);
 
-    return Number.isNaN(start.getTime()) || start.getTime() <= now.getTime();
+    return !start || Date.parse(start) <= now.getTime();
 }
 
 export function buildSchoolAvailabilitySlotLayouts(

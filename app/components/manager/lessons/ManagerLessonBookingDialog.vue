@@ -10,6 +10,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     booked: [];
+    unavailable: [];
     back: [];
 }>();
 
@@ -54,6 +55,7 @@ const {
     slotCtx: toRef(props, 'slotCtx'),
     schoolCourses: toRef(props, 'schoolCourses'),
     emitBooked: () => emit('booked'),
+    emitUnavailable: () => emit('unavailable'),
 });
 
 function handleBack(): void {

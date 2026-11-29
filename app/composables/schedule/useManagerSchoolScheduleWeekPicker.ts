@@ -43,6 +43,16 @@ export function useManagerSchoolScheduleWeekPicker({
         return localWeekStart.value;
     });
 
+    watch(parentWeekStart, (value) => {
+        if (!value || isParentSchedule()) return;
+
+        const monday = getMonday(value);
+
+        if (monday.getTime() !== localWeekStart.value.getTime()) {
+            localWeekStart.value = monday;
+        }
+    });
+
     watch(
         activeWeekStart,
         (w) => {
@@ -61,6 +71,7 @@ export function useManagerSchoolScheduleWeekPicker({
         }
 
         localWeekStart.value = m;
+        updateParentWeekStart(m);
     }
 
     function handlePrevWeek(): void {

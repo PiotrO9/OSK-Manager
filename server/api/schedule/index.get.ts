@@ -23,8 +23,9 @@ export default defineEventHandler(async (event) => {
         params.set('instructorId', q.instructorId);
     } else {
         params.set('studentId', q.studentId!);
-        params.set('schoolId', q.schoolId!);
     }
+
+    if (q.schoolId) params.set('schoolId', q.schoolId);
 
     return executeBffAdapter<ScheduleResponse>(event, {
         upstream: ({ upstreamBase }) =>
