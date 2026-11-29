@@ -54,3 +54,5 @@ Szczegóły kursanta, instruktora, kursu i zobowiązań konta wynikają z ID zas
 Proces, płatności i terminarz kursanta oraz podsumowanie ocen instruktora pobierają domyślnie bieżący zakres przez backend. Lista uczestników przekazuje `courseId`. Operacje na kontach i płatnościach wyznaczają szkołę po stronie backendu, z zachowaniem uprawnień.
 
 Jawny wybór OSK pozostaje na listach, w raportach, filtrach historii, logach bezpieczeństwa oraz przy tworzeniu i przenoszeniu zasobów. Szkoła historycznej płatności wynika z kursu.
+
+Harmonogram menedżera zapamiętuje wybór szkoły w bieżącej karcie, osobno dla każdego konta. Widok i data są zapisane w adresie. Przy otwieraniu starego linku z `schoolId` harmonogram sprawdza szkołę na liście dostępnych ośrodków i usuwa parametr z adresu.

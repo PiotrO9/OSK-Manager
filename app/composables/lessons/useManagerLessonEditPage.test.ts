@@ -93,6 +93,7 @@ beforeEach(() => {
         onMounted: vi.fn(),
         onUnmounted: vi.fn(),
         useRoute: () => route,
+        useManagerScheduleSchoolSelection: () => ref(''),
         usePageMeta: vi.fn(),
         navigateTo,
         useAppToast: () => ({ addToast }),
@@ -155,7 +156,7 @@ describe('manager lesson cancellation and page coordination', () => {
         expect(addToast).toHaveBeenCalledTimes(1);
         expect(navigateTo).toHaveBeenCalledWith({
             path: '/menedzer/harmonogram',
-            query: { schoolId: 'school', week: lesson().startTime },
+            query: { week: lesson().startTime },
         });
     });
     it.each([400, 409])(

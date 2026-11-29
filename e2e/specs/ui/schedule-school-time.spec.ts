@@ -119,6 +119,14 @@ for (const timezoneId of ['Europe/Warsaw', 'Europe/London']) {
             page,
         }) => {
             await authenticateMockUser(context, baseURL!, 'MANAGER');
+            await page.route('**/api/driving-schools', (request) =>
+                request.fulfill({
+                    json: {
+                        success: true,
+                        data: [{ id: 'school-1', name: 'Szkoła testowa' }],
+                    },
+                }),
+            );
             await page.clock.setFixedTime(new Date(winter.now));
             await mockLesson(
                 page,

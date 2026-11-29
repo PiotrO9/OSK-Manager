@@ -27,7 +27,19 @@ const { fetchList: fetchSchoolsList, isListLoading: isSchoolsLoading } =
 
 const schools = ref<DrivingSchool[]>([]);
 const schoolsLoadError = ref<string | null>(null);
-const schoolIdError = ref<string | null>(null);
+const selectedSchoolId = useManagerScheduleSchoolSelection();
+const schoolsLoaded = ref(false);
+const schoolId = computed(
+    () =>
+        schools.value.find((school) => school.id === selectedSchoolId.value)
+            ?.id ??
+        schools.value.find(
+            (school) => school.id === session.value?.defaultOskId,
+        )?.id ??
+        schools.value.find((school) => school.isDefault)?.id ??
+        schools.value[0]?.id ??
+        '',
+);
 const isDayView = computed(() => route.query.view === 'day');
 const selectedDay = computed(() => {
     const date = route.query.date;
@@ -56,7 +68,7 @@ function navigateSchedule(view: 'day' | 'week', day = selectedDay.value) {
     return router.push({
         query: {
             ...route.query,
-            schoolId: schoolId.value,
+            schoolId: undefined,
             view: view === 'day' ? 'day' : undefined,
             date: day.toString(),
             week: view === 'week' ? formatDateOnly(monday) : undefined,
@@ -91,42 +103,19 @@ function selectDay(value: DateValue | DateValue[] | undefined) {
     return navigateSchedule('day', toCalendarDate(value));
 }
 
-function readSchoolIdFromQuery(): string {
-    const raw = route.query.schoolId;
-    const s = Array.isArray(raw) ? raw[0] : raw;
+async function migrateSchoolQuery() {
+    if (!schoolsLoaded.value || !('schoolId' in route.query)) return;
 
-    if (typeof s !== 'string') {
-        return '';
-    }
+    const query = { ...route.query };
+    const legacyId = Array.isArray(query.schoolId)
+        ? query.schoolId[0]
+        : query.schoolId;
 
-    return s.trim();
-}
+    if (schools.value.some((school) => school.id === legacyId))
+        selectedSchoolId.value = legacyId!;
 
-const schoolId = computed((): string => {
-    const q = readSchoolIdFromQuery();
-
-    if (q) {
-        return q;
-    }
-
-    const def = session.value?.defaultOskId;
-
-    return typeof def === 'string' ? def.trim() : '';
-});
-
-async function handleSchoolChange(value: string): Promise<void> {
-    const nextSchoolId = value.trim();
-
-    if (!nextSchoolId || nextSchoolId === schoolId.value) {
-        return;
-    }
-
-    await router.push({
-        query: {
-            ...route.query,
-            schoolId: nextSchoolId,
-        },
-    });
+    delete query.schoolId;
+    await router.replace({ path: route.path, query, hash: route.hash });
 }
 
 async function loadSchools(): Promise<void> {
@@ -134,6 +123,7 @@ async function loadSchools(): Promise<void> {
 
     try {
         schools.value = await fetchSchoolsList();
+        schoolsLoaded.value = true;
     } catch (err) {
         schools.value = [];
         schoolsLoadError.value = getApiFetchErrorMessage(
@@ -143,18 +133,7 @@ async function loadSchools(): Promise<void> {
     }
 }
 
-watch(
-    () => schoolId.value,
-    (selectedSchoolId) => {
-        schoolIdError.value = null;
-
-        if (!selectedSchoolId) {
-            schoolIdError.value =
-                'Brak identyfikatora szkoły. Dodaj ?schoolId= do adresu lub ustaw domyslna OSK.';
-        }
-    },
-    { immediate: true },
-);
+watch([schoolsLoaded, () => route.query.schoolId], migrateSchoolQuery);
 
 onMounted(() => {
     void loadSchools();
@@ -181,7 +160,7 @@ usePageMeta({
                         :schools="schools"
                         :model-value="schoolId"
                         :disabled="isSchoolsLoading"
-                        @update:model-value="handleSchoolChange"
+                        @update:model-value="selectedSchoolId = $event"
                     />
                     <SchoolContext v-else :school="schools[0] ?? null" />
                 </div>
@@ -189,9 +168,9 @@ usePageMeta({
         </PageHeader>
 
         <ErrorState
-            v-if="schoolIdError"
+            v-if="schoolsLoaded && !schoolsLoadError && !schoolId"
             title="Nie wybrano OSK"
-            :description="schoolIdError"
+            description="Brak dostępnego ośrodka do wyświetlenia harmonogramu."
         >
             <template #action>
                 <UiButton as-child variant="outline" size="sm">
@@ -209,7 +188,7 @@ usePageMeta({
             @retry="loadSchools"
         />
 
-        <template v-if="schoolId && !schoolIdError">
+        <template v-if="schoolId">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div
                     class="flex min-h-10 items-center gap-2.5 text-sm font-medium"

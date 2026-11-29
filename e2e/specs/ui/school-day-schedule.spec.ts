@@ -51,6 +51,17 @@ async function mockDay(page: Page, conflict = false) {
     let scheduleReads = 0;
     let slotReads = 0;
 
+    await page.route('**/api/driving-schools', (request) =>
+        request.fulfill({
+            json: {
+                success: true,
+                data: [
+                    { id: 'other', name: 'Szkoła domyślna', isDefault: true },
+                    { id: schoolId, name: 'Szkoła jazdy' },
+                ],
+            },
+        }),
+    );
     await page.clock.install({ time: new Date('2026-07-12T22:10:00Z') });
     await page.route('**/api/driving-schools/*/schedule?*', (request) => {
         scheduleReads++;
@@ -357,5 +368,15 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i Wstecz', async ({
     await expect(page).toHaveURL(/date=2026-07-13/);
     await page.goBack();
     await expect(page).toHaveURL(/date=2026-07-14/);
-    expect(new URL(page.url()).searchParams.get('schoolId')).toBe(schoolId);
+    await expect(page).not.toHaveURL(/schoolId=/);
+    await expect(page.locator('#schedule-school')).toContainText(
+        'Szkoła jazdy',
+    );
+    await page.locator('#schedule-school').click();
+    await page.getByRole('option', { name: /Szkoła domyślna/ }).click();
+    await expect(page).not.toHaveURL(/schoolId=/);
+    await page.reload();
+    await expect(page.locator('#schedule-school')).toContainText(
+        'Szkoła domyślna',
+    );
 });

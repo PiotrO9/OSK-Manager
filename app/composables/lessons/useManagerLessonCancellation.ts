@@ -108,7 +108,6 @@ export function useManagerLessonCancellation(input: CancellationInput) {
         await navigateTo({
             path: appPaths.managerSchedule(),
             query: {
-                ...(lesson.schoolId ? { schoolId: lesson.schoolId } : {}),
                 week: lesson.startTime,
             },
         });

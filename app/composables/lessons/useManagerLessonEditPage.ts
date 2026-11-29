@@ -20,6 +20,7 @@ const FORM_ID = 'manager-lesson-edit-form';
 
 export function useManagerLessonEditPage() {
     const route = useRoute();
+    const scheduleSchoolId = useManagerScheduleSchoolSelection();
     const { addToast } = useAppToast();
     const {
         fetchLesson,
@@ -148,15 +149,6 @@ export function useManagerLessonEditPage() {
             return eventsDayRoute;
         }
 
-        const schoolIdForRoute = schoolId.value.trim();
-
-        if (schoolIdForRoute) {
-            return {
-                path: appPaths.managerSchedule(),
-                query: { schoolId: schoolIdForRoute },
-            };
-        }
-
         return appPaths.managerSchedule();
     });
 
@@ -277,6 +269,8 @@ export function useManagerLessonEditPage() {
                 return;
             }
 
+            if (lesson.schoolId) scheduleSchoolId.value = lesson.schoolId;
+
             if (!isManagerLessonEditable(lesson.status, lesson.endTime)) {
                 isNotEditable.value = true;
                 addToast({
@@ -289,13 +283,7 @@ export function useManagerLessonEditPage() {
                         route.query.from,
                         route.query.date,
                         lesson.schoolId ?? '',
-                    ) ??
-                        (lesson.schoolId
-                            ? {
-                                  path: appPaths.managerSchedule(),
-                                  query: { schoolId: lesson.schoolId },
-                              }
-                            : appPaths.managerSchedule()),
+                    ) ?? appPaths.managerSchedule(),
                     { replace: true },
                 );
 
