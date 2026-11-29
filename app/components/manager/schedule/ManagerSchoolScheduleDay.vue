@@ -82,16 +82,6 @@ const hasPartialError = computed(() =>
                     Brak instruktorów w tym ośrodku.
                 </p>
                 <template v-else>
-                    <p
-                        v-if="
-                            !day.selectableSlots.length &&
-                            !slotsError &&
-                            !hasPartialError
-                        "
-                        class="text-muted-foreground rounded-lg border p-4"
-                    >
-                        Brak terminów do zaplanowania w tym dniu.
-                    </p>
                     <div class="space-y-2 md:hidden">
                         <button
                             v-for="slot in day.selectableSlots"
