@@ -83,7 +83,7 @@ const hasPartialError = computed(() =>
                             v-for="slot in day.selectableSlots"
                             :key="`${slot.instructorId}-${slot.startTime}-${slot.endTime}`"
                             type="button"
-                            class="border-border bg-card hover:border-primary focus-visible:ring-ring flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left focus-visible:ring-2"
+                            class="border-border bg-card hover:border-primary focus-visible:ring-ring flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left focus-visible:ring-2"
                             @click="selectSlot(slot)"
                         >
                             <span>{{ slotLabel(slot) }}</span
@@ -190,7 +190,7 @@ const hasPartialError = computed(() =>
                                                     slotLabel(entry.slot)
                                                 "
                                                 :title="slotLabel(entry.slot)"
-                                                class="border-primary/40 bg-primary/5 text-primary hover:bg-primary/10 focus-visible:ring-ring flex h-full w-full flex-col items-start justify-start overflow-hidden rounded border border-dashed px-2 text-left text-xs focus-visible:ring-2"
+                                                class="border-primary/40 bg-primary/5 text-primary hover:bg-primary/10 focus-visible:ring-ring flex h-full w-full cursor-pointer flex-col items-start justify-start overflow-hidden rounded border border-dashed px-2 text-left text-xs focus-visible:ring-2"
                                                 @click="selectSlot(entry.slot)"
                                             >
                                                 <strong>{{ entry.time }}</strong
