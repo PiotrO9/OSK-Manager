@@ -152,7 +152,7 @@ usePageMeta({
 </script>
 
 <template>
-    <div class="flex flex-col gap-5">
+    <div class="flex flex-col gap-2.5">
         <PageHeader
             title="Harmonogram OSK"
             description="Plan zajęć i dostępność instruktorów wybranego ośrodka."
@@ -252,6 +252,7 @@ usePageMeta({
                 :school-id="schoolId"
                 :week-start="weekStart"
                 event-edit-enabled
+                inline-toolbar
                 group-same-start
                 @update:week-start="selectWeek"
             />

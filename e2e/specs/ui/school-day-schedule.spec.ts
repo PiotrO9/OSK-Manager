@@ -407,6 +407,16 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i czysty adres', async 
         name: 'Nawigacja tygodnia harmonogramu lekcji',
     });
 
+    const range = await weekToolbar.getByRole('group').boundingBox();
+    const count = await weekToolbar.getByText(/Lekcji:/).boundingBox();
+
+    expect(range).toBeTruthy();
+    expect(count).toBeTruthy();
+    expect(
+        Math.abs(range!.y + range!.height / 2 - count!.y - count!.height / 2),
+    ).toBeLessThan(3);
+    expect(count!.x - (range!.x + range!.width)).toBeLessThan(200);
+
     await weekToolbar
         .getByRole('button', {
             name: 'Wybierz tydzień w kalendarzu',

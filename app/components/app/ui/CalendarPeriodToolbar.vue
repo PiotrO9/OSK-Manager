@@ -11,6 +11,7 @@ const props = withDefaults(
         minValue?: DateValue;
         maxValue?: DateValue;
         compact?: boolean;
+        inline?: boolean;
         ariaLabel?: string;
         previousDisabled?: boolean;
         nextDisabled?: boolean;
@@ -39,8 +40,13 @@ const calendarOpen = defineModel<boolean>('calendarOpen', { required: true });
 
 <template>
     <div
-        class="grid items-center sm:grid-cols-[1fr_auto_1fr]"
-        :class="props.compact ? 'gap-2' : 'gap-3'"
+        class="items-center"
+        :class="[
+            inline
+                ? 'flex min-w-0 flex-wrap'
+                : 'grid sm:grid-cols-[1fr_auto_1fr]',
+            props.compact ? 'gap-2' : 'gap-3',
+        ]"
         role="toolbar"
         :aria-label="
             props.ariaLabel ??
@@ -63,7 +69,10 @@ const calendarOpen = defineModel<boolean>('calendarOpen', { required: true });
         />
 
         <div
-            class="flex w-full items-center gap-2 justify-self-end sm:col-start-3 sm:w-auto"
+            class="flex items-center gap-2"
+            :class="
+                inline ? '' : 'w-full justify-self-end sm:col-start-3 sm:w-auto'
+            "
         >
             <UiPopover v-model:open="calendarOpen">
                 <UiPopoverTrigger as-child>
