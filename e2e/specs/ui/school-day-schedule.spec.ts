@@ -326,7 +326,11 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i Wstecz', async ({
     await page.reload();
     await page.locator('html[data-app-ready="true"]').waitFor();
     await expect(page).toHaveURL(/date=2026-07-14/);
-    await page.getByRole('button', { name: 'Tydzień', exact: true }).click();
+    const viewSwitch = page.getByRole('switch', { name: 'Widok tygodniowy' });
+
+    await expect(viewSwitch).not.toBeChecked();
+    await viewSwitch.click();
+    await expect(viewSwitch).toBeChecked();
     await expect(
         page.getByRole('grid', { name: /Harmonogram lekcji/ }),
     ).toBeVisible();
@@ -346,7 +350,8 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i Wstecz', async ({
         .getByRole('button', { name: 'Poprzedni tydzień' })
         .click();
     await expect(page).toHaveURL(/week=2026-07-13/);
-    await page.getByRole('button', { name: 'Dzień', exact: true }).click();
+    await viewSwitch.press('Space');
+    await expect(viewSwitch).not.toBeChecked();
     await expect(page).toHaveURL(/date=2026-07-14/);
     await page.getByRole('button', { name: 'Dzisiaj', exact: true }).click();
     await expect(page).toHaveURL(/date=2026-07-13/);

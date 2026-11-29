@@ -212,21 +212,30 @@ usePageMeta({
         <template v-if="schoolId && !schoolIdError">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div
-                    role="group"
-                    aria-label="Widok harmonogramu"
-                    class="flex gap-1"
+                    class="flex min-h-10 items-center gap-2.5 text-sm font-medium"
                 >
-                    <UiButton
-                        :variant="isDayView ? 'default' : 'outline'"
-                        :aria-pressed="isDayView"
-                        @click="navigateSchedule('day')"
-                        >Dzień</UiButton
+                    <span
+                        :class="
+                            isDayView
+                                ? 'text-foreground'
+                                : 'text-muted-foreground'
+                        "
+                        >Dzień</span
                     >
-                    <UiButton
-                        :variant="isDayView ? 'outline' : 'default'"
-                        :aria-pressed="!isDayView"
-                        @click="navigateSchedule('week')"
-                        >Tydzień</UiButton
+                    <UiSwitch
+                        aria-label="Widok tygodniowy"
+                        :model-value="!isDayView"
+                        @update:model-value="
+                            navigateSchedule($event ? 'week' : 'day')
+                        "
+                    />
+                    <span
+                        :class="
+                            isDayView
+                                ? 'text-muted-foreground'
+                                : 'text-foreground'
+                        "
+                        >Tydzień</span
                     >
                 </div>
                 <CalendarPeriodToolbar
