@@ -7,6 +7,7 @@ import type { StudentPaymentsSummary } from '~/types/payments/payment';
 import { formatStudentPaymentAmount } from '~/utils/students/managerStudentPaymentsSection';
 import { useStudentPlanningIntent } from '~/composables/schedule/useStudentPlanningIntent';
 import { useStudentPracticeSummary } from '~/composables/students/useStudentPracticeSummary';
+import { getStudentDetailsDisplayName } from '~/utils/students/studentDetailsPage';
 
 const props = defineProps<{
     student: StudentDetail;
@@ -21,13 +22,25 @@ const { courseId, summary, isLoading, hasError } = useStudentPracticeSummary(
 );
 
 async function planLessons() {
-    if (!summary.value?.canBook || summary.value.courseId !== courseId.value)
+    const course = props.student.courses.find(
+        ({ id }) => id === courseId.value,
+    );
+
+    if (
+        !course ||
+        !summary.value?.canBook ||
+        summary.value.courseId !== course.id
+    )
         return;
 
     await startPlanning({
         studentUserId: props.student.userId,
+        studentProfileId: props.student.id,
         schoolId: props.student.schoolId,
-        courseId: courseId.value,
+        courseId: course.id,
+        courseName: course.name,
+        category: course.category,
+        studentName: getStudentDetailsDisplayName(props.student),
     });
 }
 </script>

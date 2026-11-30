@@ -1,6 +1,9 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue';
 import type { SchoolAvailabilitySlot } from '~/types/schools/schoolAvailabilitySlots';
-import type { LessonBookingSlotContext } from '~/types/lessons/lessonBooking';
+import type {
+    LessonBookingSlotContext,
+    StudentCourseBookingTarget,
+} from '~/types/lessons/lessonBooking';
 import {
     buildSchoolDay,
     type SchoolDaySchedule,
@@ -46,6 +49,8 @@ const emptySchedule: SchoolDaySchedule = {
 export function useManagerSchoolScheduleDay(
     schoolId: () => string,
     date: () => string,
+    target: () => StudentCourseBookingTarget | undefined = () => undefined,
+    remainingMinutes: () => number | undefined = () => undefined,
 ) {
     const { fetchSlots } = useSchoolAvailabilitySlotsApi();
     const schedule = shallowRef<SchoolDaySchedule>(emptySchedule);
@@ -57,7 +62,13 @@ export function useManagerSchoolScheduleDay(
     const booking = shallowRef<LessonBookingSlotContext | null>(null);
     const bookingOpen = shallowRef(false);
     const day = computed(() =>
-        buildSchoolDay(date(), schedule.value, slots.value, now.value),
+        buildSchoolDay(
+            date(),
+            schedule.value,
+            slots.value,
+            now.value,
+            target() ? (remainingMinutes() ?? 0) : undefined,
+        ),
     );
     let pending: AbortController | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -70,6 +81,7 @@ export function useManagerSchoolScheduleDay(
         const signal = controller.signal;
         const selectedSchool = schoolId();
         const selectedDate = date();
+        const bookingTarget = target();
         const params = new URLSearchParams({
             dateFrom: selectedDate,
             dateTo: selectedDate,
@@ -90,7 +102,13 @@ export function useManagerSchoolScheduleDay(
                         selectedSchool,
                         selectedDate,
                         selectedDate,
-                        { limit: 500, offset, sort: 'startTime' },
+                        {
+                            limit: 500,
+                            offset,
+                            sort: 'startTime',
+                            courseId: bookingTarget?.courseId,
+                            studentUserId: bookingTarget?.studentUserId,
+                        },
                         { signal },
                     ),
                 signal,
@@ -149,13 +167,21 @@ export function useManagerSchoolScheduleDay(
             now.value = Date.now();
         }, 60_000);
     });
-    watch([schoolId, date], () => {
-        bookingOpen.value = false;
-        booking.value = null;
-        schedule.value = emptySchedule;
-        slots.value = [];
-        void reload();
-    });
+    watch(
+        [
+            schoolId,
+            date,
+            () => target()?.studentUserId,
+            () => target()?.courseId,
+        ],
+        () => {
+            bookingOpen.value = false;
+            booking.value = null;
+            schedule.value = emptySchedule;
+            slots.value = [];
+            void reload();
+        },
+    );
     onBeforeUnmount(() => {
         pending?.abort();
         clearInterval(timer);

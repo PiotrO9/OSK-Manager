@@ -27,6 +27,7 @@ interface DayEntry {
     label: string;
     time: string;
     slot?: SchoolAvailabilitySlot;
+    studentProfileId?: string;
 }
 
 const hourMs = 3_600_000;
@@ -75,6 +76,7 @@ export function buildSchoolDay(
     schedule: SchoolDaySchedule,
     slots: SchoolAvailabilitySlot[],
     now: number,
+    remainingMinutes = Infinity,
 ) {
     const day = parseDate(date);
     const midnight = day.toDate(POLISH_TIME_ZONE).getTime();
@@ -113,6 +115,10 @@ export function buildSchoolDay(
 
         entries.push({
             key: `item-${item.id}`,
+            studentProfileId:
+                item.kind === 'lesson' && item.status !== 'CANCELLED'
+                    ? item.student?.id
+                    : undefined,
             start,
             end,
             label,
@@ -136,7 +142,11 @@ export function buildSchoolDay(
         const start = Date.parse(polishSlotToIso(date, slot.startTime) ?? '');
         const end = Date.parse(polishSlotToIso(date, slot.endTime) ?? '');
 
-        if (!(start > now && end > start)) continue;
+        if (
+            !(start > now && end > start) ||
+            end - start > remainingMinutes * 60_000
+        )
+            continue;
 
         selectableSlots.push(slot);
         entries.push({

@@ -5,15 +5,22 @@ import {
     useManagerSchoolScheduleDay,
 } from './useManagerSchoolScheduleDay';
 import type { SchoolDaySchedule } from '~/utils/schedule/managerSchoolScheduleDay';
+import type { useSchoolAvailabilitySlotsApi } from '~/composables/schools/useSchoolAvailabilitySlotsApi';
 
 vi.mock('vue', async (actual) => ({
     ...(await actual<typeof import('vue')>()),
     onMounted: vi.fn(),
     onBeforeUnmount: vi.fn(),
 }));
+const { fetchSlots } = vi.hoisted(() => ({
+    fetchSlots: vi
+        .fn<ReturnType<typeof useSchoolAvailabilitySlotsApi>['fetchSlots']>()
+        .mockResolvedValue({ slots: [], total: 0 }),
+}));
+
 vi.mock('~/composables/schools/useSchoolAvailabilitySlotsApi', () => ({
     useSchoolAvailabilitySlotsApi: () => ({
-        fetchSlots: async () => ({ slots: [], total: 0 }),
+        fetchSlots,
     }),
 }));
 const slot = {
@@ -26,6 +33,49 @@ const slot = {
 };
 
 describe('school day availability pagination', () => {
+    it('requests the selected course and student on every page in planning mode', async () => {
+        vi.stubGlobal(
+            'requestBffData',
+            vi.fn().mockResolvedValue({
+                instructors: [],
+                items: [],
+                failedInstructorIds: [],
+            }),
+        );
+        fetchSlots.mockClear();
+        fetchSlots
+            .mockResolvedValueOnce({ slots: [slot], total: 2 })
+            .mockResolvedValueOnce({
+                slots: [{ ...slot, startTime: '10:00' }],
+                total: 2,
+            });
+        const scope = effectScope();
+
+        try {
+            const model = scope.run(() =>
+                useManagerSchoolScheduleDay(
+                    () => 'school',
+                    () => slot.date,
+                    () => ({ courseId: 'other-course', studentUserId: 'user' }),
+                    () => 60,
+                ),
+            )!;
+
+            await model.reload();
+            expect(fetchSlots.mock.calls.map((args) => args[3])).toEqual(
+                [0, 1].map((offset) =>
+                    expect.objectContaining({
+                        offset,
+                        courseId: 'other-course',
+                        studentUserId: 'user',
+                    }),
+                ),
+            );
+        } finally {
+            scope.stop();
+            vi.unstubAllGlobals();
+        }
+    });
     it('keeps the latest school when a previous response arrives late', async () => {
         const firstResult = Promise.withResolvers<SchoolDaySchedule>();
         const makeSchedule = (id: string) => ({

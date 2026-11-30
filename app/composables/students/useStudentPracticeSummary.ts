@@ -30,18 +30,33 @@ export function useStudentPracticeSummary(
             selection.value = value;
         },
     });
+
+    return {
+        courseId,
+        ...useCoursePracticeBalance(
+            () => getStudent().userId,
+            () => courseId.value,
+        ),
+    };
+}
+
+export function useCoursePracticeBalance(
+    studentUserId: () => string | undefined,
+    courseId: () => string | undefined,
+) {
+    const revision = shallowRef(0);
     const summary = shallowRef<StudentPracticeSummary | null>(null);
     const isLoading = shallowRef(false);
     const hasError = shallowRef(false);
 
     watch(
-        [() => getStudent().userId, courseId],
+        [studentUserId, courseId, revision],
         async ([userId, selectedCourseId], _, onCleanup) => {
             summary.value = null;
             hasError.value = false;
             isLoading.value = Boolean(userId && selectedCourseId);
 
-            if (!isLoading.value) return;
+            if (!userId || !selectedCourseId) return;
 
             const controller = new AbortController();
 
@@ -72,5 +87,9 @@ export function useStudentPracticeSummary(
         { immediate: true },
     );
 
-    return { courseId, summary, isLoading, hasError };
+    function refresh() {
+        revision.value++;
+    }
+
+    return { summary, isLoading, hasError, refresh };
 }

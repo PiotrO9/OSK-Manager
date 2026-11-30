@@ -88,4 +88,42 @@ describe('useStudentPracticeSummary', () => {
         expect(fetch).not.toHaveBeenCalled();
         scope.stop();
     });
+    it('refreshes the same course after a booking and can retry a failed read', async () => {
+        const fetch = vi
+            .fn()
+            .mockResolvedValueOnce({ courseId: 'second', remainingMinutes: 90 })
+            .mockRejectedValueOnce(new Error('unavailable'))
+            .mockResolvedValueOnce({ courseId: 'second', remainingMinutes: 0 });
+
+        vi.stubGlobal('requestBffData', fetch);
+        const scope = effectScope();
+
+        try {
+            const state = scope.run(() =>
+                useStudentPracticeSummary(() => student, 'second'),
+            )!;
+
+            await vi.waitFor(() =>
+                expect(state.summary.value?.remainingMinutes).toBe(90),
+            );
+            state.refresh();
+            await vi.waitFor(() => expect(state.hasError.value).toBe(true));
+            expect(state.summary.value).toBeNull();
+            state.refresh();
+            await vi.waitFor(() =>
+                expect(state.summary.value?.remainingMinutes).toBe(0),
+            );
+            expect(state.hasError.value).toBe(false);
+            expect(
+                fetch.mock.calls.map(([method, path]) => [method, path]),
+            ).toEqual(
+                Array(3).fill([
+                    'GET',
+                    '/api/students/user/courses/second/practice-summary',
+                ]),
+            );
+        } finally {
+            scope.stop();
+        }
+    });
 });

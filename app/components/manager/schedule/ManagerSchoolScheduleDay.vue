@@ -3,14 +3,22 @@ import { CalendarPlus } from '@lucide/vue';
 import { useManagerSchoolScheduleDay } from '~/composables/schedule/useManagerSchoolScheduleDay';
 import type { SchoolAvailabilitySlot } from '~/types/schools/schoolAvailabilitySlots';
 
-import type { StudentCourseBookingTarget } from '~/types/lessons/lessonBooking';
+import type { LessonBookingPeriod } from '~/types/lessons/lessonBooking';
+import type { PlanningIntent } from '~/composables/schedule/useStudentPlanningIntent';
 
 const props = defineProps<{
     schoolId: string;
     date: string;
-    target?: StudentCourseBookingTarget;
+    target?: PlanningIntent;
+    remainingMinutes?: number;
 }>();
-const emit = defineEmits<{ booked: [] }>();
+
+const emit = defineEmits<{
+    booked: [booking: LessonBookingPeriod];
+    unavailable: [];
+    uncertain: [];
+}>();
+
 const {
     day,
     loading,
@@ -23,7 +31,11 @@ const {
 } = useManagerSchoolScheduleDay(
     () => props.schoolId,
     () => props.date,
+    () => props.target,
+    () => props.remainingMinutes,
 );
+
+defineExpose({ reload });
 
 const bookingContext = computed(() =>
     booking.value && props.target
@@ -31,9 +43,46 @@ const bookingContext = computed(() =>
         : booking.value,
 );
 
-function handleBooked() {
-    if (props.target) emit('booked');
-    else void reload();
+const confirmedSlot = shallowRef<{
+    instructorId: string;
+    start: number;
+    end: number;
+} | null>(null);
+
+function handleBooked(confirmed: LessonBookingPeriod) {
+    if (props.target) {
+        const instructor = booking.value?.fixedInstructor;
+
+        if (instructor)
+            confirmedSlot.value = {
+                instructorId: instructor.id,
+                start: Date.parse(confirmed.startTime),
+                end: Date.parse(confirmed.endTime),
+            };
+
+        emit('booked', confirmed);
+    }
+
+    void reload();
+}
+
+function handleUnavailable() {
+    if (props.target) emit('unavailable');
+
+    void reload();
+}
+
+function isConfirmed(
+    instructorId: string,
+    entry: { start: number; end: number; studentProfileId?: string },
+) {
+    return (
+        !!props.target &&
+        entry.studentProfileId === props.target.studentProfileId &&
+        confirmedSlot.value?.instructorId === instructorId &&
+        confirmedSlot.value.start === entry.start &&
+        confirmedSlot.value.end === entry.end
+    );
 }
 
 function slotLabel(slot: SchoolAvailabilitySlot) {
@@ -90,6 +139,21 @@ const hasPartialError = computed(() =>
             </div>
             <template v-if="!scheduleError">
                 <p
+                    v-if="
+                        target &&
+                        remainingMinutes &&
+                        !loading &&
+                        !slotsError &&
+                        !hasPartialError &&
+                        day.columns.length &&
+                        !day.selectableSlots.length
+                    "
+                    class="text-muted-foreground text-sm"
+                >
+                    W tym dniu nie ma wolnych terminów pasujących do kursu i
+                    pozostałego czasu. Wybierz inny dzień.
+                </p>
+                <p
                     v-if="!day.columns.length"
                     class="text-muted-foreground rounded-lg border p-4"
                 >
@@ -101,6 +165,7 @@ const hasPartialError = computed(() =>
                             v-for="slot in day.selectableSlots"
                             :key="`${slot.instructorId}-${slot.startTime}-${slot.endTime}`"
                             type="button"
+                            :disabled="loading"
                             class="border-border bg-card hover:border-primary focus-visible:ring-ring flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left focus-visible:ring-2"
                             @click="selectSlot(slot)"
                         >
@@ -204,6 +269,7 @@ const hasPartialError = computed(() =>
                                             <button
                                                 v-if="entry.slot"
                                                 type="button"
+                                                :disabled="loading"
                                                 :aria-label="
                                                     slotLabel(entry.slot)
                                                 "
@@ -212,15 +278,37 @@ const hasPartialError = computed(() =>
                                                 @click="selectSlot(entry.slot)"
                                             >
                                                 <strong>{{ entry.time }}</strong
-                                                ><span>{{ entry.label }}</span>
+                                                ><span>{{
+                                                    target
+                                                        ? 'Wybierz termin'
+                                                        : entry.label
+                                                }}</span>
                                             </button>
                                             <div
                                                 v-else
-                                                class="border-secondary-300 bg-secondary-50 text-secondary-950 dark:bg-secondary-950 dark:text-secondary-50 flex h-full flex-col overflow-hidden rounded border px-2 text-xs"
+                                                class="flex h-full flex-col overflow-hidden rounded border px-2 text-xs"
+                                                :class="
+                                                    isConfirmed(
+                                                        instructor.id,
+                                                        entry,
+                                                    )
+                                                        ? 'border-primary/40 bg-primary/10 text-foreground'
+                                                        : 'border-secondary-300 bg-secondary-50 text-secondary-950 dark:bg-secondary-950 dark:text-secondary-50'
+                                                "
                                                 :title="`${entry.time} · ${entry.label}`"
                                             >
                                                 <strong>{{ entry.time }}</strong
                                                 ><span>{{ entry.label }}</span>
+                                                <span
+                                                    v-if="
+                                                        isConfirmed(
+                                                            instructor.id,
+                                                            entry,
+                                                        )
+                                                    "
+                                                    class="text-success-700 dark:text-success-300 font-medium"
+                                                    >Zapisano</span
+                                                >
                                             </div>
                                         </div>
                                     </template>
@@ -236,7 +324,8 @@ const hasPartialError = computed(() =>
             :slot-ctx="bookingContext"
             :school-courses="[]"
             @booked="handleBooked"
-            @unavailable="reload"
+            @unavailable="handleUnavailable"
+            @uncertain="emit('uncertain')"
         />
     </section>
 </template>

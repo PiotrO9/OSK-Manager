@@ -50,6 +50,10 @@ function buildSchoolSlotsSearchParams(
         params.set('courseId', filters.courseId.trim());
     }
 
+    if (filters.studentUserId?.trim()) {
+        params.set('studentUserId', filters.studentUserId.trim());
+    }
+
     if (filters.lessonType) {
         params.set('lessonType', filters.lessonType);
     }

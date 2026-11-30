@@ -88,6 +88,25 @@ describe('school day timeline', () => {
         expect(day.selectableSlots).toEqual([]);
         expect(day.columns[1]?.failed).toBe(true);
     });
+    it('shares the exact minute limit between the list and the grid', () => {
+        const options = [slot(), { ...slot(), endTime: '16:30' }];
+        const day = buildSchoolDay(date, schedule, options, now, 60);
+
+        expect(day.selectableSlots).toEqual([options[0]]);
+        expect(
+            day.columns.flatMap((column) =>
+                column.entries
+                    .filter((entry) => entry.slot)
+                    .map((entry) => entry.slot),
+            ),
+        ).toEqual([options[0]]);
+        expect(
+            buildSchoolDay(date, schedule, options, now, 30).selectableSlots,
+        ).toEqual([]);
+        expect(
+            buildSchoolDay(date, schedule, options, now, 90).selectableSlots,
+        ).toHaveLength(2);
+    });
     it('uses elapsed hours across a Warsaw daylight-saving transition', () => {
         const day = buildSchoolDay(
             '2026-03-29',

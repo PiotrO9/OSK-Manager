@@ -338,7 +338,7 @@ async function mockStudentCard(
     );
 }
 
-test('OSK-12: po rezerwacji wraca na drugi kurs i odświeża godziny', async ({
+test('OSK-6: po udanym zapisie można pozostać w grafiku i wrócić do drugiego kursu', async ({
     page,
 }) => {
     const state = await mockDay(page);
@@ -378,6 +378,11 @@ test('OSK-12: po rezerwacji wraca na drugi kurs i odświeża godziny', async ({
     await dialog.locator('#lesson-booking-vehicle').click();
     await page.getByRole('option', { name: /Toyota Yaris/ }).click();
     await dialog.getByRole('button', { name: 'Zarezerwuj lekcję' }).click();
+    const planning = page.getByRole('region', { name: 'Planowanie jazd' });
+
+    await expect(planning).toContainText('Zapisano jazdę');
+    await expect(planning).toContainText('11 h');
+    await planning.getByRole('button', { name: 'Wróć do kartoteki' }).click();
     await expect(page).toHaveURL(new RegExp(`${studentCardPath}$`));
     expect(state.submission()).toMatchObject({
         courseId,
@@ -409,7 +414,7 @@ test('OSK-12: po błędzie pobierania płatności bilans jazd nadal działa', as
     await expect(header).toContainText('30 h');
 });
 
-test('OSK-12: anulowanie planowania przywraca zwykły formularz rezerwacji', async ({
+test('OSK-6: powrót przed zapisem zachowuje kurs, a zwykły grafik ma pełny formularz', async ({
     page,
 }) => {
     const state = await mockDay(page);
@@ -422,10 +427,10 @@ test('OSK-12: anulowanie planowania przywraca zwykły formularz rezerwacji', asy
     await header.getByRole('combobox').click();
     await page.getByRole('option', { name: 'Kurs praktyczny B' }).click();
     await header.getByRole('button', { name: 'Zaplanuj jazdy' }).click();
-    await page.getByRole('button', { name: 'Anuluj planowanie' }).click();
-    await page.locator('#schedule-school').click();
-    await page.getByRole('option', { name: /Szkoła jazdy/ }).click();
-    await page.getByRole('radio', { name: 'Dzień', exact: true }).click();
+    await page.getByRole('button', { name: 'Wróć do kartoteki' }).click();
+    await expect(header.getByRole('combobox')).toHaveText('Kurs praktyczny B');
+    expect(state.submission()).toBeUndefined();
+    await page.goto(route);
     await page.getByRole('button', { name: slotName }).click();
     const dialog = page.getByRole('dialog', { name: 'Rezerwuj lekcję' });
 
@@ -439,6 +444,281 @@ test('OSK-12: anulowanie planowania przywraca zwykły formularz rezerwacji', asy
     await expect
         .poll(() => state.bookingFilters)
         .toEqual([{ studentUserId: null, courseId: null }]);
+});
+
+const planningSlots = [
+    { date, startTime: '15:00', endTime: '16:30' },
+    { date: '2026-07-15', startTime: '09:00', endTime: '10:00' },
+    { date: '2026-07-20', startTime: '11:30', endTime: '12:30' },
+] as const;
+
+type PlanningSlot = (typeof planningSlots)[number];
+
+async function mockPlanning(page: Page) {
+    const day = await mockDay(page);
+
+    await mockStudentCard(page, () => false);
+    const saved: { startTime: string; endTime: string }[] = [];
+    const attempts: unknown[] = [];
+    let conflict = false;
+    let failSummary = false;
+    const target = { studentUserId: student.userId, courseId };
+
+    await page.route(
+        '**/api/driving-schools/*/availability/slots?*',
+        (route) => {
+            const query = new URL(route.request().url()).searchParams;
+
+            expect(query.get('studentUserId')).toBe(target.studentUserId);
+            expect(query.get('courseId')).toBe(courseId);
+            const slots = planningSlots
+                .filter(
+                    (slot) =>
+                        slot.date === query.get('dateFrom') &&
+                        !saved.some((lesson) =>
+                            lesson.startTime.startsWith(slot.date),
+                        ),
+                )
+                .map((slot) => ({
+                    ...slot,
+                    instructorId: jan.id,
+                    instructorFirstName: jan.firstName,
+                    instructorLastName: jan.lastName,
+                }));
+
+            return route.fulfill({
+                json: { success: true, data: { slots, total: slots.length } },
+            });
+        },
+    );
+    await page.route(
+        `**/api/students/${student.userId}/courses/${courseId}/practice-summary`,
+        (route) => {
+            if (failSummary)
+                return route.fulfill({
+                    status: 503,
+                    json: { success: false, message: 'Bilans niedostępny' },
+                });
+
+            const scheduledMinutes = saved.reduce(
+                (sum, row) =>
+                    sum +
+                    (Date.parse(row.endTime) - Date.parse(row.startTime)) /
+                        60_000,
+                0,
+            );
+
+            return route.fulfill({
+                json: {
+                    success: true,
+                    data: {
+                        courseId,
+                        totalMinutes: 600,
+                        completedMinutes: 0,
+                        scheduledMinutes,
+                        pendingSettlementMinutes: 0,
+                        remainingMinutes: 600 - scheduledMinutes,
+                        canBook: true,
+                    },
+                },
+            });
+        },
+    );
+    await page.route('**/api/lessons', (route) => {
+        const body = route.request().postDataJSON();
+
+        expect(body).toMatchObject({
+            courseId,
+            studentId: student.userId,
+            vehicleId,
+            instructorId: jan.id,
+        });
+        attempts.push(body);
+
+        if (conflict)
+            return route.fulfill({
+                status: 409,
+                json: { success: false, message: 'Termin został zajęty' },
+            });
+
+        saved.push({ startTime: body.startTime, endTime: body.endTime });
+
+        return route.fulfill({
+            status: 201,
+            json: {
+                success: true,
+                data: {
+                    lesson: {
+                        ...body,
+                        id: `planned-${saved.length}`,
+                        status: 'SCHEDULED',
+                    },
+                },
+            },
+        });
+    });
+
+    return {
+        saved,
+        attempts,
+        bookingFilters: day.bookingFilters,
+        target,
+        conflictNext: () => {
+            conflict = true;
+        },
+        failSummary: (shouldFail: boolean) => {
+            failSummary = shouldFail;
+        },
+    };
+}
+
+async function openPlanning(page: Page) {
+    await page.goto(studentCardPath);
+    await page.locator('html[data-app-ready="true"]').waitFor();
+    const card = page.getByRole('region', { name: 'Bilans kursanta' });
+
+    await card.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Kurs praktyczny B' }).click();
+    await card.getByRole('button', { name: 'Zaplanuj jazdy' }).click();
+    await expect(page).toHaveURL(/\/menedzer\/harmonogram$/);
+    const planning = page.getByRole('region', { name: 'Planowanie jazd' });
+
+    await expect(planning).toContainText('Kamil Kursant');
+    await expect(planning).toContainText('Kurs praktyczny B');
+    await expect(planning).toContainText('10 h');
+
+    return planning;
+}
+
+async function reserveTargetSlot(page: Page, slot: PlanningSlot) {
+    if (slot.date !== date) {
+        await page
+            .getByRole('button', { name: 'Wybierz dzień w kalendarzu' })
+            .click();
+        await page.locator(`[data-value="${slot.date}"]`).click();
+    }
+
+    await page
+        .getByRole('button', {
+            name: `${slot.startTime}–${slot.endTime} · Jan Kowalski`,
+        })
+        .click();
+    const dialog = page.getByRole('dialog', { name: 'Rezerwuj lekcję' });
+
+    await expect(dialog).toContainText('Kamil Kursant');
+    await expect(dialog).toContainText('Kurs praktyczny B');
+    await dialog.locator('#lesson-booking-vehicle').click();
+    await page.getByRole('option', { name: /Toyota Yaris/ }).click();
+    await dialog.getByRole('button', { name: 'Zarezerwuj lekcję' }).click();
+}
+
+for (const viewport of ['desktop', 'mobile'] as const) {
+    test(`OSK-6: trzy nieregularne jazdy i zaktualizowane saldo drugiego kursu (${viewport})`, async ({
+        page,
+    }) => {
+        if (viewport === 'mobile')
+            await page.setViewportSize({ width: 390, height: 844 });
+
+        const state = await mockPlanning(page);
+        const planning = await openPlanning(page);
+        const balances = ['8 h 30 min', '7 h 30 min', '6 h 30 min'] as const;
+
+        for (const [index, slot] of planningSlots.entries()) {
+            await reserveTargetSlot(page, slot);
+            await expect(page.getByRole('dialog')).toHaveCount(0);
+            await expect(planning.getByText(/Zapisano jazdę/)).toBeInViewport();
+            await expect(planning).toContainText(slot.startTime);
+            await expect(planning).toContainText(slot.endTime);
+            await expect(planning).toContainText(balances[index]!);
+            await expect(
+                page.getByRole('button', {
+                    name: `${slot.startTime}–${slot.endTime} · Jan Kowalski`,
+                }),
+            ).toHaveCount(0);
+        }
+
+        expect(state.attempts).toHaveLength(3);
+        expect(state.bookingFilters).toEqual(
+            planningSlots.map(() => state.target),
+        );
+        await planning
+            .getByRole('button', { name: 'Wróć do kartoteki' })
+            .click();
+        await expect(page).toHaveURL(new RegExp(`${studentCardPath}$`));
+        const card = page.getByRole('region', { name: 'Bilans kursanta' });
+
+        await expect(card.getByRole('combobox')).toHaveText(
+            'Kurs praktyczny B',
+        );
+        await expect(card).toContainText('6 h 30 min');
+    });
+}
+
+test('OSK-6: konflikt drugiego terminu zachowuje pierwszą rezerwację', async ({
+    page,
+}) => {
+    const state = await mockPlanning(page);
+    const planning = await openPlanning(page);
+
+    await reserveTargetSlot(page, planningSlots[0]);
+    await expect(planning).toContainText('8 h 30 min');
+    state.conflictNext();
+    await reserveTargetSlot(page, planningSlots[1]);
+    await expect(page.getByText('Termin został zajęty').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(planning).toContainText('16:30');
+    await planning.getByRole('button', { name: 'Wróć do kartoteki' }).click();
+    await expect(
+        page.getByRole('region', { name: 'Bilans kursanta' }),
+    ).toContainText('8 h 30 min');
+    expect(state.saved).toHaveLength(1);
+    expect(state.attempts).toHaveLength(2);
+});
+
+test('OSK-6: po udanym zapisie ponowienie bilansu wysyła tylko odczyt', async ({
+    page,
+}) => {
+    const state = await mockPlanning(page);
+    const planning = await openPlanning(page);
+
+    state.failSummary(true);
+    await reserveTargetSlot(page, planningSlots[0]);
+    await expect(planning).toContainText('Zapisano jazdę');
+    const retry = planning.getByRole('button', { name: 'Odśwież bilans' });
+
+    await expect(retry).toBeVisible();
+    state.failSummary(false);
+    await retry.click();
+    await expect(planning).toContainText('8 h 30 min');
+    expect(state.attempts).toHaveLength(1);
+});
+
+test('OSK-6: utrata odpowiedzi na zapis pozwala ponowić wyłącznie odczyt', async ({
+    page,
+}) => {
+    const state = await mockPlanning(page);
+    const planning = await openPlanning(page);
+    let attempts = 0;
+
+    await page.route('**/api/lessons', async (route) => {
+        attempts++;
+        const body = route.request().postDataJSON();
+
+        // Serwer zapisał jazdę, a odpowiedź zaginęła w drodze do przeglądarki.
+        state.saved.push({ startTime: body.startTime, endTime: body.endTime });
+        await route.abort('connectionreset');
+    });
+    await reserveTargetSlot(page, planningSlots[0]);
+    await expect(planning.getByRole('alert')).toBeInViewport();
+    await expect(planning).toContainText('Nie udało się potwierdzić zapisu');
+    await expect(planning).not.toContainText('Zapisano jazdę');
+    await planning.getByRole('button', { name: 'Odśwież grafik' }).click();
+    await expect(planning).toContainText('8 h 30 min');
+    await expect(planning).not.toContainText('Zapisano jazdę');
+    await expect(
+        page.getByRole('button', { name: '15:00–16:30 · Jan Kowalski' }),
+    ).toHaveCount(0);
+    expect(attempts).toBe(1);
 });
 
 test.beforeEach(async ({ context, baseURL }) => {

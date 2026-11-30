@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { CourseListItem } from '~/types/courses/course';
-import type { LessonBookingSlotContext } from '~/types/lessons/lessonBooking';
+import type {
+    LessonBookingPeriod,
+    LessonBookingSlotContext,
+} from '~/types/lessons/lessonBooking';
 
 const props = defineProps<{
     slotCtx: LessonBookingSlotContext | null;
@@ -9,13 +12,15 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    booked: [];
+    booked: [period: LessonBookingPeriod];
     unavailable: [];
+    uncertain: [];
     back: [];
 }>();
 
 const open = defineModel<boolean>('open', { required: true });
 const DESCRIPTION_ID = 'lesson-booking-dialog-desc';
+let focusPlanningHeaderOnClose = false;
 
 const {
     students,
@@ -54,9 +59,22 @@ const {
     open,
     slotCtx: toRef(props, 'slotCtx'),
     schoolCourses: toRef(props, 'schoolCourses'),
-    emitBooked: () => emit('booked'),
+    emitBooked: (period) => {
+        focusPlanningHeaderOnClose = !!props.slotCtx?.target;
+        emit('booked', period);
+    },
     emitUnavailable: () => emit('unavailable'),
+    emitUncertain: () => {
+        focusPlanningHeaderOnClose = true;
+        emit('uncertain');
+    },
 });
+
+function handleCloseAutoFocus(event: Event) {
+    if (focusPlanningHeaderOnClose) event.preventDefault();
+
+    focusPlanningHeaderOnClose = false;
+}
 
 function handleBack(): void {
     handleClose();
@@ -71,6 +89,8 @@ function handleBack(): void {
             :close-on-outside-click="!isCreating"
             :aria-describedby="DESCRIPTION_ID"
             class="max-h-[90vh] max-w-lg overflow-y-auto"
+            @escape-key-down="isCreating && $event.preventDefault()"
+            @close-auto-focus="handleCloseAutoFocus"
         >
             <UiDialogHeader>
                 <UiDialogTitle>Rezerwuj lekcję</UiDialogTitle>

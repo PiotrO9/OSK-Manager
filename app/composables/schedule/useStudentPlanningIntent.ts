@@ -1,7 +1,13 @@
 import { appPaths } from '~~/shared/routing/appPaths';
 import type { StudentCourseBookingTarget } from '~/types/lessons/lessonBooking';
 
-type PlanningIntent = StudentCourseBookingTarget & { schoolId: string };
+export interface PlanningIntent extends StudentCourseBookingTarget {
+    schoolId: string;
+    studentProfileId: string;
+    studentName: string;
+    courseName: string;
+    category: string;
+}
 
 export function useStudentPlanningIntent() {
     const intent = useState<PlanningIntent | null>(

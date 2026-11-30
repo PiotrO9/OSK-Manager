@@ -41,6 +41,7 @@ describe('useLessonBookingApi', () => {
                 vehicleId: 'vehicle-1',
             },
             fallbackMessage: 'Nie udało się utworzyć rezerwacji.',
+            retry: 0,
         });
         expect(api.modalError.value).toBeNull();
     });

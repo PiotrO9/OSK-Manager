@@ -1657,7 +1657,7 @@ export interface paths {
         };
         /**
          * Agregowana lista slotów dostępności instruktorów szkoły (ADMIN, MANAGER, INSTRUCTOR, STUDENT)
-         * @description Parametr lessonType jest zarezerwowany (MVP bez wpływu na wynik). excludeMyLessons domyślnie true dla STUDENT. Jeśli podano courseId, wynik obejmuje tylko instruktorów z uprawnieniem do kategorii Course.courseTypeId.
+         * @description Parametr lessonType jest zarezerwowany (MVP bez wpływu na wynik). excludeMyLessons domyślnie true dla STUDENT. courseId ogranicza wynik do instruktorów i pojazdów odpowiedniej kategorii. MANAGER lub ADMIN może dodatkowo podać studentUserId uczestnika tego kursu, aby pominąć jego zajęte terminy (jazdy i wydarzenia).
          */
         get: {
             parameters: {
@@ -1670,6 +1670,7 @@ export interface paths {
                     weekdays?: number[] | null;
                     slotDurationMinutes?: number | null;
                     courseId?: string;
+                    studentUserId?: string;
                     lessonType?: 'THEORY' | 'PRACTICE';
                     sort?: 'startTime' | 'instructorName';
                     limit?: number | null;

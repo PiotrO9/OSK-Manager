@@ -8,6 +8,8 @@ import {
     isoDateStringToCalendarDate,
 } from '~/utils/date/weeklyCalendarDates';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
+import type { LessonBookingPeriod } from '~/types/lessons/lessonBooking';
+import { useCoursePracticeBalance } from '~/composables/students/useStudentPracticeSummary';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 
 definePageMeta({
@@ -16,6 +18,34 @@ definePageMeta({
 });
 
 const { intent, finishPlanning } = useStudentPlanningIntent();
+const {
+    summary,
+    isLoading: balanceLoading,
+    hasError: balanceError,
+    refresh: refreshBalance,
+} = useCoursePracticeBalance(
+    () => intent.value?.studentUserId,
+    () => intent.value?.courseId,
+);
+const lastBooked = shallowRef<LessonBookingPeriod | null>(null);
+const uncertain = ref(false);
+const daySchedule = useTemplateRef('daySchedule');
+const availableMinutes = computed(() =>
+    summary.value?.canBook && !uncertain.value
+        ? (summary.value.remainingMinutes ?? 0)
+        : 0,
+);
+
+function recordBooking(booking: LessonBookingPeriod) {
+    lastBooked.value = booking;
+    refreshBalance();
+}
+
+function refreshPlanning() {
+    uncertain.value = false;
+    refreshBalance();
+    void daySchedule.value?.reload();
+}
 
 onBeforeUnmount(() => {
     intent.value = null;
@@ -161,24 +191,88 @@ usePageMeta({
 
 <template>
     <div class="flex flex-col gap-5">
-        <PageHeader
-            title="Harmonogram OSK"
-            description="Plan zajęć i dostępność instruktorów wybranego ośrodka."
+        <div
+            class="flex flex-col gap-5"
+            :class="{
+                '2xl:flex-row 2xl:items-center 2xl:justify-between': intent,
+            }"
         >
-            <template v-if="schools.length > 0" #actions>
-                <div class="min-w-56">
-                    <SchoolContextSelect
-                        v-if="schools.length > 1"
-                        id="schedule-school"
-                        :schools="schools"
-                        :model-value="schoolId"
-                        :disabled="isSchoolsLoading || !!intent"
-                        @update:model-value="selectedSchoolId = $event"
-                    />
-                    <SchoolContext v-else :school="schools[0] ?? null" />
-                </div>
-            </template>
-        </PageHeader>
+            <PageHeader
+                title="Harmonogram OSK"
+                :class="{ '2xl:flex-1': intent }"
+                :description="
+                    intent
+                        ? 'Planowanie jazd z kartoteki kursanta.'
+                        : 'Plan zajęć i dostępność instruktorów wybranego ośrodka.'
+                "
+            >
+                <template v-if="schools.length > 0" #actions>
+                    <div class="min-w-56">
+                        <SchoolContextSelect
+                            v-if="schools.length > 1"
+                            id="schedule-school"
+                            :schools="schools"
+                            :model-value="schoolId"
+                            :disabled="isSchoolsLoading || !!intent"
+                            @update:model-value="selectedSchoolId = $event"
+                        />
+                        <SchoolContext v-else :school="schools[0] ?? null" />
+                    </div>
+                </template>
+            </PageHeader>
+            <div
+                v-if="schoolId"
+                class="flex flex-wrap items-center justify-between gap-3"
+                :class="{ '2xl:shrink-0': intent }"
+            >
+                <SegmentedControl
+                    v-if="!intent"
+                    label="Widok harmonogramu"
+                    :options="viewOptions"
+                    :model-value="isDayView ? 'day' : 'week'"
+                    @update:model-value="selectPeriod($event)"
+                />
+                <CalendarPeriodToolbar
+                    v-if="isDayView"
+                    v-model:calendar-open="dayCalendarOpen"
+                    mode="day"
+                    compact
+                    :period-label="dayLabel"
+                    :calendar-selected-model="selectedDay"
+                    @previous="
+                        selectPeriod('day', selectedDay.subtract({ days: 1 }))
+                    "
+                    @next="selectPeriod('day', selectedDay.add({ days: 1 }))"
+                    @calendar-update="selectDay"
+                >
+                    <template #actions>
+                        <UiButton
+                            variant="outline"
+                            size="sm"
+                            @click="
+                                selectPeriod(
+                                    'day',
+                                    getPolishScheduleDay(new Date()),
+                                )
+                            "
+                            >Dzisiaj</UiButton
+                        >
+                    </template>
+                </CalendarPeriodToolbar>
+            </div>
+        </div>
+        <StudentPlanningHeader
+            v-if="intent"
+            :intent="intent"
+            :summary="summary"
+            :loading="balanceLoading"
+            :error="balanceError"
+            :last-booked="lastBooked"
+            :uncertain="uncertain"
+            @retry="refreshBalance"
+            @refresh-schedule="refreshPlanning"
+            @finish="finishPlanning"
+        />
 
         <ErrorState
             v-if="schoolsLoaded && !schoolsLoadError && !schoolId"
@@ -214,52 +308,17 @@ usePageMeta({
             <ManagerSchoolScheduleDaySkeleton />
         </template>
         <template v-else-if="schoolId">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <UiButton v-if="intent" variant="outline" @click="intent = null"
-                    >Anuluj planowanie</UiButton
-                >
-                <SegmentedControl
-                    v-else
-                    label="Widok harmonogramu"
-                    :options="viewOptions"
-                    :model-value="isDayView ? 'day' : 'week'"
-                    @update:model-value="selectPeriod($event)"
-                />
-                <CalendarPeriodToolbar
-                    v-if="isDayView"
-                    v-model:calendar-open="dayCalendarOpen"
-                    mode="day"
-                    compact
-                    :period-label="dayLabel"
-                    :calendar-selected-model="selectedDay"
-                    @previous="
-                        selectPeriod('day', selectedDay.subtract({ days: 1 }))
-                    "
-                    @next="selectPeriod('day', selectedDay.add({ days: 1 }))"
-                    @calendar-update="selectDay"
-                >
-                    <template #actions>
-                        <UiButton
-                            variant="outline"
-                            size="sm"
-                            @click="
-                                selectPeriod(
-                                    'day',
-                                    getPolishScheduleDay(new Date()),
-                                )
-                            "
-                            >Dzisiaj</UiButton
-                        >
-                    </template>
-                </CalendarPeriodToolbar>
-            </div>
             <ManagerSchoolScheduleDay
                 v-if="isDayView"
+                ref="daySchedule"
                 :key="schoolId"
                 :school-id="schoolId"
                 :date="selectedDay.toString()"
                 :target="intent ?? undefined"
-                @booked="finishPlanning"
+                :remaining-minutes="availableMinutes"
+                @booked="recordBooking"
+                @unavailable="refreshBalance"
+                @uncertain="uncertain = true"
             />
             <ManagerSchoolScheduleCalendar
                 v-else

@@ -390,6 +390,60 @@ describe('useManagerLessonBookingDialog', () => {
         );
     });
 
+    it.each([
+        { outcome: 'success', statusCode: 200 },
+        { outcome: 'network', statusCode: undefined },
+        { outcome: 'timeout', statusCode: 408 },
+        { outcome: 'gateway', statusCode: 502 },
+    ])(
+        'submits once and reports the planning result ($outcome)',
+        async ({ outcome, statusCode }) => {
+            const preflight = Promise.withResolvers<string>();
+
+            recheckAvailability.mockReturnValue(preflight.promise);
+
+            if (outcome !== 'success') {
+                createLesson.mockRejectedValueOnce({ statusCode });
+            }
+
+            const open = ref(true);
+            const emitBooked = vi.fn();
+            const emitUncertain = vi.fn();
+            const target = { studentUserId: 'student-1', courseId: 'course-1' };
+            const dialog = useManagerLessonBookingDialog({
+                open,
+                slotCtx: ref({ ...slotCtx(), target }),
+                schoolCourses: ref([]),
+                emitBooked,
+                emitUncertain,
+            });
+
+            dialog.selectedStudentUserId.value = target.studentUserId;
+            dialog.selectedCourseId.value = target.courseId;
+            dialog.selectedInstructorId.value = 'instructor-1';
+            dialog.selectedVehicleId.value = 'vehicle-1';
+            const firstSubmit = dialog.handleSubmit();
+
+            await dialog.handleSubmit();
+            expect(recheckAvailability).toHaveBeenCalledOnce();
+            preflight.resolve('available');
+            await firstSubmit;
+            expect(createLesson).toHaveBeenCalledOnce();
+            expect(open.value).toBe(false);
+            expect(addToast).not.toHaveBeenCalled();
+
+            if (outcome === 'success') {
+                const { startTime, endTime } = createLesson.mock.calls[0]![0];
+
+                expect(emitBooked).toHaveBeenCalledWith({ startTime, endTime });
+                expect(emitUncertain).not.toHaveBeenCalled();
+            } else {
+                expect(emitBooked).not.toHaveBeenCalled();
+                expect(emitUncertain).toHaveBeenCalledOnce();
+            }
+        },
+    );
+
     it('does not create a lesson when the preflight reports a conflict', async () => {
         const emitUnavailable = vi.fn();
 

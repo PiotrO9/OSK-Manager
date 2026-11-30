@@ -105,3 +105,8 @@ export interface LessonCreateResult {
     status: string;
     createdAt: string;
 }
+
+export type LessonBookingPeriod = Pick<
+    LessonCreateResult,
+    'startTime' | 'endTime'
+>;

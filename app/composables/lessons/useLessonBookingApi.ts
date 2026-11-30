@@ -148,15 +148,9 @@ export function useLessonBookingApi() {
         try {
             await requestBffSuccess('POST', '/api/lessons', {
                 body: payload,
+                retry: 0,
                 fallbackMessage: 'Nie udało się utworzyć rezerwacji.',
             });
-        } catch (err: unknown) {
-            modalError.value = getApiFetchErrorMessage(
-                err,
-                'Nie udało się utworzyć rezerwacji.',
-            );
-
-            throw err;
         } finally {
             isCreating.value = false;
         }

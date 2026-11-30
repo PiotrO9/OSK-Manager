@@ -3,6 +3,7 @@ import type { Ref } from 'vue';
 import type { CourseListItem } from '~/types/courses/course';
 import type { InstructorListItem } from '~/types/instructors/instructor';
 import type {
+    LessonBookingPeriod,
     LessonBookingInstructorOption,
     LessonBookingEligibleStudent,
     LessonBookingSlotContext,
@@ -23,8 +24,9 @@ interface UseManagerLessonBookingDialogOptions {
     open: Ref<boolean>;
     slotCtx: Readonly<Ref<LessonBookingSlotContext | null>>;
     schoolCourses: Readonly<Ref<readonly CourseListItem[]>>;
-    emitBooked: () => void;
+    emitBooked: (period: LessonBookingPeriod) => void;
     emitUnavailable?: () => void;
+    emitUncertain?: () => void;
 }
 
 export function useManagerLessonBookingDialog(
@@ -36,9 +38,11 @@ export function useManagerLessonBookingDialog(
         fetchBookingOptions,
         createLesson,
         isLoadingModalData,
-        isCreating,
+        isCreating: isPosting,
         modalError: loadModalError,
     } = useLessonBookingApi();
+    const isSubmitting = ref(false);
+    const isCreating = computed(() => isSubmitting.value || isPosting.value);
     const { fetchList: fetchInstructorsList } = useInstructorsApi();
 
     const students = ref<LessonBookingEligibleStudent[]>([]);
@@ -405,43 +409,64 @@ export function useManagerLessonBookingDialog(
             return;
         }
 
-        const availabilityStatus = await availability.recheck();
+        const planning = Boolean(options.slotCtx.value?.target);
+        const submittingSequence = loadSequence;
 
-        if (availabilityStatus === 'unavailable') {
-            options.emitUnavailable?.();
-            formError.value =
-                availability.message.value ||
-                'Wybrany termin jest niedostępny.';
-
-            return;
-        }
+        isSubmitting.value = true;
 
         try {
-            await createLesson(result.body);
+            const availabilityStatus = await availability.recheck();
 
-            addToast({
-                title: 'Rezerwacja utworzona',
-                description: 'Lekcja została zapisana w systemie.',
-                variant: 'success',
-            });
+            if (!options.open.value || loadSequence !== submittingSequence)
+                return;
 
-            options.emitBooked();
-            options.open.value = false;
-        } catch (err: unknown) {
-            const code = readManagerLessonBookingFetchStatusCode(err);
-
-            if (code === 409) {
+            if (availabilityStatus === 'unavailable') {
                 options.emitUnavailable?.();
-                formError.value = getApiFetchErrorMessage(
-                    err,
-                    'Slot lub pojazd został już zajęty. Odśwież kalendarz i spróbuj ponownie.',
-                );
-            } else {
-                formError.value = getApiFetchErrorMessage(
-                    err,
-                    'Nie udało się utworzyć rezerwacji.',
-                );
+                formError.value =
+                    availability.message.value ||
+                    'Wybrany termin jest niedostępny.';
+
+                return;
             }
+
+            try {
+                await createLesson(result.body);
+            } catch (err) {
+                const code = readManagerLessonBookingFetchStatusCode(err);
+
+                if (planning && (!code || code >= 500 || code === 408)) {
+                    options.emitUncertain?.();
+                    options.open.value = false;
+
+                    return;
+                }
+
+                if (code === 409) options.emitUnavailable?.();
+
+                formError.value = getApiFetchErrorMessage(
+                    err,
+                    code === 409
+                        ? 'Slot lub pojazd został już zajęty. Odśwież kalendarz i spróbuj ponownie.'
+                        : 'Nie udało się utworzyć rezerwacji.',
+                );
+
+                return;
+            }
+
+            if (!planning)
+                addToast({
+                    title: 'Rezerwacja utworzona',
+                    description: 'Lekcja została zapisana w systemie.',
+                    variant: 'success',
+                });
+
+            options.emitBooked({
+                startTime: result.body.startTime,
+                endTime: result.body.endTime,
+            });
+            options.open.value = false;
+        } finally {
+            isSubmitting.value = false;
         }
     }
 
