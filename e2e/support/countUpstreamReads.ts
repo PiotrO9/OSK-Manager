@@ -13,10 +13,14 @@ export async function countUpstreamReads(proxyUrl: string, backendUrl: string) {
     }
 
     const readUrls: URL[] = [];
+    const perSession = new Map<string, URL[]>();
     const server = createServer((incoming, outgoing) => {
         const url = new URL(incoming.url ?? '/', backend);
 
-        if (incoming.method === 'GET') readUrls.push(url);
+        if (incoming.method === 'GET') {
+            readUrls.push(url);
+            perSession.get(incoming.headers.authorization ?? '')?.push(url);
+        }
 
         const upstream = request(
             {
@@ -47,6 +51,13 @@ export async function countUpstreamReads(proxyUrl: string, backendUrl: string) {
 
     return {
         readUrls,
+        readsForSession(accessToken: string) {
+            const reads: URL[] = [];
+
+            perSession.set(`Bearer ${accessToken}`, reads);
+
+            return reads;
+        },
         close: async () => {
             const closed = once(server, 'close');
 

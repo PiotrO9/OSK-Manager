@@ -57,3 +57,15 @@ its database as part of deterministic test setup.
   instead of the default Nuxt dev server. Run `npm run build` first.
 
 Authentication state and browser artifacts must never be committed.
+
+## Parallel personal-schedule audit
+
+Start the local backend against a disposable PostgreSQL database. Configure the upstream environment above and point `E2E_API_UPSTREAM` at a free loopback port for the counting proxy. Set `E2E_READ_AUDIT_UPSTREAM` to the real local backend URL. Give each simultaneous Playwright process its own frontend URL, proxy port and four test accounts.
+
+Provide `E2E_SCHEDULE_TEST_DATABASE_URL` for that **same database**, `E2E_STUDENT_EMAIL` / `E2E_STUDENT_PASSWORD` and `E2E_INSTRUCTOR_EMAIL` / `E2E_INSTRUCTOR_PASSWORD` for the read scenario. Supply a different `E2E_CANCEL_STUDENT_EMAIL` / `E2E_CANCEL_STUDENT_PASSWORD` and `E2E_CANCEL_INSTRUCTOR_EMAIL` for cancellation. Each student/instructor pair needs an existing practical lesson with a vehicle and an active course. Reserve those accounts for this audit. PostgreSQL's `psql` must be on PATH, or set `E2E_PSQL_BIN` to its executable.
+
+```powershell
+npm run test:e2e:full -- my-lessons-isolation.spec.ts --repeat-each=2 --workers=1
+```
+
+Each repetition runs the student read, instructor read and cancellation in parallel. It creates temporary lessons, checks both read schedules and verifies cleanup after a deliberately failed fixture. Regular full-suite runs can omit `E2E_SCHEDULE_TEST_DATABASE_URL` to skip this additional scenario.
