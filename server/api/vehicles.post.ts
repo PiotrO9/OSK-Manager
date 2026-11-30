@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
         });
     }
 
-    return executeBffAdapter(event, {
+    const result = await executeBffAdapter(event, {
         upstream: ({ upstreamBase }) =>
             bffUpstreamVehiclesCreate(event, upstreamBase, {
                 schoolId,
@@ -69,4 +69,11 @@ export default defineEventHandler(async (event) => {
             });
         },
     });
+
+    if (getHeader(event, 'prefer') === 'return=minimal') {
+        setResponseHeader(event, 'Preference-Applied', 'return=minimal');
+        return { success: true };
+    }
+
+    return result;
 });

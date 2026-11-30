@@ -74,10 +74,11 @@ for (const width of [1440, 390]) {
         await page.route('**/api/vehicles', async (route) => {
             if (route.request().method() === 'POST') {
                 payload = route.request().postDataJSON();
-                await route.fulfill({ json: { success: true, data: car } });
+                expect(route.request().headers().prefer).toBe('return=minimal');
+                await route.fulfill({ json: { success: true } });
             } else await route.continue();
         });
-        await page.goto('/vehicles/new');
+        await page.goto('/pojazdy/dodaj');
         await page
             .getByLabel('Nazwa pojazdu', { exact: true })
             .fill('Samochód szkoleniowy');
@@ -101,7 +102,7 @@ for (const width of [1440, 390]) {
             .getByRole('button', { name: 'Dodaj pojazd', exact: true })
             .first()
             .click();
-        await expect(page).toHaveURL(new RegExp('/vehicles$'));
+        await expect(page).toHaveURL(new RegExp('/pojazdy$'));
         expect(payload?.supportedCourseTypeIds).toEqual(
             categories.map((type) => type.id),
         );
@@ -140,7 +141,7 @@ test('preserves edit selections, reports a category conflict and retains the dra
             });
         } else await route.fulfill({ json: { success: true, data: car } });
     });
-    await page.goto(`/vehicles/${car.id}/edit`);
+    await page.goto(`/pojazdy/${car.id}/edytuj`);
     await expect(
         page.getByRole('checkbox', { name: 'B', exact: true }),
     ).toBeChecked();
@@ -161,7 +162,7 @@ test('preserves edit selections, reports a category conflict and retains the dra
     await expect(
         page.getByRole('checkbox', { name: 'BE', exact: true }),
     ).toBeChecked();
-    await expect(page).toHaveURL(new RegExp(`${car.id}/edit$`));
+    await expect(page).toHaveURL(new RegExp(`${car.id}/edytuj$`));
 });
 test('recovers after a category catalog failure', async ({ page }) => {
     let unavailable = true;
@@ -171,7 +172,7 @@ test('recovers after a category catalog failure', async ({ page }) => {
             ? route.fulfill({ status: 500, json: { message: 'Unavailable' } })
             : route.fulfill({ json: { success: true, data: categories } }),
     );
-    await page.goto('/vehicles/new');
+    await page.goto('/pojazdy/dodaj');
     await expect(
         page.getByText('Nie udało się pobrać kategorii pojazdów.', {
             exact: true,
