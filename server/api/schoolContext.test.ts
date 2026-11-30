@@ -120,6 +120,17 @@ describe('school context at the BFF HTTP boundary', () => {
         },
     );
 
+    it('forwards a compact student balance without adding a school filter', async () => {
+        const response = await fetch(
+            `${base}/students/${userId}/payments?view=summary`,
+        );
+
+        expect(response.status).toBe(200);
+        expect(upstream.mock.lastCall?.[2]).toMatchObject({
+            query: { view: 'summary' },
+        });
+    });
+
     it('forwards a resource account read without a school', async () => {
         expect((await fetch(`${base}/manager/accounts/${userId}`)).status).toBe(
             200,

@@ -48,6 +48,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    tabOpened: [tab: ManagerStudentDetailsTab];
     updateNotes: [value: string | null];
     prevScheduleWeek: [];
     nextScheduleWeek: [];
@@ -85,6 +86,7 @@ watch(
     () => activeTab.value,
     (tab) => {
         visitedTabs[tab] = true;
+        emit('tabOpened', tab);
     },
     { immediate: true },
 );

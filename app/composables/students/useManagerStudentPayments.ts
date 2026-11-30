@@ -51,7 +51,10 @@ export function useManagerStudentPayments(input: { getUserId: () => unknown }) {
         });
     });
 
-    async function loadStudentPayments(rawUserId: unknown): Promise<void> {
+    async function loadStudentPayments(
+        rawUserId: unknown,
+        summaryOnly = false,
+    ): Promise<void> {
         const userId = getStudentDetailsRouteUserIdString(rawUserId);
 
         payments.value = [];
@@ -73,7 +76,9 @@ export function useManagerStudentPayments(input: { getUserId: () => unknown }) {
         paymentsLoading.value = true;
 
         try {
-            const data = await fetchStudentPayments(userId);
+            const data = summaryOnly
+                ? await fetchStudentPayments(userId, undefined, true)
+                : await fetchStudentPayments(userId);
 
             if (requestSequence !== paymentsFetchSequence) {
                 return;

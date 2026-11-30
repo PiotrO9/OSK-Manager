@@ -362,6 +362,8 @@ test('OSK-12 przypisanie zaległej raty aktualizuje bilans kursanta', async ({
 }) => {
     await authenticateMockUser(context, baseURL!, 'MANAGER');
     let assigned = false;
+    let fullLoads = 0;
+    let summaryLoads = 0;
     const response = () => ({
         success: true,
         data: {
@@ -385,6 +387,7 @@ test('OSK-12 przypisanie zaległej raty aktualizuje bilans kursanta', async ({
             },
         },
     });
+
     await page.route(`**/api/students/${studentUserId}`, (route) =>
         route.fulfill({
             json: {
@@ -401,9 +404,24 @@ test('OSK-12 przypisanie zaległej raty aktualizuje bilans kursanta', async ({
             },
         }),
     );
-    await page.route(`**/api/students/${studentUserId}/payments`, (route) =>
-        route.fulfill({ json: response() }),
+    await page.route(
+        `**/api/students/${studentUserId}/payments?view=summary`,
+        (route) => {
+            summaryLoads++;
+
+            return route.fulfill({
+                json: {
+                    success: true,
+                    data: { summary: response().data.summary },
+                },
+            });
+        },
     );
+    await page.route(`**/api/students/${studentUserId}/payments`, (route) => {
+        fullLoads++;
+
+        return route.fulfill({ json: response() });
+    });
     await page.route(
         `**/api/students/${studentUserId}/payments/existing-payment`,
         (route) => {
@@ -412,19 +430,27 @@ test('OSK-12 przypisanie zaległej raty aktualizuje bilans kursanta', async ({
                 assignToStudent: true,
             });
             assigned = true;
+
             return route.fulfill({ json: response() });
         },
     );
     await page.goto(`/menedzer/kursanci/${studentUserId}`);
     const header = page.getByRole('region', { name: 'Bilans kursanta' });
+
     await expect(header).toContainText(
         'Brak danych o indywidualnej zaległości',
     );
+    expect(summaryLoads).toBe(1);
+    expect(fullLoads).toBe(0);
     await page.getByRole('tab', { name: 'Płatności' }).click();
     const assign = page.getByRole('button', {
         name: 'Przypisz do: Anna Kowalska',
     });
+
     await assign.click();
     await expect(assign).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Lekcje' }).click();
+    await page.getByRole('tab', { name: 'Płatności' }).click();
+    expect(fullLoads).toBe(1);
     await expect(header).toContainText(/300(?:[,.]00)?\s*zł/);
 });

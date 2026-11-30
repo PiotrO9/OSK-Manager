@@ -74,6 +74,7 @@ describe('useManagerStudentDetailsPage', () => {
             params: { userId: 'student-user-1' },
             query: {},
         });
+
         installNuxtStudentDetailsGlobals(route);
         const { useManagerStudentDetailsPage } =
             await import('./useManagerStudentDetailsPage');
@@ -91,7 +92,12 @@ describe('useManagerStudentDetailsPage', () => {
         expect(page.student.value?.schoolId).toBe('school-1');
         expect(page.isLoading.value).toBe(false);
         expect(requestBffData).toHaveBeenCalledTimes(1);
-        expect(fetchProcessStatus).toHaveBeenCalledTimes(1);
+        expect(fetchProcessStatus).not.toHaveBeenCalled();
+        expect(fetchStudentPayments).toHaveBeenLastCalledWith(
+            'student-user-1',
+            undefined,
+            true,
+        );
         expect(fetchStudentPayments).toHaveBeenCalledTimes(1);
         expect(page.errorMessage.value).toBeNull();
         expect(requestBffData).toHaveBeenCalledWith(
@@ -112,6 +118,17 @@ describe('useManagerStudentDetailsPage', () => {
         await nextTick();
         await Promise.resolve();
         expect(page.student.value?.firstName).toBe('Jan');
+        expect(fetchStudentPayments).toHaveBeenLastCalledWith(
+            'student-user-2',
+            undefined,
+            true,
+        );
+        page.handleTabOpened('payments');
+        page.handleTabOpened('payments');
+        page.handleTabOpened('formalities');
+        page.handleTabOpened('formalities');
+        expect(fetchStudentPayments).toHaveBeenCalledTimes(3);
+        expect(fetchProcessStatus).toHaveBeenCalledTimes(1);
         expect(fetchStudentPayments).toHaveBeenLastCalledWith('student-user-2');
         expect(fetchProcessStatus).toHaveBeenLastCalledWith({
             userId: 'student-user-2',
