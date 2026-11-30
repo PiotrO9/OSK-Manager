@@ -14,7 +14,16 @@ export function useSecurityLogPersonOptions(input: {
     const personOptionsLoading = shallowRef(false);
     let optionSequence = 0;
 
+    function invalidatePersonOptions(): void {
+        optionSequence++;
+        personOptions.value = [];
+        personOptionsLoading.value = false;
+    }
+
     async function loadPersonOptions(searchValue = ''): Promise<void> {
+        invalidatePersonOptions();
+
+        const schoolId = input.schoolId();
         const kind =
             input.field() === 'actorUserId'
                 ? 'actor'
@@ -22,17 +31,15 @@ export function useSecurityLogPersonOptions(input: {
                   ? 'target'
                   : null;
 
-        personOptions.value = [];
+        if (!kind || !schoolId) return;
 
-        if (!kind || !input.schoolId()) return;
-
-        const requestSequence = ++optionSequence;
+        const requestSequence = optionSequence;
 
         personOptionsLoading.value = true;
 
         try {
             const data = await input.fetchPersonOptions({
-                schoolId: input.schoolId(),
+                schoolId,
                 kind,
                 search: searchValue,
             });
@@ -45,11 +52,6 @@ export function useSecurityLogPersonOptions(input: {
             if (requestSequence === optionSequence)
                 personOptionsLoading.value = false;
         }
-    }
-
-    function invalidatePersonOptions(): void {
-        optionSequence++;
-        personOptions.value = [];
     }
 
     return {

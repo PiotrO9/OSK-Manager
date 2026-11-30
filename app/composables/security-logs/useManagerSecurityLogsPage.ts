@@ -228,14 +228,14 @@ export function useManagerSecurityLogsPage() {
         filters.value = [];
         search.value = '';
         quickView.value = 'all';
-        draft.value = createSecurityLogFilterDraft();
+        startNewFilter();
         resetAndLoad();
     }
 
     function startNewFilter(): void {
         draft.value = createSecurityLogFilterDraft();
         draftError.value = '';
-        personOptions.value = [];
+        invalidatePersonOptions();
     }
 
     function startEditFilter(filterId: string): void {
@@ -285,7 +285,7 @@ export function useManagerSecurityLogsPage() {
         }
 
         filters.value = [...other, filter];
-        draft.value = createSecurityLogFilterDraft();
+        startNewFilter();
         resetAndLoad();
     }
 

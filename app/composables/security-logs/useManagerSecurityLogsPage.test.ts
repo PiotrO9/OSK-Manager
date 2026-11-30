@@ -132,30 +132,62 @@ describe('security log page coordination', () => {
         });
         page.updateDraft({ ...page.draft.value, field: 'targetUserId' });
         await nextTick();
+        expect(api.fetchPersonOptions.mock.lastCall?.[0]).toMatchObject({
+            schoolId: 'a',
+            kind: 'target',
+        });
+        expect(page.personOptionsLoading.value).toBe(false);
         old.resolve({ items: [{ id: 'actor' }] });
         await pending;
         expect(page.personOptions.value).toEqual([{ id: 'target' }]);
     });
-    // Existing behavior: the early return does not invalidate the pending actor request.
-    // Keep this explicit diagnostic separate from the behavior-preserving extraction.
-    it.fails(
-        'known issue: switching to a non-person filter should discard pending person options',
-        async () => {
-            const { page } = createPage();
+    it.each([
+        'non-person field',
+        'new filter',
+        'clear filters',
+        'applied filter',
+        'school change',
+    ] as const)('discards pending person options after %s', async (action) => {
+        const { page } = createPage();
 
-            await page.loadSchools();
-            page.draft.value = { ...page.draft.value, field: 'actorUserId' };
-            const old = deferred<{ items: { id: string }[] }>();
+        await page.loadSchools();
+        const old = deferred<{ items: { id: string }[] }>();
 
-            api.fetchPersonOptions.mockReturnValueOnce(old.promise);
-            const pending = page.loadPersonOptions();
+        api.fetchPersonOptions.mockReturnValueOnce(old.promise);
+        page.updateDraft({
+            ...page.draft.value,
+            field: 'actorUserId',
+            operator: 'is',
+            value: '11111111-1111-4111-8111-111111111111',
+        });
+        expect(page.personOptionsLoading.value).toBe(true);
 
-            page.updateDraft({ ...page.draft.value, field: 'severity' });
-            old.resolve({ items: [{ id: 'actor' }] });
-            await pending;
-            expect(page.personOptions.value).toEqual([]);
-        },
-    );
+        switch (action) {
+            case 'non-person field':
+                page.updateDraft({ ...page.draft.value, field: 'severity' });
+                break;
+            case 'new filter':
+                page.startNewFilter();
+                break;
+            case 'clear filters':
+                page.clearFilters();
+                break;
+            case 'applied filter':
+                page.applyDraft();
+                break;
+            case 'school change':
+                page.changeSchool('b');
+                break;
+        }
+
+        expect(page.personOptionsLoading.value).toBe(false);
+        expect(page.personOptions.value).toEqual([]);
+        old.resolve({ items: [{ id: 'old-actor' }] });
+        await nextTick();
+        expect(page.personOptions.value).toEqual([]);
+        expect(page.personOptionsLoading.value).toBe(false);
+        expect(api.fetchPersonOptions).toHaveBeenCalledTimes(1);
+    });
     it('clears person filters but retains the common filters when switching schools', async () => {
         const { page } = createPage();
 
