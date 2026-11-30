@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 
-const fetchSchoolSchedule = vi.fn();
+const fetchSchoolScheduleData = vi.fn();
 
 function installNuxtSchoolScheduleDataGlobals(): void {
     vi.stubGlobal('ref', ref);
@@ -10,7 +10,7 @@ function installNuxtSchoolScheduleDataGlobals(): void {
     vi.stubGlobal('onMounted', vi.fn());
     vi.stubGlobal('onBeforeUnmount', vi.fn());
     vi.stubGlobal('useSchoolScheduleApi', () => ({
-        fetchSchoolSchedule,
+        fetchSchoolScheduleData,
         isLoading: ref(false),
     }));
 }
@@ -59,7 +59,7 @@ describe('useManagerSchoolScheduleCalendarData', () => {
 
         await data.loadWeek();
 
-        expect(fetchSchoolSchedule).not.toHaveBeenCalled();
+        expect(fetchSchoolScheduleData).not.toHaveBeenCalled();
         expect(data.internalItems.value).toEqual([]);
         expect(data.errorMessage.value).toBeNull();
     });
@@ -67,7 +67,10 @@ describe('useManagerSchoolScheduleCalendarData', () => {
     it('loads school schedule for the selected local week', async () => {
         const lesson = scheduleLesson();
 
-        fetchSchoolSchedule.mockResolvedValue([lesson]);
+        fetchSchoolScheduleData.mockResolvedValue({
+            items: [lesson],
+            failedInstructorIds: ['instructor'],
+        });
 
         const { useManagerSchoolScheduleCalendarData } =
             await import('./useManagerSchoolScheduleCalendarData');
@@ -80,28 +83,29 @@ describe('useManagerSchoolScheduleCalendarData', () => {
 
         await data.loadWeek();
 
-        expect(fetchSchoolSchedule).toHaveBeenLastCalledWith(
+        expect(fetchSchoolScheduleData).toHaveBeenLastCalledWith(
             'school-1',
             '2026-08-10',
             '2026-08-16',
             expect.objectContaining({ signal: expect.any(AbortSignal) }),
         );
         expect(data.internalItems.value).toEqual([lesson]);
+        expect(data.isPartial.value).toBe(true);
         expect(data.errorMessage.value).toBeNull();
     });
 
     it('ignores stale schedule responses from older requests', async () => {
         const firstLesson = scheduleLesson({ id: 'first' });
         const secondLesson = scheduleLesson({ id: 'second' });
-        let resolveFirst!: (items: ScheduleLessonItem[]) => void;
+        let resolveFirst!: (items: { items: ScheduleLessonItem[] }) => void;
 
-        fetchSchoolSchedule
+        fetchSchoolScheduleData
             .mockReturnValueOnce(
-                new Promise<ScheduleLessonItem[]>((resolve) => {
+                new Promise<{ items: ScheduleLessonItem[] }>((resolve) => {
                     resolveFirst = resolve;
                 }),
             )
-            .mockResolvedValueOnce([secondLesson]);
+            .mockResolvedValueOnce({ items: [secondLesson] });
 
         const { useManagerSchoolScheduleCalendarData } =
             await import('./useManagerSchoolScheduleCalendarData');
@@ -119,14 +123,14 @@ describe('useManagerSchoolScheduleCalendarData', () => {
 
         expect(data.internalItems.value).toEqual([secondLesson]);
 
-        resolveFirst([firstLesson]);
+        resolveFirst({ items: [firstLesson] });
         await firstLoad;
 
         expect(data.internalItems.value).toEqual([secondLesson]);
     });
 
     it('maps request failures to the schedule fallback message', async () => {
-        fetchSchoolSchedule.mockRejectedValue(new Error('Network failed'));
+        fetchSchoolScheduleData.mockRejectedValue(new Error('Network failed'));
 
         const { useManagerSchoolScheduleCalendarData } =
             await import('./useManagerSchoolScheduleCalendarData');

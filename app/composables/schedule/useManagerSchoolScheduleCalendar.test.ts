@@ -10,7 +10,7 @@ function installNuxtSchoolScheduleCalendarGlobals(): void {
     vi.stubGlobal('onMounted', vi.fn());
     vi.stubGlobal('onBeforeUnmount', onBeforeUnmount);
     vi.stubGlobal('useSchoolScheduleApi', () => ({
-        fetchSchoolSchedule: vi.fn(),
+        fetchSchoolScheduleData: vi.fn(),
         isLoading: ref(false),
     }));
     vi.stubGlobal('navigateTo', vi.fn());
