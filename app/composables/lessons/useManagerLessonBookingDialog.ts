@@ -246,6 +246,26 @@ export function useManagerLessonBookingDialog(
 
                 students.value = data.students;
                 studentTotalPages.value = data.totalPages ?? 0;
+
+                if (ctx.target) {
+                    const target = ctx.target;
+                    const student = data.students.find(
+                        (row) => row.userId === target.studentUserId,
+                    );
+
+                    if (
+                        student?.courses.some(
+                            (course) => course.id === target.courseId,
+                        )
+                    ) {
+                        selectedStudentUserId.value = target.studentUserId;
+                        selectedCourseId.value = target.courseId;
+                    } else {
+                        formError.value =
+                            'Wybrany kurs nie jest dostępny u tego instruktora. Wybierz inny termin.';
+                    }
+                }
+
                 vehicles.value = data.vehicles;
                 availableVehicleIds.value = data.availableVehicleIds;
                 schoolInstructors.value = instructorRows;
@@ -275,13 +295,17 @@ export function useManagerLessonBookingDialog(
         { flush: 'sync' },
     );
 
-    watch(selectedStudentUserId, (userId) => {
-        selectedCourseId.value = '';
-        loadCoursesError.value = null;
-        studentCourses.value =
-            students.value.find((student) => student.userId === userId)
-                ?.courses ?? [];
-    });
+    watch(
+        selectedStudentUserId,
+        (userId) => {
+            selectedCourseId.value = '';
+            loadCoursesError.value = null;
+            studentCourses.value =
+                students.value.find((student) => student.userId === userId)
+                    ?.courses ?? [];
+        },
+        { flush: 'sync' },
+    );
 
     async function loadStudentsPage(page: number): Promise<void> {
         const ctx = options.slotCtx.value;
@@ -408,8 +432,10 @@ export function useManagerLessonBookingDialog(
 
             if (code === 409) {
                 options.emitUnavailable?.();
-                formError.value =
-                    'Slot lub pojazd został już zajęty. Odśwież kalendarz i spróbuj ponownie.';
+                formError.value = getApiFetchErrorMessage(
+                    err,
+                    'Slot lub pojazd został już zajęty. Odśwież kalendarz i spróbuj ponownie.',
+                );
             } else {
                 formError.value = getApiFetchErrorMessage(
                     err,

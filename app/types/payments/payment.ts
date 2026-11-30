@@ -1,6 +1,7 @@
 export type StudentPaymentStatus = 'PAID' | 'UNPAID';
 
 export interface StudentPaymentItem {
+    unassigned?: boolean;
     id: string;
     courseId: string;
     courseName: string;
@@ -14,13 +15,18 @@ export interface StudentPaymentItem {
     method: string | null;
 }
 
-export interface StudentPaymentsSummary {
+export interface CoursePaymentTotals {
     paidAmount: string;
     unpaidAmount: string;
     overdueAmount: string;
     overdueCount: number;
     nextDueDate: string | null;
     currency: string;
+}
+
+export interface StudentPaymentsSummary extends CoursePaymentTotals {
+    byCurrency?: CoursePaymentTotals[];
+    schoolOverdue?: { amount: string; currency: string }[] | null;
 }
 
 export interface StudentPaymentsPayload {
@@ -44,6 +50,7 @@ export interface CreateStudentPaymentPayload {
 }
 
 export interface UpdateStudentPaymentPayload {
+    assignToStudent?: true;
     dueDate?: string | null;
     method?: string | null;
 }
@@ -115,6 +122,7 @@ function normalizePaymentItem(raw: unknown): StudentPaymentItem | null {
         amount,
         currency,
         status: statusRaw,
+        ...(record.unassigned === true && { unassigned: true }),
         date: readOptionalString(record, 'date'),
         dueDate: readOptionalString(record, 'dueDate'),
         paidAt: readOptionalString(record, 'paidAt'),
@@ -149,7 +157,7 @@ const emptySummary: StudentPaymentsSummary = {
     currency: 'PLN',
 };
 
-function readSummary(raw: unknown): StudentPaymentsSummary {
+function readCourseTotals(raw: unknown): CoursePaymentTotals {
     if (!raw || typeof raw !== 'object') {
         return emptySummary;
     }
@@ -163,6 +171,48 @@ function readSummary(raw: unknown): StudentPaymentsSummary {
         overdueCount: Number(readString(record, 'overdueCount')) || 0,
         nextDueDate: readOptionalString(record, 'nextDueDate'),
         currency: readString(record, 'currency') || 'PLN',
+    };
+}
+
+function readSchoolOverdue(
+    raw: unknown,
+): StudentPaymentsSummary['schoolOverdue'] {
+    if (!Array.isArray(raw) || raw.length === 0) return null;
+
+    const totals: { amount: string; currency: string }[] = [];
+
+    for (const item of raw) {
+        if (
+            !item ||
+            typeof item !== 'object' ||
+            typeof item.amount !== 'string' ||
+            !/^\d+(\.\d+)?$/.test(item.amount) ||
+            typeof item.currency !== 'string' ||
+            !/^[A-Z]{3}$/.test(item.currency)
+        )
+            return null;
+
+        totals.push({ amount: item.amount, currency: item.currency });
+    }
+
+    return totals;
+}
+
+function readSummary(raw: unknown): StudentPaymentsSummary {
+    const summary = readCourseTotals(raw);
+
+    if (!raw || typeof raw !== 'object') return summary;
+
+    const record = raw as Record<string, unknown>;
+
+    return {
+        ...summary,
+        ...(Array.isArray(record.byCurrency)
+            ? { byCurrency: record.byCurrency.map(readCourseTotals) }
+            : {}),
+        ...('schoolOverdue' in record
+            ? { schoolOverdue: readSchoolOverdue(record.schoolOverdue) }
+            : {}),
     };
 }
 

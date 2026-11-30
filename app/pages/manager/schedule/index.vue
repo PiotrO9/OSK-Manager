@@ -15,6 +15,12 @@ definePageMeta({
     middleware: ['manager'],
 });
 
+const { intent, finishPlanning } = useStudentPlanningIntent();
+
+onBeforeUnmount(() => {
+    intent.value = null;
+});
+
 const route = useRoute();
 const router = useRouter();
 const { session } = useAuthSession();
@@ -25,23 +31,25 @@ const schools = ref<DrivingSchool[]>([]);
 const schoolsLoadError = ref<string | null>(null);
 const selectedSchoolId = useManagerScheduleSchoolSelection();
 const schoolsLoaded = ref(false);
-const schoolId = computed(
-    () =>
-        schools.value.find((school) => school.id === selectedSchoolId.value)
-            ?.id ??
-        schools.value.find(
-            (school) => school.id === session.value?.defaultOskId,
-        )?.id ??
-        schools.value.find((school) => school.isDefault)?.id ??
-        schools.value[0]?.id ??
-        '',
+const schoolId = computed(() =>
+    intent.value
+        ? (schools.value.find((school) => school.id === intent.value?.schoolId)
+              ?.id ?? '')
+        : (schools.value.find((school) => school.id === selectedSchoolId.value)
+              ?.id ??
+          schools.value.find(
+              (school) => school.id === session.value?.defaultOskId,
+          )?.id ??
+          schools.value.find((school) => school.isDefault)?.id ??
+          schools.value[0]?.id ??
+          ''),
 );
 const viewOptions = [
     { value: 'day', label: 'Dzień' },
     { value: 'week', label: 'Tydzień' },
 ] as const;
 const period = useManagerSchedulePeriod();
-const isDayView = computed(() => period.value.view === 'day');
+const isDayView = computed(() => !!intent.value || period.value.view === 'day');
 const selectedDay = computed(
     () =>
         isoDateStringToCalendarDate(period.value.date) ??
@@ -164,7 +172,7 @@ usePageMeta({
                         id="schedule-school"
                         :schools="schools"
                         :model-value="schoolId"
-                        :disabled="isSchoolsLoading"
+                        :disabled="isSchoolsLoading || !!intent"
                         @update:model-value="selectedSchoolId = $event"
                     />
                     <SchoolContext v-else :school="schools[0] ?? null" />
@@ -207,7 +215,11 @@ usePageMeta({
         </template>
         <template v-else-if="schoolId">
             <div class="flex flex-wrap items-center justify-between gap-3">
+                <UiButton v-if="intent" variant="outline" @click="intent = null"
+                    >Anuluj planowanie</UiButton
+                >
                 <SegmentedControl
+                    v-else
                     label="Widok harmonogramu"
                     :options="viewOptions"
                     :model-value="isDayView ? 'day' : 'week'"
@@ -246,6 +258,8 @@ usePageMeta({
                 :key="schoolId"
                 :school-id="schoolId"
                 :date="selectedDay.toString()"
+                :target="intent ?? undefined"
+                @booked="finishPlanning"
             />
             <ManagerSchoolScheduleCalendar
                 v-else

@@ -354,3 +354,77 @@ test('T01 example keeps a draft when no save is connected', async ({
     await form.getByRole('button', { name: 'Dodaj' }).click();
     await expect(amount).toHaveValue('120');
 });
+
+test('OSK-12 przypisanie zaległej raty aktualizuje bilans kursanta', async ({
+    context,
+    page,
+    baseURL,
+}) => {
+    await authenticateMockUser(context, baseURL!, 'MANAGER');
+    let assigned = false;
+    const response = () => ({
+        success: true,
+        data: {
+            payments: [
+                {
+                    ...existingPayment,
+                    amount: '300.00',
+                    dueDate: '2020-01-01',
+                    unassigned: !assigned,
+                },
+            ],
+            paymentPlans: [],
+            summary: {
+                ...summary,
+                unpaidAmount: assigned ? '300.00' : '0.00',
+                overdueAmount: assigned ? '300.00' : '0.00',
+                overdueCount: assigned ? 1 : 0,
+                schoolOverdue: assigned
+                    ? [{ amount: '300.00', currency: 'PLN' }]
+                    : null,
+            },
+        },
+    });
+    await page.route(`**/api/students/${studentUserId}`, (route) =>
+        route.fulfill({
+            json: {
+                success: true,
+                data: {
+                    id: 'student-profile-1',
+                    userId: studentUserId,
+                    schoolId,
+                    firstName: 'Anna',
+                    lastName: 'Kowalska',
+                    email: 'anna@example.com',
+                    courses: [],
+                },
+            },
+        }),
+    );
+    await page.route(`**/api/students/${studentUserId}/payments`, (route) =>
+        route.fulfill({ json: response() }),
+    );
+    await page.route(
+        `**/api/students/${studentUserId}/payments/existing-payment`,
+        (route) => {
+            expect(route.request().method()).toBe('PATCH');
+            expect(route.request().postDataJSON()).toEqual({
+                assignToStudent: true,
+            });
+            assigned = true;
+            return route.fulfill({ json: response() });
+        },
+    );
+    await page.goto(`/menedzer/kursanci/${studentUserId}`);
+    const header = page.getByRole('region', { name: 'Bilans kursanta' });
+    await expect(header).toContainText(
+        'Brak danych o indywidualnej zaległości',
+    );
+    await page.getByRole('tab', { name: 'Płatności' }).click();
+    const assign = page.getByRole('button', {
+        name: 'Przypisz do: Anna Kowalska',
+    });
+    await assign.click();
+    await expect(assign).toHaveCount(0);
+    await expect(header).toContainText(/300(?:[,.]00)?\s*zł/);
+});

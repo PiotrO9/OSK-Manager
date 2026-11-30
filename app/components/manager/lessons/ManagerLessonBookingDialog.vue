@@ -76,9 +76,11 @@ function handleBack(): void {
                 <UiDialogTitle>Rezerwuj lekcję</UiDialogTitle>
                 <UiDialogDescription :id="DESCRIPTION_ID">
                     {{
-                        isInstructorFixed
-                            ? 'Wybierz kursanta, kurs praktyczny lub dodatkowy i pojazd, aby zarezerwować jazdę.'
-                            : 'Wybierz kursanta, kurs praktyczny lub dodatkowy, pojazd i instruktora, aby zarezerwować jazdę.'
+                        slotCtx?.target
+                            ? 'Kursant i kurs zostały wybrane w kartotece. Wybierz pojazd, aby zarezerwować jazdę.'
+                            : isInstructorFixed
+                              ? 'Wybierz kursanta, kurs praktyczny lub dodatkowy i pojazd, aby zarezerwować jazdę.'
+                              : 'Wybierz kursanta, kurs praktyczny lub dodatkowy, pojazd i instruktora, aby zarezerwować jazdę.'
                     }}
                     Lekcje teoretyczne planuje się osobno.
                 </UiDialogDescription>
@@ -137,7 +139,7 @@ function handleBack(): void {
                     :has-more-students="studentPage < studentTotalPages"
                     :filtered-courses="filteredCourses"
                     :load-courses-error="loadCoursesError"
-                    :disabled="isCreating"
+                    :disabled="isCreating || !!slotCtx.target"
                     @load-more="loadMoreStudents"
                 />
 

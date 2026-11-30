@@ -1,8 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { normalizeStudentPaymentsPayload } from '~/types/payments/payment';
 
 const requestBffData = vi.fn();
 
 describe('usePaymentsApi', () => {
+    it('preserves confirmed currency amounts and keeps unknown individual debt unavailable', () => {
+        const schoolOverdue = [
+            { amount: '0.00', currency: 'EUR' },
+            { amount: '0.00', currency: 'PLN' },
+        ];
+        const normalize = (raw: unknown) =>
+            normalizeStudentPaymentsPayload({ summary: { schoolOverdue: raw } })
+                .summary.schoolOverdue;
+
+        expect(normalize(schoolOverdue)).toEqual(schoolOverdue);
+        expect(normalize(null)).toBeNull();
+        expect(normalize([{ amount: '', currency: 'EUR' }])).toBeNull();
+        expect(normalize([])).toBeNull();
+        expect(
+            normalizeStudentPaymentsPayload({}).summary.schoolOverdue,
+        ).toBeUndefined();
+    });
     beforeEach(() => {
         vi.clearAllMocks();
         vi.stubGlobal('requestBffData', requestBffData);
@@ -122,6 +140,19 @@ describe('usePaymentsApi', () => {
         );
     });
 
+    it('sends assignment as an explicit standalone action', async () => {
+        requestBffData.mockResolvedValue({ payments: [], summary: {} });
+        const { usePaymentsApi } = await import('./usePaymentsApi');
+
+        await usePaymentsApi().updateStudentPayment('anna', 'legacy', {
+            assignToStudent: true,
+        });
+        expect(requestBffData).toHaveBeenCalledWith(
+            'PATCH',
+            '/api/students/anna/payments/legacy',
+            expect.objectContaining({ body: { assignToStudent: true } }),
+        );
+    });
     it('marks payment paid without redundant school id', async () => {
         requestBffData.mockResolvedValue({ payments: [], summary: {} });
         const { usePaymentsApi } = await import('./usePaymentsApi');

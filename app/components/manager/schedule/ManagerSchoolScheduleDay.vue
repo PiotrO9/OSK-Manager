@@ -3,7 +3,14 @@ import { CalendarPlus } from '@lucide/vue';
 import { useManagerSchoolScheduleDay } from '~/composables/schedule/useManagerSchoolScheduleDay';
 import type { SchoolAvailabilitySlot } from '~/types/schools/schoolAvailabilitySlots';
 
-const props = defineProps<{ schoolId: string; date: string }>();
+import type { StudentCourseBookingTarget } from '~/types/lessons/lessonBooking';
+
+const props = defineProps<{
+    schoolId: string;
+    date: string;
+    target?: StudentCourseBookingTarget;
+}>();
+const emit = defineEmits<{ booked: [] }>();
 const {
     day,
     loading,
@@ -17,6 +24,17 @@ const {
     () => props.schoolId,
     () => props.date,
 );
+
+const bookingContext = computed(() =>
+    booking.value && props.target
+        ? { ...booking.value, target: props.target }
+        : booking.value,
+);
+
+function handleBooked() {
+    if (props.target) emit('booked');
+    else void reload();
+}
 
 function slotLabel(slot: SchoolAvailabilitySlot) {
     return `${slot.startTime}–${slot.endTime} · ${slot.instructorFirstName} ${slot.instructorLastName}`;
@@ -215,9 +233,9 @@ const hasPartialError = computed(() =>
         </template>
         <ManagerLessonBookingDialog
             v-model:open="bookingOpen"
-            :slot-ctx="booking"
+            :slot-ctx="bookingContext"
             :school-courses="[]"
-            @booked="reload"
+            @booked="handleBooked"
             @unavailable="reload"
         />
     </section>

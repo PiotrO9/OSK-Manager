@@ -14,6 +14,7 @@ function dataSuccess(data: unknown): { success: true; data: unknown } {
 }
 
 interface MockPayment {
+    ownerUserId: string | null;
     id: string;
     courseId: string;
     courseName: string;
@@ -27,49 +28,59 @@ interface MockPayment {
     method: string | null;
 }
 
-const mockStudentPayments: MockPayment[] = [
-    {
-        id: '11111111-1111-4111-8111-111111111111',
-        courseId: '22222222-2222-4222-8222-222222222222',
-        courseName: 'Kurs podstawowy kategorii B',
-        paymentPlanId: '33333333-3333-4333-8333-333333333333',
-        amount: '1200.00',
-        currency: 'PLN',
-        status: 'PAID',
-        date: '2026-06-20T12:00:00.000Z',
-        dueDate: '2026-06-10T00:00:00.000Z',
-        paidAt: '2026-06-20T12:00:00.000Z',
-        method: 'transfer',
-    },
-    {
-        id: '44444444-4444-4444-8444-444444444444',
-        courseId: '22222222-2222-4222-8222-222222222222',
-        courseName: 'Kurs podstawowy kategorii B',
-        paymentPlanId: '33333333-3333-4333-8333-333333333333',
-        amount: '500.00',
-        currency: 'PLN',
-        status: 'UNPAID',
-        date: '2026-07-10T00:00:00.000Z',
-        dueDate: '2026-07-10T00:00:00.000Z',
-        paidAt: null,
-        method: null,
-    },
-];
+const mockStudentPayments: MockPayment[] = [];
+const mockPlansByCourse = new Map<string, string>();
 
-const mockPaymentPlans = [
-    {
-        id: '33333333-3333-4333-8333-333333333333',
-        courseId: '22222222-2222-4222-8222-222222222222',
-        courseName: 'Kurs podstawowy kategorii B',
-        currency: 'PLN',
-    },
-];
+function studentPaymentPlans(studentUserId: string) {
+    const student = mockStudentDetailPayload(studentUserId);
+
+    if (!student)
+        throw createError({ statusCode: 404, message: 'Student not found' });
+
+    return student.courses.map((course) => {
+        let id = mockPlansByCourse.get(course.id);
+
+        if (!id) {
+            id = randomUUID();
+            mockPlansByCourse.set(course.id, id);
+            mockStudentPayments.push({
+                id: randomUUID(),
+                ownerUserId: null,
+                courseId: course.id,
+                courseName: course.name,
+                paymentPlanId: id,
+                amount: '500.00',
+                currency: 'PLN',
+                status: 'UNPAID',
+                date: '2026-07-10T00:00:00.000Z',
+                dueDate: '2026-07-10T00:00:00.000Z',
+                paidAt: null,
+                method: null,
+            });
+        }
+
+        return {
+            id,
+            courseId: course.id,
+            courseName: course.name,
+            currency: 'PLN',
+        };
+    });
+}
 
 function toIsoDate(date: string | null): string | null {
     return date ? `${date}T00:00:00.000Z` : null;
 }
 
-function mockStudentPaymentsPayload() {
+function mockStudentPaymentsPayload(studentUserId: string) {
+    const paymentPlans = studentPaymentPlans(studentUserId);
+    const planIds = new Set(paymentPlans.map((plan) => plan.id));
+    const payments = mockStudentPayments.filter(
+        (item) =>
+            planIds.has(item.paymentPlanId) &&
+            (item.ownerUserId === null || item.ownerUserId === studentUserId),
+    );
+    let ambiguousOverdue = false;
     const today = new Date();
     const todayStart = new Date(
         Date.UTC(
@@ -85,7 +96,18 @@ function mockStudentPaymentsPayload() {
     let nextDueDate: string | null = null;
     let nextDueTime = Number.POSITIVE_INFINITY;
 
-    for (const payment of mockStudentPayments) {
+    for (const payment of payments) {
+        if (payment.ownerUserId === null) {
+            if (
+                payment.status === 'UNPAID' &&
+                payment.dueDate &&
+                new Date(payment.dueDate) < todayStart
+            )
+                ambiguousOverdue = true;
+
+            continue;
+        }
+
         const amount = Number(payment.amount);
 
         if (!Number.isFinite(amount)) {
@@ -115,15 +137,21 @@ function mockStudentPaymentsPayload() {
     }
 
     return {
-        payments: [...mockStudentPayments],
-        paymentPlans: [...mockPaymentPlans],
+        payments: payments.map(({ ownerUserId, ...payment }) => ({
+            ...payment,
+            unassigned: ownerUserId === null,
+        })),
+        paymentPlans,
         summary: {
             paidAmount: paidAmount.toFixed(2),
             unpaidAmount: unpaidAmount.toFixed(2),
             overdueAmount: overdueAmount.toFixed(2),
             overdueCount,
             nextDueDate,
-            currency: mockStudentPayments[0]?.currency ?? 'PLN',
+            currency: 'PLN',
+            schoolOverdue: ambiguousOverdue
+                ? null
+                : [{ amount: overdueAmount.toFixed(2), currency: 'PLN' }],
         },
     };
 }
@@ -288,20 +316,23 @@ export function bffMockStudentAssignToCourse(
     return dataSuccess({ participant: result.participant });
 }
 
-export function bffMockStudentPaymentsList(): {
+export function bffMockStudentPaymentsList(studentUserId: string): {
     success: true;
     data: unknown;
 } {
-    return dataSuccess(mockStudentPaymentsPayload());
+    return dataSuccess(mockStudentPaymentsPayload(studentUserId));
 }
 
-export function bffMockCreateStudentPayment(body: {
-    paymentPlanId: string;
-    amount: string;
-    dueDate: string | null;
-    method: string | null;
-}): { success: true; data: unknown } {
-    const existingPlan = mockPaymentPlans.find(
+export function bffMockCreateStudentPayment(
+    studentUserId: string,
+    body: {
+        paymentPlanId: string;
+        amount: string;
+        dueDate: string | null;
+        method: string | null;
+    },
+): { success: true; data: unknown } {
+    const existingPlan = studentPaymentPlans(studentUserId).find(
         (plan) => plan.id === body.paymentPlanId,
     );
 
@@ -315,6 +346,7 @@ export function bffMockCreateStudentPayment(body: {
     const dueDate = toIsoDate(body.dueDate);
 
     mockStudentPayments.unshift({
+        ownerUserId: studentUserId,
         id: randomUUID(),
         courseId: existingPlan.courseId,
         courseName: existingPlan.courseName,
@@ -328,14 +360,41 @@ export function bffMockCreateStudentPayment(body: {
         method: body.method,
     });
 
-    return dataSuccess(mockStudentPaymentsPayload());
+    return dataSuccess(mockStudentPaymentsPayload(studentUserId));
 }
 
 export function bffMockUpdateStudentPayment(
+    studentUserId: string,
     paymentId: string,
-    body: { dueDate?: string | null; method?: string | null },
+    body: {
+        dueDate?: string | null;
+        method?: string | null;
+        assignToStudent?: true;
+    },
 ): { success: true; data: unknown } {
-    const payment = mockStudentPayments.find((item) => item.id === paymentId);
+    if (body.assignToStudent) {
+        const plans = studentPaymentPlans(studentUserId);
+        const candidate = mockStudentPayments.find(
+            (item) =>
+                item.id === paymentId &&
+                item.ownerUserId === null &&
+                plans.some((plan) => plan.id === item.paymentPlanId),
+        );
+
+        if (!candidate)
+            throw createError({
+                statusCode: 409,
+                message: 'Payment unavailable for assignment',
+            });
+
+        candidate.ownerUserId = studentUserId;
+
+        return dataSuccess(mockStudentPaymentsPayload(studentUserId));
+    }
+
+    const payment = mockStudentPayments.find(
+        (item) => item.id === paymentId && item.ownerUserId === studentUserId,
+    );
 
     if (!payment) {
         throw createError({
@@ -356,14 +415,19 @@ export function bffMockUpdateStudentPayment(
         payment.method = body.method ?? null;
     }
 
-    return dataSuccess(mockStudentPaymentsPayload());
+    return dataSuccess(mockStudentPaymentsPayload(studentUserId));
 }
 
-export function bffMockMarkStudentPaymentPaid(paymentId: string): {
+export function bffMockMarkStudentPaymentPaid(
+    studentUserId: string,
+    paymentId: string,
+): {
     success: true;
     data: unknown;
 } {
-    const payment = mockStudentPayments.find((item) => item.id === paymentId);
+    const payment = mockStudentPayments.find(
+        (item) => item.id === paymentId && item.ownerUserId === studentUserId,
+    );
 
     if (!payment) {
         throw createError({
@@ -376,14 +440,19 @@ export function bffMockMarkStudentPaymentPaid(paymentId: string): {
     payment.paidAt = new Date().toISOString();
     payment.date = payment.paidAt;
 
-    return dataSuccess(mockStudentPaymentsPayload());
+    return dataSuccess(mockStudentPaymentsPayload(studentUserId));
 }
 
-export function bffMockMarkStudentPaymentUnpaid(paymentId: string): {
+export function bffMockMarkStudentPaymentUnpaid(
+    studentUserId: string,
+    paymentId: string,
+): {
     success: true;
     data: unknown;
 } {
-    const payment = mockStudentPayments.find((item) => item.id === paymentId);
+    const payment = mockStudentPayments.find(
+        (item) => item.id === paymentId && item.ownerUserId === studentUserId,
+    );
 
     if (!payment) {
         throw createError({
@@ -396,5 +465,5 @@ export function bffMockMarkStudentPaymentUnpaid(paymentId: string): {
     payment.paidAt = null;
     payment.date = payment.dueDate;
 
-    return dataSuccess(mockStudentPaymentsPayload());
+    return dataSuccess(mockStudentPaymentsPayload(studentUserId));
 }

@@ -113,6 +113,47 @@ describe('useManagerLessonBookingDialog', () => {
         installGlobals();
     });
 
+    it.each([true, false])(
+        'uses the requested student and course only when eligible (%s)',
+        async (eligible) => {
+            const target = { studentUserId: 'student-1', courseId: 'second' };
+            const open = ref(false);
+
+            loadModalData.mockResolvedValue({
+                students: [
+                    {
+                        userId: 'student-1',
+                        courses: eligible
+                            ? [studentCourse('first'), studentCourse('second')]
+                            : [studentCourse('first')],
+                    },
+                ],
+                vehicles: [],
+                availableVehicleIds: [],
+            });
+            const dialog = useManagerLessonBookingDialog({
+                open,
+                slotCtx: ref({ ...slotCtx(), target }),
+                schoolCourses: ref([]),
+                emitBooked: vi.fn(),
+            });
+
+            open.value = true;
+            await vi.waitFor(() =>
+                expect(dialog.students.value).toHaveLength(1),
+            );
+            expect(dialog.selectedCourseId.value).toBe(
+                eligible ? 'second' : '',
+            );
+            expect(dialog.selectedStudentUserId.value).toBe(
+                eligible ? 'student-1' : '',
+            );
+
+            if (!eligible)
+                expect(dialog.formError.value).toContain('Wybierz inny termin');
+        },
+    );
+
     it('filters vehicles by course and clears the stale selection immediately', async () => {
         const open = ref(false);
         const typeB = { id: 'type-b', code: 'B', name: 'B' };

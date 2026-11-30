@@ -86,6 +86,16 @@ const {
             @update-payment="handleUpdateStudentPayment"
             @mark-payment-paid="handleMarkStudentPaymentPaid"
             @mark-payment-unpaid="handleMarkStudentPaymentUnpaid"
-        />
+        >
+            <template #practice-summary>
+                <ManagerStudentPracticeHeader
+                    :key="student.id"
+                    :student="student"
+                    :payments-summary="paymentsSummary"
+                    :payments-loading="paymentsLoading"
+                    :payments-error="paymentsError"
+                />
+            </template>
+        </ManagerStudentDetailsContent>
     </div>
 </template>

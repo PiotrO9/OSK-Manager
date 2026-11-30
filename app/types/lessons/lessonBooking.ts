@@ -21,7 +21,13 @@ export interface LessonBookingAggregatedSlot {
     availableInstructors: LessonBookingInstructorOption[];
 }
 
+export interface StudentCourseBookingTarget {
+    studentUserId: string;
+    courseId: string;
+}
+
 export interface LessonBookingSlotContext {
+    target?: StudentCourseBookingTarget;
     /** YYYY-MM-DD */
     date: string;
     /** HH:mm */

@@ -9,6 +9,7 @@ import { bffUpstreamUpdateStudentPayment } from '~~/server/utils/payments/paymen
 
 function readUpdateBody(raw: unknown): {
     schoolId?: string;
+    assignToStudent?: true;
     dueDate?: string | null;
     method?: string | null;
 } {
@@ -21,6 +22,21 @@ function readUpdateBody(raw: unknown): {
 
     const body = raw as Record<string, unknown>;
     const schoolId = parseOptionalSchoolIdFromBody(body);
+
+    if ('assignToStudent' in body) {
+        if (
+            body.assignToStudent !== true ||
+            'dueDate' in body ||
+            'method' in body
+        ) {
+            throw createError({
+                statusCode: 400,
+                message: 'Nieprawidłowe przypisanie raty.',
+            });
+        }
+
+        return { schoolId, assignToStudent: true };
+    }
 
     const update: {
         schoolId?: string;
@@ -62,7 +78,7 @@ export default defineEventHandler(async (event) => {
         mock: async () => {
             await requireManagerFromCookie(event);
 
-            return bffMockUpdateStudentPayment(paymentId, body);
+            return bffMockUpdateStudentPayment(studentUserId, paymentId, body);
         },
     });
 });

@@ -68,17 +68,17 @@ watch(
     },
 );
 const visitedTabs = reactive<Record<ManagerStudentDetailsTab, boolean>>({
-    overview: false,
     lessons: false,
     payments: false,
     courses: false,
+    formalities: false,
 });
 
 const tabs: Array<{ value: ManagerStudentDetailsTab; label: string }> = [
-    { value: 'overview', label: 'Przegląd' },
     { value: 'lessons', label: 'Lekcje' },
     { value: 'payments', label: 'Płatności' },
     { value: 'courses', label: 'Kursy' },
+    { value: 'formalities', label: 'Formalności' },
 ];
 
 watch(
@@ -155,6 +155,8 @@ function handleTabChange(value: string | number): void {
             </template>
         </PageHeader>
 
+        <slot name="practice-summary" />
+
         <div
             class="grid min-w-0 gap-5 xl:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]"
         >
@@ -186,7 +188,7 @@ function handleTabChange(value: string | number): void {
                     @update:model-value="handleTabChange"
                 >
                     <div
-                        class="border-border overflow-x-auto border-b"
+                        class="border-border overflow-x-auto overflow-y-hidden border-b"
                         aria-label="Sekcje kartoteki kursanta"
                     >
                         <TabsList class="flex min-w-max gap-5">
@@ -202,34 +204,6 @@ function handleTabChange(value: string | number): void {
                             </TabsTrigger>
                         </TabsList>
                     </div>
-
-                    <section
-                        v-if="visitedTabs.overview"
-                        :id="getTabPanelId('overview')"
-                        role="tabpanel"
-                        :aria-labelledby="getTabTriggerId('overview')"
-                        :hidden="!isTabVisible('overview')"
-                    >
-                        <ManagerStudentOverviewTab
-                            :process-status-steps="props.processStatusSteps"
-                            :process-status-loading="props.processStatusLoading"
-                            :process-status-error="props.processStatusError"
-                            :payments-summary="props.paymentsSummary"
-                            :payments-loading="props.paymentsLoading"
-                            :payments-error="props.paymentsError"
-                            :schedule-items="props.scheduleItems"
-                            :schedule-loading="props.scheduleLoading"
-                            :schedule-error="props.scheduleError"
-                            :schedule-date-from="
-                                props.studentScheduleRange.dateFrom
-                            "
-                            :schedule-date-to="
-                                props.studentScheduleRange.dateTo
-                            "
-                            @go-to-lessons="setActiveTab('lessons')"
-                            @go-to-payments="setActiveTab('payments')"
-                        />
-                    </section>
 
                     <section
                         v-if="visitedTabs.lessons"
@@ -258,6 +232,7 @@ function handleTabChange(value: string | number): void {
                         :hidden="!isTabVisible('payments')"
                     >
                         <ManagerStudentPaymentsSection
+                            :student-name="props.studentDisplayName"
                             :payments="props.payments"
                             :payment-plans="props.paymentPlans"
                             :summary="props.paymentsSummary"
@@ -288,6 +263,20 @@ function handleTabChange(value: string | number): void {
                     >
                         <ManagerStudentCoursesSection
                             :courses="props.student.courses"
+                        />
+                    </section>
+                    <section
+                        v-if="visitedTabs.formalities"
+                        :id="getTabPanelId('formalities')"
+                        role="tabpanel"
+                        :aria-labelledby="getTabTriggerId('formalities')"
+                        :hidden="!isTabVisible('formalities')"
+                    >
+                        <ManagerStudentProcessStatus
+                            :steps="props.processStatusSteps"
+                            :is-loading="props.processStatusLoading"
+                            :error="props.processStatusError"
+                            title="Formalności"
                         />
                     </section>
                 </TabsRoot>

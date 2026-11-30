@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
         mock: async () => {
             await requireManagerFromCookie(event);
 
-            return bffMockMarkStudentPaymentUnpaid(paymentId);
+            return bffMockMarkStudentPaymentUnpaid(studentUserId, paymentId);
         },
     });
 });

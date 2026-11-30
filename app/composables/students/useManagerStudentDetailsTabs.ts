@@ -1,14 +1,14 @@
 export const managerStudentDetailsTabs = [
-    'overview',
     'lessons',
     'payments',
     'courses',
+    'formalities',
 ] as const;
 
 export type ManagerStudentDetailsTab =
     (typeof managerStudentDetailsTabs)[number];
 
-const DEFAULT_TAB: ManagerStudentDetailsTab = 'overview';
+const DEFAULT_TAB: ManagerStudentDetailsTab = 'lessons';
 
 export function normalizeManagerStudentDetailsTab(
     raw: unknown,

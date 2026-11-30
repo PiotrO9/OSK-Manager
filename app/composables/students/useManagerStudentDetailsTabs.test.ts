@@ -16,14 +16,16 @@ describe('useManagerStudentDetailsTabs', () => {
         vi.clearAllMocks();
     });
 
-    it('uses overview for missing, invalid or array tab query values', async () => {
+    it('uses lessons for missing, invalid or array tab query values', async () => {
         const { normalizeManagerStudentDetailsTab } =
             await import('./useManagerStudentDetailsTabs');
 
-        expect(normalizeManagerStudentDetailsTab(undefined)).toBe('overview');
-        expect(normalizeManagerStudentDetailsTab('unknown')).toBe('overview');
-        expect(normalizeManagerStudentDetailsTab(['payments'])).toBe(
-            'overview',
+        expect(normalizeManagerStudentDetailsTab('overview')).toBe('lessons');
+        expect(normalizeManagerStudentDetailsTab(undefined)).toBe('lessons');
+        expect(normalizeManagerStudentDetailsTab('unknown')).toBe('lessons');
+        expect(normalizeManagerStudentDetailsTab(['payments'])).toBe('lessons');
+        expect(normalizeManagerStudentDetailsTab('formalities')).toBe(
+            'formalities',
         );
         expect(normalizeManagerStudentDetailsTab('payments')).toBe('payments');
     });
@@ -34,11 +36,11 @@ describe('useManagerStudentDetailsTabs', () => {
             await import('./useManagerStudentDetailsTabs');
         const tabs = useManagerStudentDetailsTabs();
 
-        expect(tabs.activeTab.value).toBe('overview');
+        expect(tabs.activeTab.value).toBe('lessons');
 
-        tabs.setActiveTab('payments');
+        tabs.setActiveTab('formalities');
 
-        expect(tabs.activeTab.value).toBe('payments');
+        expect(tabs.activeTab.value).toBe('formalities');
         expect(routerPush).not.toHaveBeenCalled();
     });
 
@@ -48,9 +50,9 @@ describe('useManagerStudentDetailsTabs', () => {
             await import('./useManagerStudentDetailsTabs');
         const tabs = useManagerStudentDetailsTabs();
 
-        tabs.setActiveTab('overview');
+        tabs.setActiveTab('lessons');
 
-        expect(tabs.activeTab.value).toBe('overview');
+        expect(tabs.activeTab.value).toBe('lessons');
         expect(routerPush).not.toHaveBeenCalled();
     });
 });

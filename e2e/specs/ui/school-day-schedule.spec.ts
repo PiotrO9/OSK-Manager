@@ -50,6 +50,10 @@ async function mockDay(page: Page, conflict = false) {
     let submitted: Record<string, unknown> | undefined;
     let scheduleReads = 0;
     let slotReads = 0;
+    const bookingFilters: {
+        studentUserId: string | null;
+        courseId: string | null;
+    }[] = [];
 
     await page.route('**/api/driving-schools', (request) =>
         request.fulfill({
@@ -121,6 +125,11 @@ async function mockDay(page: Page, conflict = false) {
 
         expect(query.get('schoolId')).toBe(schoolId);
         expect(query.get('instructorIds')).toBe(jan.id);
+
+        bookingFilters.push({
+            studentUserId: query.get('studentUserId'),
+            courseId: query.get('courseId'),
+        });
 
         return request.fulfill({
             json: {
@@ -211,6 +220,7 @@ async function mockDay(page: Page, conflict = false) {
     return {
         submission: () => submitted,
         reads: () => ({ scheduleReads, slotReads }),
+        bookingFilters,
     };
 }
 
@@ -229,6 +239,208 @@ async function submitBooking(page: Page) {
 }
 
 test.use({ timezoneId: 'Europe/London' });
+
+const historicalCourseId = '90000000-0000-4000-8000-000000000009';
+const studentCardPath = `/menedzer/kursanci/${student.userId}`;
+
+async function mockStudentCard(
+    page: Page,
+    hasBooking: () => boolean,
+    failPayments = false,
+) {
+    await page.route(`**/api/students/${student.userId}`, (route) =>
+        route.fulfill({
+            json: {
+                success: true,
+                data: {
+                    ...student,
+                    id: 'student-profile',
+                    schoolId,
+                    email: 'student@example.test',
+                    notes: null,
+                    pkkNumber: null,
+                    courses: [
+                        {
+                            id: historicalCourseId,
+                            name: 'Poprzedni kurs',
+                            status: 'COMPLETED',
+                            category: 'B',
+                        },
+                        {
+                            id: courseId,
+                            name: 'Kurs praktyczny B',
+                            status: 'ACTIVE',
+                            category: 'B',
+                        },
+                    ],
+                },
+            },
+        }),
+    );
+    await page.route(
+        `**/api/students/${student.userId}/courses/*/practice-summary`,
+        (route) => {
+            const historical = route
+                .request()
+                .url()
+                .includes(historicalCourseId);
+            const scheduledMinutes = historical ? 0 : hasBooking() ? 420 : 360;
+            const completedMinutes = historical ? 1800 : 720;
+
+            return route.fulfill({
+                json: {
+                    success: true,
+                    data: {
+                        courseId: historical ? historicalCourseId : courseId,
+                        totalMinutes: 1800,
+                        completedMinutes,
+                        scheduledMinutes,
+                        pendingSettlementMinutes: 0,
+                        remainingMinutes:
+                            1800 - scheduledMinutes - completedMinutes,
+                        canBook: !historical,
+                    },
+                },
+            });
+        },
+    );
+    await page.route(`**/api/students/${student.userId}/payments`, (route) =>
+        route.fulfill(
+            failPayments
+                ? {
+                      status: 500,
+                      json: {
+                          success: false,
+                          message: 'Płatności niedostępne',
+                      },
+                  }
+                : {
+                      json: {
+                          success: true,
+                          data: {
+                              payments: [],
+                              paymentPlans: [],
+                              summary: {
+                                  currency: 'PLN',
+                                  paidAmount: '0',
+                                  unpaidAmount: '0',
+                                  overdueAmount: '0',
+                                  overdueCount: 0,
+                                  nextDueDate: null,
+                                  schoolOverdue: [
+                                      { amount: '0.00', currency: 'PLN' },
+                                  ],
+                              },
+                          },
+                      },
+                  },
+        ),
+    );
+}
+
+test('OSK-12: po rezerwacji wraca na drugi kurs i odświeża godziny', async ({
+    page,
+}) => {
+    const state = await mockDay(page);
+
+    await mockStudentCard(page, () => Boolean(state.submission()));
+    await page.goto(studentCardPath);
+    await page.locator('html[data-app-ready="true"]').waitFor();
+    const header = page.getByRole('region', { name: 'Bilans kursanta' });
+    const plan = header.getByRole('button', { name: 'Zaplanuj jazdy' });
+    const value = (label: string) =>
+        header
+            .getByText(label, { exact: true })
+            .locator('xpath=following-sibling::dd[1]');
+
+    await expect(value('Zrealizowane')).toHaveText('30 h');
+    await expect(plan).toBeDisabled();
+    await header.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Kurs praktyczny B' }).click();
+    await expect(value('Zrealizowane')).toHaveText('12 h');
+    await expect(value('Zaplanowane')).toHaveText('6 h');
+    await expect(
+        header.locator('strong').filter({ hasText: /^12 h$/ }),
+    ).toBeVisible();
+    await expect(value('Zaległość kursanta w tej szkole')).toHaveText(/0\s*zł/);
+    await plan.click();
+    await expect(page).toHaveURL(/\/menedzer\/harmonogram$/);
+    const slot = page.getByRole('button', { name: slotName });
+
+    await slot.click();
+    const dialog = page.getByRole('dialog', { name: 'Rezerwuj lekcję' });
+
+    await expect(dialog).toContainText('Kurs praktyczny B');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await slot.click();
+    await expect(dialog).toContainText('Kamil Kursant');
+    await dialog.locator('#lesson-booking-vehicle').click();
+    await page.getByRole('option', { name: /Toyota Yaris/ }).click();
+    await dialog.getByRole('button', { name: 'Zarezerwuj lekcję' }).click();
+    await expect(page).toHaveURL(new RegExp(`${studentCardPath}$`));
+    expect(state.submission()).toMatchObject({
+        courseId,
+        studentId: student.userId,
+    });
+    expect(state.bookingFilters).toEqual([
+        { studentUserId: student.userId, courseId },
+        { studentUserId: student.userId, courseId },
+    ]);
+    await expect(header.getByRole('combobox')).toHaveText('Kurs praktyczny B');
+    await expect(value('Zrealizowane')).toHaveText('12 h');
+    await expect(value('Zaplanowane')).toHaveText('7 h');
+    await expect(
+        header.locator('strong').filter({ hasText: /^11 h$/ }),
+    ).toBeVisible();
+    await expect(value('Zaległość kursanta w tej szkole')).toHaveText(/0\s*zł/);
+});
+
+test('OSK-12: po błędzie pobierania płatności bilans jazd nadal działa', async ({
+    page,
+}) => {
+    await mockStudentCard(page, () => false, true);
+    await page.goto(studentCardPath);
+    await page.locator('html[data-app-ready="true"]').waitFor();
+    const header = page.getByRole('region', { name: 'Bilans kursanta' });
+
+    await expect(header).toContainText('Nie udało się wczytać płatności.');
+    await expect(header).not.toContainText(/0\s*zł/);
+    await expect(header).toContainText('30 h');
+});
+
+test('OSK-12: anulowanie planowania przywraca zwykły formularz rezerwacji', async ({
+    page,
+}) => {
+    const state = await mockDay(page);
+
+    await mockStudentCard(page, () => false);
+    await page.goto(studentCardPath);
+    await page.locator('html[data-app-ready="true"]').waitFor();
+    const header = page.getByRole('region', { name: 'Bilans kursanta' });
+
+    await header.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Kurs praktyczny B' }).click();
+    await header.getByRole('button', { name: 'Zaplanuj jazdy' }).click();
+    await page.getByRole('button', { name: 'Anuluj planowanie' }).click();
+    await page.locator('#schedule-school').click();
+    await page.getByRole('option', { name: /Szkoła jazdy/ }).click();
+    await page.getByRole('radio', { name: 'Dzień', exact: true }).click();
+    await page.getByRole('button', { name: slotName }).click();
+    const dialog = page.getByRole('dialog', { name: 'Rezerwuj lekcję' });
+
+    await expect(
+        dialog.locator('#lesson-booking-student-search'),
+    ).toBeEnabled();
+    await expect(dialog.locator('#lesson-booking-student-search')).toHaveValue(
+        '',
+    );
+    await expect(dialog.locator('#lesson-booking-course')).toHaveCount(0);
+    await expect
+        .poll(() => state.bookingFilters)
+        .toEqual([{ studentUserId: null, courseId: null }]);
+});
+
 test.beforeEach(async ({ context, baseURL }) => {
     await authenticateMockUser(context, baseURL!, 'MANAGER');
 });
@@ -463,3 +675,88 @@ test('OSK-8: polska data, dzień/tydzień, odświeżenie i czysty adres', async 
     );
     expect(await page.evaluate(() => history.length)).toBe(historyLength);
 });
+
+for (const scenario of [
+    {
+        name: 'pusty pakiet',
+        total: 0,
+        completed: 0,
+        planned: 0,
+        pending: 0,
+        remaining: 0,
+        arcs: [],
+    },
+    {
+        name: 'przekroczony pakiet',
+        total: 60,
+        completed: 90,
+        planned: 0,
+        pending: 0,
+        remaining: 0,
+        arcs: [100],
+    },
+    {
+        name: 'jazda 90 min i czas do rozliczenia',
+        total: 1800,
+        completed: 75,
+        planned: 90,
+        pending: 45,
+        remaining: 1590,
+        arcs: [75 / 18, 5, 2.5],
+    },
+]) {
+    test(`OSK-12: półpierścień – ${scenario.name}`, async ({ page }) => {
+        await mockStudentCard(page, () => false);
+        await page.route('**/practice-summary', (route) =>
+            route.fulfill({
+                json: {
+                    success: true,
+                    data: {
+                        courseId: historicalCourseId,
+                        totalMinutes: scenario.total,
+                        completedMinutes: scenario.completed,
+                        scheduledMinutes: scenario.planned,
+                        pendingSettlementMinutes: scenario.pending,
+                        remainingMinutes: scenario.remaining,
+                        canBook: false,
+                    },
+                },
+            }),
+        );
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await page.goto(studentCardPath);
+        const header = page.getByRole('region', { name: 'Bilans kursanta' });
+        const paths = header.locator('svg path[stroke-dasharray]');
+
+        await expect(
+            header.getByText('do zaplanowania', { exact: true }),
+        ).toBeVisible();
+        await expect(paths).toHaveCount(scenario.arcs.length);
+
+        for (const [index, length] of scenario.arcs.entries()) {
+            expect(
+                parseFloat(
+                    (await paths.nth(index).getAttribute('stroke-dasharray'))!,
+                ),
+            ).toBeCloseTo(length);
+        }
+
+        await expect(
+            header.getByText('Do rozliczenia', { exact: true }),
+        ).toHaveCount(scenario.pending ? 1 : 0);
+
+        if (scenario.pending) {
+            await expect(
+                header.locator('strong').filter({ hasText: '26 h 30 min' }),
+            ).toBeVisible();
+            await expect(
+                header.getByText('45 min', { exact: true }),
+            ).toBeVisible();
+        }
+
+        expect(
+            await header.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+    });
+}

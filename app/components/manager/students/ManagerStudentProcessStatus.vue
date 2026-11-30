@@ -13,7 +13,8 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
     title: 'Status procesu kursanta',
-    description: 'PKK, teoria, praktyka i płatności w jednym przebiegu.',
+
+    description: '',
     initiallyExpanded: true,
 });
 
@@ -26,6 +27,26 @@ const completedCount = computed(
 const totalCount = computed(() => props.steps.length);
 
 const hasSteps = computed(() => totalCount.value > 0);
+const summary = computed(() => {
+    if (props.description) return props.description;
+
+    if (!hasSteps.value || props.isLoading || props.error)
+        return 'PKK, teoria, praktyka i płatności w jednym przebiegu.';
+
+    const missing = props.steps
+        .filter((step) => !step.completed)
+        .map((step) => step.name.trim())
+        .filter(Boolean);
+
+    if (missing.length) return `Brakuje: ${missing.join(', ')}`;
+
+    const label =
+        completedCount.value === totalCount.value
+            ? 'Proces ukończony'
+            : 'Wykonano';
+
+    return `${label} · ${completedCount.value}/${totalCount.value}`;
+});
 const componentId = useId();
 const contentId = `student-process-status-content-${componentId}`;
 const headingId = `student-process-status-heading-${componentId}`;
@@ -57,7 +78,7 @@ function getStepDescription(step: StudentProcessStatusStep): string {
                     {{ props.title }}
                 </h2>
                 <p class="text-muted-foreground mt-1 text-sm">
-                    {{ props.description }}
+                    {{ summary }}
                 </p>
             </div>
             <button

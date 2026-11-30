@@ -116,6 +116,11 @@ export function useLessonBookingApi() {
             limit: '20',
         });
 
+        if (ctx.target) {
+            qs.set('studentUserId', ctx.target.studentUserId);
+            qs.set('courseId', ctx.target.courseId);
+        }
+
         return await requestBffData<LessonBookingOptionsPage>(
             'GET',
             `/api/lessons/booking-options?${qs.toString()}`,

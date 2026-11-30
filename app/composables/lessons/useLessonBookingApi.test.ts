@@ -72,6 +72,32 @@ describe('useLessonBookingApi', () => {
         expect(requestBffData).toHaveBeenCalledTimes(2);
     });
 
+    it('sends the exact card selection to the booking options endpoint', async () => {
+        const { useLessonBookingApi } = await import('./useLessonBookingApi');
+
+        await useLessonBookingApi().fetchBookingOptions(
+            {
+                schoolId: 'school-1',
+                date: '2026-08-16',
+                startTime: '10:00',
+                endTime: '11:00',
+                availableInstructors: [
+                    { id: 'i', firstName: 'Jan', lastName: 'Test' },
+                ],
+                target: { studentUserId: 'u', courseId: 'second' },
+            },
+            '',
+            1,
+        );
+        const params = new URL(
+            requestBffData.mock.calls[0]?.[1],
+            'http://localhost',
+        ).searchParams;
+
+        expect(params.get('studentUserId')).toBe('u');
+        expect(params.get('courseId')).toBe('second');
+    });
+
     it('requests booking options for the fixed instructor and supports server search pages', async () => {
         requestBffData.mockResolvedValue({
             items: [],

@@ -19,6 +19,7 @@ import {
 } from '~/utils/students/managerStudentPaymentsSection';
 
 const props = defineProps<{
+    studentName: string;
     payments: readonly StudentPaymentItem[];
     paymentPlans: readonly StudentPaymentPlan[];
     summary: StudentPaymentsSummary;
@@ -108,8 +109,15 @@ const canCreatePayment = computed(() =>
     ),
 );
 
+const assignedPayments = computed(() =>
+    props.payments.filter((payment) => !payment.unassigned),
+);
+const unassignedPayments = computed(() =>
+    props.payments.filter((payment) => payment.unassigned),
+);
+
 const paymentEditRows = computed(() =>
-    props.payments.map((payment) => ({
+    assignedPayments.value.map((payment) => ({
         payment,
         state: editState[payment.id] ?? buildStudentPaymentEditState(payment),
     })),
@@ -158,7 +166,8 @@ function handleUpdate(paymentId: string): void {
                     Płatności
                 </h2>
                 <p class="text-muted-foreground text-sm">
-                    Historia opłat kursanta w wybranej szkole.
+                    Rozliczenie rat przypisanych do tego kursanta we wszystkich
+                    jego kursach w tej szkole.
                 </p>
             </div>
             <CreditCard
@@ -178,7 +187,22 @@ function handleUpdate(paymentId: string): void {
                 :description="props.error"
             />
             <template v-else>
-                <ManagerStudentPaymentsSummaryGrid :summary="props.summary" />
+                <ManagerStudentPaymentsSummaryGrid
+                    v-for="totals in props.summary.byCurrency ?? [
+                        props.summary,
+                    ]"
+                    :key="totals.currency"
+                    :summary="totals"
+                    :overdue-unknown="!props.summary.schoolOverdue?.length"
+                />
+
+                <ManagerStudentUnassignedPayments
+                    v-if="unassignedPayments.length"
+                    :payments="unassignedPayments"
+                    :student-name="props.studentName"
+                    :is-saving="props.isSaving"
+                    @assign="emit('update', $event, { assignToStudent: true })"
+                />
 
                 <ManagerStudentPaymentCreateForm
                     v-model:amount="createAmount"
@@ -206,7 +230,7 @@ function handleUpdate(paymentId: string): void {
                     szkole.
                 </div>
 
-                <div v-if="props.payments.length > 0" class="mb-4 space-y-3">
+                <div v-if="assignedPayments.length > 0" class="mb-4 space-y-3">
                     <article
                         v-for="{ payment, state } in paymentEditRows"
                         :id="`payment-${payment.id}`"
@@ -284,7 +308,8 @@ function handleUpdate(paymentId: string): void {
                 </div>
 
                 <StudentPaymentsList
-                    :payments="props.payments"
+                    v-if="assignedPayments.length || !unassignedPayments.length"
+                    :payments="assignedPayments"
                     :reference-date="props.referenceDate"
                     :is-loading="props.isLoading"
                     :error="props.error"
