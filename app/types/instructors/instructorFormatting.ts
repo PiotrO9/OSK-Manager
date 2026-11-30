@@ -1,7 +1,9 @@
 import type { CourseInstructorRef } from '~/types/courses/course';
 import type { InstructorListItem } from './instructorModels';
 
-export function formatInstructorDisplayName(item: InstructorListItem): string {
+export function formatInstructorDisplayName(
+    item: Pick<InstructorListItem, 'firstName' | 'lastName'>,
+): string {
     const parts = [item.firstName, item.lastName]
         .map((namePart) => namePart.trim())
         .filter((namePart) => namePart.length > 0);

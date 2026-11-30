@@ -31,7 +31,6 @@ defineProps<{
     events: ScheduleLessonItem[];
     filteredEvents: ScheduleLessonItem[];
     isCompactViewport: boolean;
-    isInstructorsLoading: boolean;
     isLoading: boolean;
     isManager: boolean;
     isSchoolLoading: boolean;
@@ -93,7 +92,7 @@ const viewMode = defineModel<EventsDayViewMode>('viewMode', {
                 @next="$emit('next')"
             />
             <div
-                v-if="isLoading || isSchoolLoading || isInstructorsLoading"
+                v-if="isLoading || isSchoolLoading"
                 class="space-y-3"
                 role="status"
             >

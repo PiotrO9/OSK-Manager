@@ -13,7 +13,10 @@ import { displayPrimaryLine } from '~/utils/schedule/managerScheduleCalendarUtil
 
 export interface SchoolDaySchedule {
     items: ScheduleLessonItem[];
-    instructors: (SchedulePersonRef & { absence?: 'day_off' | 'leave' })[];
+    instructors: (SchedulePersonRef & {
+        userId?: string;
+        absence?: 'day_off' | 'leave';
+    })[];
     failedInstructorIds: string[];
 }
 

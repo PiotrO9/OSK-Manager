@@ -1,12 +1,7 @@
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
-import type { InstructorListItem } from '~/types/instructors/instructor';
-import { isScheduleInstructorEvent } from '~/utils/schedule/scheduleInstructorEvent';
-import { isScheduleBookedPracticalLesson } from '~/utils/schedule/scheduleBookedPracticalLesson';
-import { readEventsDayDate } from '~/utils/events/eventsDayNavigation';
-import type { EventsDayStatusFilterOption } from '~/utils/events/eventsDayPage';
-import { useEventsDayDateSelection } from './useEventsDayDateSelection';
 import {
+    type EventsDayInstructor,
     getEventsDayAttentionEvents,
     getEventsDayEffectiveViewMode,
     getEventsDayFilteredEvents,
@@ -22,6 +17,11 @@ import {
     type EventsDayGridInstructorRow,
     type EventsDayGridViewMode,
 } from '~/utils/events/eventsDayScheduleGrid';
+import { isScheduleInstructorEvent } from '~/utils/schedule/scheduleInstructorEvent';
+import { isScheduleBookedPracticalLesson } from '~/utils/schedule/scheduleBookedPracticalLesson';
+import { readEventsDayDate } from '~/utils/events/eventsDayNavigation';
+import type { EventsDayStatusFilterOption } from '~/utils/events/eventsDayPage';
+import { useEventsDayDateSelection } from './useEventsDayDateSelection';
 
 export type EventsDayViewMode = EventsDayGridViewMode;
 export type InstructorScheduleColumn = EventsDayGridInstructorColumn;
@@ -31,13 +31,9 @@ export function useEventsDayPage() {
     const route = useRoute();
     const router = useRouter();
     const { session } = useAuthSession();
-    const { fetchSchoolSchedule, isLoading: isSchoolLoading } =
+    const { fetchSchoolScheduleData, isLoading: isSchoolLoading } =
         useSchoolScheduleApi();
     const { fetchMySchedule } = useScheduleApi();
-    const {
-        fetchList: fetchInstructorsList,
-        isListLoading: isInstructorsLoading,
-    } = useInstructorsApi();
 
     const isManager = computed(() => {
         return getEventsDayIsManager(session.value?.role);
@@ -60,7 +56,7 @@ export function useEventsDayPage() {
     const isLoading = ref(false);
     const errorMessage = ref<string | null>(null);
     const events = ref<ScheduleLessonItem[]>([]);
-    const instructors = ref<InstructorListItem[]>([]);
+    const instructors = ref<EventsDayInstructor[]>([]);
     const {
         calendarSelected,
         handleCalendarUpdate,
@@ -169,19 +165,20 @@ export function useEventsDayPage() {
                     return;
                 }
 
-                const [scheduleRows, instructorRows] = await Promise.all([
-                    fetchSchoolSchedule(schoolIdSnapshot, day, day, {
+                const schedule = await fetchSchoolScheduleData(
+                    schoolIdSnapshot,
+                    day,
+                    day,
+                    {
                         signal: controller.signal,
-                    }),
-                    fetchInstructorsList(schoolIdSnapshot, {
-                        signal: controller.signal,
-                    }),
-                ]);
+                        includeInstructorDetails: true,
+                    },
+                );
 
-                raw = scheduleRows;
+                raw = schedule.items;
 
                 if (requestSequence === loadSequence) {
-                    instructors.value = instructorRows;
+                    instructors.value = schedule.instructors;
                 }
             } else {
                 instructors.value = [];
@@ -311,7 +308,6 @@ export function useEventsDayPage() {
         handleTodayClick,
         isCalendarOpen,
         isCompactViewport,
-        isInstructorsLoading,
         isLoading,
         isManager,
         isSchoolLoading,

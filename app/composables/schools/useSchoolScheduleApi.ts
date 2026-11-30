@@ -1,5 +1,3 @@
-import type { ScheduleLessonItem } from '~/types/schedule/schedule';
-
 import type { SchoolDaySchedule } from '~/utils/schedule/managerSchoolScheduleDay';
 
 export function useSchoolScheduleApi() {
@@ -9,7 +7,10 @@ export function useSchoolScheduleApi() {
         schoolId: string,
         dateFrom: string,
         dateTo: string,
-        options: { signal?: AbortSignal } = {},
+        options: {
+            signal?: AbortSignal;
+            includeInstructorDetails?: boolean;
+        } = {},
     ): Promise<SchoolDaySchedule> {
         const trimmedSchoolId = schoolId.trim();
         const from = dateFrom.trim();
@@ -24,6 +25,9 @@ export function useSchoolScheduleApi() {
             dateTo: to,
         });
 
+        if (options.includeInstructorDetails)
+            params.set('includeInstructorDetails', 'true');
+
         isLoading.value = true;
 
         try {
@@ -31,7 +35,7 @@ export function useSchoolScheduleApi() {
                 'GET',
                 `/api/driving-schools/${encodeURIComponent(trimmedSchoolId)}/schedule?${params.toString()}`,
                 {
-                    fallbackMessage: 'Nie udało się pobrać harmonogramu.',
+                    fallbackMessage: 'Nie udaĹ‚o siÄ™ pobraÄ‡ harmonogramu.',
                     signal: options.signal,
                 },
             );
@@ -40,15 +44,8 @@ export function useSchoolScheduleApi() {
         }
     }
 
-    async function fetchSchoolSchedule(
-        ...args: Parameters<typeof fetchSchoolScheduleData>
-    ): Promise<ScheduleLessonItem[]> {
-        return (await fetchSchoolScheduleData(...args)).items;
-    }
-
     return {
         fetchSchoolScheduleData,
         isLoading: readonly(isLoading),
-        fetchSchoolSchedule,
     };
 }

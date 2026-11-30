@@ -1,7 +1,4 @@
-import {
-    formatInstructorDisplayName,
-    type InstructorListItem,
-} from '~/types/instructors/instructor';
+import { formatInstructorDisplayName } from '~/types/instructors/instructor';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import {
     displayEventsDayInstructorName,
@@ -145,9 +142,13 @@ export function getEventsDayInitialsForName(name: string): string {
         .join('');
 }
 
+export type EventsDayInstructor = NonNullable<
+    ScheduleLessonItem['instructor']
+> & { userId?: string };
+
 export function getEventsDayManagerScheduleColumns(options: {
     isManager: boolean;
-    instructors: InstructorListItem[];
+    instructors: EventsDayInstructor[];
     events: ScheduleLessonItem[];
 }): EventsDayGridInstructorColumn[] {
     if (!options.isManager) {
@@ -164,7 +165,7 @@ export function getEventsDayManagerScheduleColumns(options: {
             id,
             name,
             initials: getEventsDayInitialsForName(name),
-            avatarUrl: instructor.avatarUrl,
+            avatarUrl: instructor.avatarUrl ?? null,
             events: [],
         };
 
