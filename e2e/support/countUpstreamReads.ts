@@ -12,11 +12,11 @@ export async function countUpstreamReads(proxyUrl: string, backendUrl: string) {
         );
     }
 
-    const reads: string[] = [];
+    const readUrls: URL[] = [];
     const server = createServer((incoming, outgoing) => {
         const url = new URL(incoming.url ?? '/', backend);
 
-        if (incoming.method === 'GET') reads.push(url.pathname);
+        if (incoming.method === 'GET') readUrls.push(url);
 
         const upstream = request(
             {
@@ -46,7 +46,7 @@ export async function countUpstreamReads(proxyUrl: string, backendUrl: string) {
     await once(server, 'listening');
 
     return {
-        reads,
+        readUrls,
         close: async () => {
             const closed = once(server, 'close');
 

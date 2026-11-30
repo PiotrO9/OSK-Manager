@@ -16,20 +16,22 @@ export function useMyLessonsPage() {
     const { fetchMySchedule } = useScheduleApi();
 
     const weekStart = ref<Date>(getMonday(getSchoolCalendarAnchor()));
-    const items = ref<ScheduleLessonItem[]>([]);
-    const isLoading = ref(false);
-    const errorMessage = ref<string | null>(null);
     const scheduleView = ref<MyLessonsScheduleView>('list');
+
+    // The viewport selects the initial layout after hydration. Avoid rendering
+    // the full list into HTML when the browser will immediately show the calendar.
+    const viewReady = ref(false);
 
     onMounted(() => {
         if (window.matchMedia('(min-width: 768px)').matches) {
             scheduleView.value = 'calendar';
         }
+
+        viewReady.value = true;
     });
 
     const selectedLessonDetails = shallowRef<ScheduleLessonItem | null>(null);
     const isRatingsDialogOpen = shallowRef(false);
-    const { savingEventId, updateEventStatus } = useMyLessonsEventStatus(items);
 
     const range = computed(() => weekRangeFromMonday(weekStart.value));
 
@@ -48,7 +50,49 @@ export function useMyLessonsPage() {
             `${formatCompactDate(range.value.dateFrom)} - ${formatCompactDate(range.value.dateTo)}`,
     );
 
-    let loadSequence = 0;
+    const weekKey = computed(() => {
+        const { dateFrom, dateTo } = range.value;
+
+        return [
+            'my-lessons',
+            session.value?.role,
+            session.value?.userId,
+            dateFrom,
+            dateTo,
+        ].join(':');
+    });
+    const {
+        data: items,
+        status,
+        error,
+        refresh: loadWeek,
+    } = useAsyncData(
+        weekKey,
+        () =>
+            session.value?.userId
+                ? fetchMySchedule(range.value.dateFrom, range.value.dateTo)
+                : Promise.resolve([]),
+        {
+            deep: true,
+            default: (): ScheduleLessonItem[] => [],
+            getCachedData: (key, app) =>
+                app.isHydrating ? app.payload.data[key] : undefined,
+        },
+    );
+    const isLoading = computed(
+        () => !viewReady.value || status.value === 'pending',
+    );
+    const errorMessage = computed(() =>
+        error.value
+            ? getApiFetchErrorMessage(
+                  error.value,
+                  isStudent.value
+                      ? 'Nie udało się wczytać terminarza.'
+                      : 'Nie udało się wczytać lekcji.',
+              )
+            : null,
+    );
+    const { savingEventId, updateEventStatus } = useMyLessonsEventStatus(items);
 
     const {
         handleRatingLessonSelected,
@@ -112,41 +156,6 @@ export function useMyLessonsPage() {
         }
     }
 
-    async function loadWeek(): Promise<void> {
-        const requestSequence = ++loadSequence;
-
-        errorMessage.value = null;
-        isLoading.value = true;
-
-        const { dateFrom, dateTo } = range.value;
-
-        try {
-            const data = await fetchMySchedule(dateFrom, dateTo);
-
-            if (requestSequence !== loadSequence) {
-                return;
-            }
-
-            items.value = data;
-        } catch (err: unknown) {
-            if (requestSequence !== loadSequence) {
-                return;
-            }
-
-            items.value = [];
-            errorMessage.value = getApiFetchErrorMessage(
-                err,
-                isStudent.value
-                    ? 'Nie udało się wczytać terminarza.'
-                    : 'Nie udało się wczytać lekcji.',
-            );
-        } finally {
-            if (requestSequence === loadSequence) {
-                isLoading.value = false;
-            }
-        }
-    }
-
     function handlePrevWeek(): void {
         const d = new Date(weekStart.value);
 
@@ -173,21 +182,6 @@ export function useMyLessonsPage() {
             void updateEventStatus(payload.id, payload.status);
         }
     }
-
-    watch(
-        range,
-        () => {
-            void loadWeek();
-        },
-        { immediate: true },
-    );
-
-    watch(
-        () => [session.value?.role, session.value?.userId] as const,
-        () => {
-            void loadWeek();
-        },
-    );
 
     return {
         cancellingLessonId,
