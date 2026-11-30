@@ -203,7 +203,17 @@ export function normalizeDrivingSchoolsList(data: unknown): DrivingSchool[] {
         const nested = record[key];
 
         if (Array.isArray(nested)) {
-            return normalizeDrivingSchoolsList(nested);
+            const schools = normalizeDrivingSchoolsList(nested);
+            const defaultId = record.defaultOskId;
+
+            if (defaultId === null || typeof defaultId === 'string') {
+                return schools.map((school) => ({
+                    ...school,
+                    isDefault: school.id === defaultId,
+                }));
+            }
+
+            return schools;
         }
     }
 

@@ -135,6 +135,18 @@ export function useVehiclesListPage() {
             return null;
         }
 
+        const listedDefault = schools.value.find((school) => school.isDefault);
+
+        if (listedDefault) return listedDefault.id;
+
+        if (
+            !schoolsLoadError.value &&
+            schools.value.every((school) => school.isDefault === false)
+        ) {
+            await navigateTo(appPaths.managerSchools());
+            return null;
+        }
+
         const result = await fetchDefaultDrivingSchool();
 
         if (result.outcome === 'empty_response') {
