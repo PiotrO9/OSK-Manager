@@ -266,44 +266,81 @@ describe('manager lesson cancellation and page coordination', () => {
             instructorId: 'new-instructor',
         });
     });
-    // Existing races are documented rather than changed as part of the extraction.
-    it.fails(
-        'known issue: a failed cancellation refresh should not replace a newer route lesson',
-        async () => {
-            const page = createPage();
 
-            page.loadedLesson.value = lesson();
-            cancelLesson.mockRejectedValue({ statusCode: 409 });
-            const old = deferred<ManagerLessonDetail>();
+    it('keeps the current lesson when a previous cancellation refresh completes', async () => {
+        route.params.id = 'lesson-a';
+        const page = createPage();
 
-            fetchLesson.mockReturnValueOnce(old.promise);
-            const pending = page.handleConfirmCancelLesson();
+        await nextTick();
+        await nextTick();
 
-            await nextTick();
-            page.loadedLesson.value = lesson('lesson-b');
-            old.resolve({ ...lesson(), status: 'CANCELLED' });
-            await pending;
-            expect(page.loadedLesson.value?.id).toBe('lesson-b');
-        },
-    );
-    it.fails(
-        'known issue: a late save response should not replace a newer route lesson',
-        async () => {
+        page.handleRequestCancelLesson();
+        cancelLesson.mockRejectedValue({ statusCode: 409 });
+        const old = deferred<ManagerLessonDetail>();
+
+        fetchLesson.mockReturnValueOnce(old.promise);
+        const pending = page.handleConfirmCancelLesson();
+
+        await nextTick();
+        expect(page.cancelError.value).toBeTruthy();
+
+        fetchLesson.mockResolvedValueOnce(lesson('lesson-b'));
+        route.params.id = 'lesson-b';
+        await nextTick();
+        await nextTick();
+        old.resolve({ ...lesson(), status: 'CANCELLED' });
+        await pending;
+
+        expect(page.loadedLesson.value).toEqual(lesson('lesson-b'));
+        expect(page.cancelError.value).toBeNull();
+        expect(page.isCancelDialogOpen.value).toBe(false);
+        expect(addToast).not.toHaveBeenCalled();
+        expect(navigateTo).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { finalId: 'lesson-b', rejectSave: false },
+        { finalId: 'lesson-b', rejectSave: true },
+        { finalId: 'lesson-a', rejectSave: false },
+    ])(
+        'keeps the current lesson when a previous save completes ($finalId, reject=$rejectSave)',
+        async ({ finalId, rejectSave }) => {
             route.params.id = 'lesson-a';
             const page = createPage();
 
             await nextTick();
             await nextTick();
+
             const old = deferred<ManagerLessonDetail>();
 
             updateLesson.mockReturnValueOnce(old.promise);
             const pending = page.handleSubmit();
 
             await nextTick();
-            page.loadedLesson.value = lesson('lesson-b');
-            old.resolve({ ...lesson(), instructorId: 'new-instructor' });
+            expect(updateLesson).toHaveBeenCalledOnce();
+
+            fetchLesson.mockResolvedValueOnce(lesson('lesson-b'));
+            route.params.id = 'lesson-b';
+            await nextTick();
+            await nextTick();
+
+            if (finalId === 'lesson-a') {
+                fetchLesson.mockResolvedValueOnce(lesson('lesson-a'));
+                route.params.id = 'lesson-a';
+                await nextTick();
+                await nextTick();
+            }
+
+            applyPrefill.mockClear();
+
+            if (rejectSave) old.reject(new Error('save failed'));
+            else old.resolve({ ...lesson(), instructorId: 'new-instructor' });
+
             await pending;
-            expect(page.loadedLesson.value?.id).toBe('lesson-b');
+            expect(page.loadedLesson.value).toEqual(lesson(finalId));
+            expect(applyPrefill).not.toHaveBeenCalled();
+            expect(page.formError.value).toBeNull();
+            expect(addToast).not.toHaveBeenCalled();
         },
     );
 });

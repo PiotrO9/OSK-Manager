@@ -118,6 +118,15 @@ export function useManagerLessonEditPage() {
         fetchInstructorsList,
     });
 
+    let loadSequence = 0;
+
+    function trackLessonOpening(id: string): () => boolean {
+        const requestSequence = loadSequence;
+
+        return () =>
+            requestSequence === loadSequence && loadedLesson.value?.id === id;
+    }
+
     const {
         isCancelDialogOpen,
         cancelError,
@@ -130,13 +139,12 @@ export function useManagerLessonEditPage() {
         isSaving,
         isCancelLoading,
         studentDisplayName,
+        trackLessonOpening,
         fetchLesson,
         cancelLesson,
         addToast,
         navigateTo,
     });
-
-    let loadSequence = 0;
 
     const scheduleBackHref = computed(() => {
         const eventsDayRoute = buildEventsDayReturnRoute(
@@ -167,6 +175,8 @@ export function useManagerLessonEditPage() {
         }, 1000);
     });
     onUnmounted(() => {
+        loadSequence++;
+
         if (clockId !== null) clearInterval(clockId);
     });
     const canChangeInstructor = computed(
@@ -245,6 +255,11 @@ export function useManagerLessonEditPage() {
 
     async function loadLesson(): Promise<void> {
         const id = lessonId.value;
+        const requestSequence = ++loadSequence;
+
+        isCancelDialogOpen.value = false;
+        cancelError.value = null;
+        formError.value = null;
 
         if (!id) {
             loadedLesson.value = null;
@@ -253,8 +268,6 @@ export function useManagerLessonEditPage() {
 
             return;
         }
-
-        const requestSequence = ++loadSequence;
 
         loadError.value = null;
         notFound.value = false;
@@ -318,7 +331,10 @@ export function useManagerLessonEditPage() {
         }
     }
 
-    watch(lessonId, () => void loadLesson(), { immediate: true });
+    watch(lessonId, () => void loadLesson(), {
+        immediate: true,
+        flush: 'sync',
+    });
     watch(
         schoolId,
         () => {
@@ -389,14 +405,18 @@ export function useManagerLessonEditPage() {
             };
         }
 
+        const isCurrent = trackLessonOpening(id);
         const availabilityStatus = await recheckLessonAvailability();
 
-        if (availabilityStatus === 'unavailable') {
+        if (!isCurrent() || availabilityStatus === 'unavailable') {
             return;
         }
 
         try {
             const updated = await updateLesson(id, result.payload);
+
+            if (!isCurrent()) return;
+
             const lesson = loadedLesson.value
                 ? mergeManagerLessonAfterUpdate(loadedLesson.value, updated)
                 : updated;
@@ -412,6 +432,8 @@ export function useManagerLessonEditPage() {
                 variant: 'success',
             });
         } catch (err: unknown) {
+            if (!isCurrent()) return;
+
             formError.value = managerLessonEditErrorMessage(
                 err,
                 'Nie udało się zapisać lekcji.',

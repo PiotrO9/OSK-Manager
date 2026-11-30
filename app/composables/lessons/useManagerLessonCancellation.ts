@@ -13,6 +13,7 @@ interface CancellationInput {
     isSaving: Readonly<Ref<boolean>>;
     isCancelLoading: Readonly<Ref<boolean>>;
     studentDisplayName: Readonly<Ref<string | null | undefined>>;
+    trackLessonOpening: (id: string) => () => boolean;
     fetchLesson: ReturnType<typeof useManagerLessonsApi>['fetchLesson'];
     cancelLesson: ReturnType<typeof useManagerLessonsApi>['cancelLesson'];
     addToast: (toast: AddToastInput) => unknown;
@@ -24,6 +25,7 @@ export function useManagerLessonCancellation(input: CancellationInput) {
         isSaving,
         isCancelLoading,
         studentDisplayName,
+        trackLessonOpening,
         fetchLesson,
         cancelLesson,
         addToast,
@@ -75,16 +77,24 @@ export function useManagerLessonCancellation(input: CancellationInput) {
             return;
         }
 
+        const isCurrent = trackLessonOpening(lesson.id);
+
         cancelError.value = null;
 
         try {
             await cancelLesson(lesson.id);
         } catch (err: unknown) {
+            if (!isCurrent()) return;
+
             cancelError.value = managerLessonCancelErrorMessage(err);
 
             if ([400, 409].includes(getApiErrorStatusCode(err) ?? 0)) {
                 try {
-                    loadedLesson.value = await fetchLesson(lesson.id);
+                    const refreshed = await fetchLesson(lesson.id);
+
+                    if (!isCurrent()) return;
+
+                    loadedLesson.value = refreshed;
 
                     if (!canCancelLesson.value) {
                         cancelError.value =
@@ -97,6 +107,8 @@ export function useManagerLessonCancellation(input: CancellationInput) {
 
             return;
         }
+
+        if (!isCurrent()) return;
 
         isCancelDialogOpen.value = false;
         addToast({
