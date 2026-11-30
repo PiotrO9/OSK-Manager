@@ -66,14 +66,16 @@ test('OSK-22: direct detail views and reload issue one upstream read per resourc
                     () => page.goto(url),
                     () => page.reload(),
                 ]) {
-                    proxy.reads.length = 0;
+                    proxy.readUrls.length = 0;
                     await action();
                     await page.locator('html[data-app-ready="true"]').waitFor();
                     await page.waitForLoadState('networkidle');
 
                     for (const resource of resources) {
                         expect(
-                            proxy.reads.filter((path) => path === resource),
+                            proxy.readUrls.filter(
+                                (url) => url.pathname === resource,
+                            ),
                             resource,
                         ).toHaveLength(1);
                     }
