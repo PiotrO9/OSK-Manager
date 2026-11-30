@@ -382,6 +382,9 @@ test('OSK-6: po udanym zapisie można pozostać w grafiku i wrócić do drugiego
 
     await expect(planning).toContainText('Zapisano jazdę');
     await expect(planning).toContainText('11 h');
+    await expect(
+        page.getByRole('button', { name: /Przenieś jazdę/ }),
+    ).toHaveCount(0);
     await planning.getByRole('button', { name: 'Wróć do kartoteki' }).click();
     await expect(page).toHaveURL(new RegExp(`${studentCardPath}$`));
     expect(state.submission()).toMatchObject({

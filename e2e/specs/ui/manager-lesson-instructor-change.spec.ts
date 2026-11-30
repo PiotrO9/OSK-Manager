@@ -7,6 +7,7 @@ const currentInstructorId = '123e4567-e89b-42d3-a456-426614174001';
 const substituteId = '123e4567-e89b-42d3-a456-426614174002';
 const busyInstructorId = '123e4567-e89b-42d3-a456-426614174003';
 const vehicleId = '123e4567-e89b-42d3-a456-426614174004';
+const substituteVehicleId = '123e4567-e89b-42d3-a456-426614174005';
 
 function lessonTimes(started = false) {
     const start = new Date(
@@ -63,11 +64,29 @@ async function mockLessonApis(
     let currentLesson = lesson(times);
     let patchBody: Record<string, unknown> | null = null;
     let optionsRequests = 0;
+    let writeCount = 0;
+    const availabilityRequests: Record<string, unknown>[] = [];
 
     await page.route(`**/api/lessons/${lessonId}`, async (route) => {
         if (route.request().method() === 'PATCH') {
+            writeCount += 1;
             patchBody = route.request().postDataJSON();
-            currentLesson = lesson(times, String(patchBody?.instructorId));
+            currentLesson = lesson(
+                {
+                    startTime: String(patchBody?.startTime ?? times.startTime),
+                    endTime: String(patchBody?.endTime ?? times.endTime),
+                },
+                String(patchBody?.instructorId ?? currentInstructorId),
+            );
+
+            if (patchBody?.vehicleId === substituteVehicleId) {
+                currentLesson.vehicle = {
+                    ...currentLesson.vehicle,
+                    id: substituteVehicleId,
+                    name: 'Skoda Fabia',
+                    registrationNumber: 'WA23456',
+                };
+            }
         }
 
         await route.fulfill({
@@ -138,6 +157,15 @@ async function mockLessonApis(
                             registrationNumber: 'WA12345',
                             status: 'ACTIVE',
                         },
+                        {
+                            id: substituteVehicleId,
+                            supportedCourseTypes: [
+                                { id: 'type-b', code: 'B', name: 'B' },
+                            ],
+                            name: 'Skoda Fabia',
+                            registrationNumber: 'WA23456',
+                            status: 'ACTIVE',
+                        },
                     ],
                 },
             },
@@ -153,19 +181,33 @@ async function mockLessonApis(
                 json: { success: true, data: { exceptions: [] } },
             }),
     );
-    await page.route('**/api/schedule/availability-options', (route) =>
-        route.fulfill({
+    await page.route('**/api/schedule/availability-options', (route) => {
+        const request = route.request().postDataJSON();
+
+        availabilityRequests.push(request);
+        const starts = [8, 9, 13, 14, 15, 16];
+
+        return route.fulfill({
             json: {
                 success: true,
                 data: {
                     stepMinutes: 15,
                     policy: { minDurationMinutes: 60, maxDurationMinutes: 180 },
-                    options: [],
-                    availableVehicleIds: [vehicleId],
+                    options: starts.map((hour) => ({
+                        startTime: `${String(hour).padStart(2, '0')}:00`,
+                        endTimes: (request.keepDuration
+                            ? ['00']
+                            : ['00', '30']
+                        ).map(
+                            (minutes) =>
+                                `${String(hour + 1).padStart(2, '0')}:${minutes}`,
+                        ),
+                    })),
+                    availableVehicleIds: [vehicleId, substituteVehicleId],
                 },
             },
-        }),
-    );
+        });
+    });
     await page.route('**/api/schedule/availability-check', (route) =>
         route.fulfill({
             json: {
@@ -183,6 +225,8 @@ async function mockLessonApis(
         times,
         getPatchBody: () => patchBody,
         getOptionsRequests: () => optionsRequests,
+        availabilityRequests,
+        getWriteCount: () => writeCount,
     };
 }
 
@@ -238,4 +282,103 @@ test('manager cannot change the instructor after the lesson has started', async 
         ),
     ).toBeVisible();
     expect(mocked.getPatchBody()).toBeNull();
+});
+
+test('the lesson editor keeps a selected time local until Save and submits the edited resources and duration together', async ({
+    context,
+    page,
+    baseURL,
+}) => {
+    await authenticateMockUser(context, baseURL!, 'MANAGER');
+    const mocked = await mockLessonApis(page);
+
+    await page.goto(`/menedzer/lekcje/${lessonId}/edytuj`);
+    await expect.poll(mocked.getOptionsRequests).toBeGreaterThan(0);
+    await page.locator('#lesson-instructor').click();
+    await page.getByRole('option', { name: 'Anna Nowak' }).click();
+    await page.locator('#lesson-vehicle').click();
+    await page.getByRole('option', { name: /Skoda Fabia/ }).click();
+    await page.getByRole('button', { name: 'Zmień termin' }).click();
+
+    const sheet = page.getByRole('dialog');
+    const slots = sheet.getByRole('button', { name: /^\d{2}:\d{2}$/ });
+
+    await expect(slots).toHaveCount(3);
+    expect(mocked.availabilityRequests).toContainEqual(
+        expect.objectContaining({
+            instructorId: substituteId,
+            vehicleId: substituteVehicleId,
+            lessonId,
+            keepDuration: true,
+        }),
+    );
+    await sheet.getByRole('button', { name: /Zmień czas trwania/ }).click();
+    await sheet
+        .getByRole('button', { name: /Pokaż wszystkie godziny/ })
+        .click();
+    await sheet.getByRole('button', { name: '14:00', exact: true }).click();
+    await sheet.getByLabel('Koniec jazdy').selectOption('15:30');
+    await sheet.getByRole('button', { name: 'Wybierz termin' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByText(/14:00.*15:30/).last()).toBeVisible();
+    expect(mocked.getWriteCount()).toBe(0);
+
+    await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
+    await expect.poll(mocked.getWriteCount).toBe(1);
+    const patch = mocked.getPatchBody();
+
+    expect(patch).toMatchObject({
+        instructorId: substituteId,
+        vehicleId: substituteVehicleId,
+        expectedLessonState: {
+            instructorId: currentInstructorId,
+            vehicleId,
+            ...mocked.times,
+        },
+    });
+    const start = new Date(String(patch?.startTime));
+    const end = new Date(String(patch?.endTime));
+    const clock = new Intl.DateTimeFormat('pl-PL', {
+        timeZone: 'Europe/Warsaw',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+
+    expect(clock.format(start)).toBe('14:00');
+    expect(clock.format(end)).toBe('15:30');
+    expect(end.getTime() - start.getTime()).toBe(90 * 60_000);
+});
+
+test('closing the time drawer on mobile preserves the last applied draft and sends no PATCH', async ({
+    context,
+    page,
+    baseURL,
+}) => {
+    await authenticateMockUser(context, baseURL!, 'MANAGER');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mocked = await mockLessonApis(page);
+
+    await page.goto(`/menedzer/lekcje/${lessonId}/edytuj`);
+    const trigger = page.getByRole('button', { name: 'Zmień termin' });
+    const sheet = page.getByRole('dialog');
+
+    await trigger.click();
+    await sheet
+        .getByRole('button', { name: /Pokaż wszystkie godziny/ })
+        .click();
+    await sheet.getByRole('button', { name: '14:00', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Wybierz termin' }).click();
+    await expect(sheet).toHaveCount(0);
+    await trigger.click();
+    await sheet
+        .getByRole('button', { name: /Pokaż wszystkie godziny/ })
+        .click();
+    await sheet.getByRole('button', { name: '15:00', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByText(/14:00.*15:00/).last()).toBeVisible();
+    await expect(
+        page.getByRole('button', { name: 'Zapisz', exact: true }),
+    ).toBeEnabled();
+    expect(mocked.getWriteCount()).toBe(0);
 });

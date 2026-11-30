@@ -9,7 +9,9 @@ const props = defineProps<{
     dayLabel: string;
 }>();
 
-const emit = defineEmits<{ select: [group: ScheduleSameStartGroup] }>();
+const emit = defineEmits<{
+    select: [group: ScheduleSameStartGroup, trigger: HTMLElement];
+}>();
 
 const label = computed(() => formatScheduleSameStartGroupLabel(props.group));
 const allTheory = computed(() =>
@@ -31,7 +33,7 @@ const allTheory = computed(() =>
             '--schedule-block-height': `${group.heightPx}px`,
         }"
         :aria-label="`${dayLabel}, ${label}. Pokaż wszystkie pozycje`"
-        @click="emit('select', group)"
+        @click="emit('select', group, $event.currentTarget as HTMLElement)"
     >
         <span class="flex items-center gap-1 font-semibold tabular-nums">
             <Layers3 class="size-3.5 shrink-0" aria-hidden="true" />

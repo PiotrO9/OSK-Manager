@@ -39,16 +39,7 @@ const {
     isFormComplete,
     lessonAvailabilityStatus,
     lessonAvailabilityMessage,
-    availableStartTimes,
-    availableEndTimes,
     availableVehicleIds,
-    isAvailabilityOptionsLoading,
-    availabilityOptionsError,
-    noHoursMessage,
-    nextAvailableDay,
-    nextAvailableStatus,
-    findNextAvailableDay,
-    lessonMinDurationMinutes,
     loadLesson,
     handleBack,
     handleRequestCancelLesson,
@@ -111,10 +102,6 @@ const {
                     v-model:instructor-id="formInstructorId"
                     :form-id="FORM_ID"
                     :loaded-lesson="loadedLesson"
-                    :booking-max-days-ahead="loadedLesson.bookingMaxDaysAhead"
-                    :school-working-days-mask="
-                        loadedLesson.schoolWorkingDaysMask
-                    "
                     :working-weekdays="workingWeekdays"
                     :day-off-dates="dayOffDates"
                     :working-exception-dates="workingExceptionDates"
@@ -135,19 +122,8 @@ const {
                     :form-error="formError"
                     :availability-status="lessonAvailabilityStatus"
                     :availability-message="lessonAvailabilityMessage"
-                    :available-start-times="availableStartTimes"
-                    :available-end-times="availableEndTimes"
                     :available-vehicle-ids="availableVehicleIds"
-                    :is-availability-options-loading="
-                        isAvailabilityOptionsLoading
-                    "
-                    :availability-options-error="availabilityOptionsError"
-                    :no-hours-message="noHoursMessage"
-                    :next-available-day="nextAvailableDay"
-                    :next-available-status="nextAvailableStatus"
-                    :min-duration-minutes="lessonMinDurationMinutes"
                     @submit="handleSubmit"
-                    @find-next-available="findNextAvailableDay"
                 />
 
                 <template #footer>

@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { appPaths } from '~~/shared/routing/appPaths';
 import { toCalendarDate, type DateValue } from '@internationalized/date';
-import { getPolishScheduleDay } from '~/utils/date/polishScheduleTime';
+import {
+    formatPolishScheduleTime,
+    getPolishScheduleDay,
+} from '~/utils/date/polishScheduleTime';
 import {
     dateToCalendarDate,
     getMonday,
@@ -11,6 +14,10 @@ import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import type { LessonBookingPeriod } from '~/types/lessons/lessonBooking';
 import { useCoursePracticeBalance } from '~/composables/students/useStudentPracticeSummary';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
+
+import type { RescheduledLesson } from '~/composables/lessons/useManagerLessonReschedule';
+import type { ScheduleLessonItem } from '~/types/schedule/schedule';
+import { canRescheduleLesson } from '~/utils/lessons/managerLessonEditability';
 
 definePageMeta({
     layout: 'app-shell',
@@ -94,6 +101,58 @@ const weekStart = computed(() => {
 function selectPeriod(view: 'day' | 'week', day = selectedDay.value) {
     period.value = { view, date: day.toString() };
 }
+
+const weekSchedule = useTemplateRef('weekSchedule');
+const confirmation = useTemplateRef('confirmation');
+const rescheduleOpen = ref(false);
+const selectedLessonId = ref('');
+const rescheduleMessage = ref('');
+let returnFocus: HTMLElement | null = null;
+
+function openReschedule(lesson: ScheduleLessonItem, trigger: HTMLElement) {
+    if (intent.value || !canRescheduleLesson(lesson)) return;
+
+    rescheduleMessage.value = '';
+    returnFocus = trigger;
+    selectedLessonId.value = lesson.id;
+    rescheduleOpen.value = true;
+}
+
+function restoreRescheduleFocus() {
+    if (rescheduleMessage.value) confirmation.value?.focus();
+    else if (returnFocus?.isConnected) returnFocus.focus();
+
+    returnFocus = null;
+    selectedLessonId.value = '';
+}
+
+function recordReschedule(result: RescheduledLesson) {
+    const start = new Date(result.startTime);
+    const end = new Date(result.endTime);
+    const date = getPolishScheduleDay(start);
+
+    rescheduleMessage.value = `Przeniesiono jazdę na ${dayFormatter.format(start)}, ${formatPolishScheduleTime(start)}–${formatPolishScheduleTime(end)}.`;
+    rescheduleOpen.value = false;
+
+    if (isDayView.value) {
+        if (date.compare(selectedDay.value) === 0)
+            void daySchedule.value?.reload();
+        else selectPeriod('day', date);
+    } else {
+        const sameWeek =
+            weekStart.value.getTime() ===
+            getMonday(new Date(date.year, date.month - 1, date.day)).getTime();
+
+        selectPeriod('week', date);
+
+        if (sameWeek) void weekSchedule.value?.reloadWeek();
+    }
+}
+
+watch(schoolId, () => {
+    rescheduleOpen.value = false;
+    rescheduleMessage.value = '';
+});
 
 function selectWeek(monday: Date) {
     const { year, month, day } = selectedDay.value;
@@ -261,6 +320,15 @@ usePageMeta({
                 </CalendarPeriodToolbar>
             </div>
         </div>
+        <p
+            v-if="rescheduleMessage"
+            ref="confirmation"
+            role="status"
+            tabindex="-1"
+            class="text-success-700 dark:text-success-300 text-sm font-medium"
+        >
+            {{ rescheduleMessage }}
+        </p>
         <StudentPlanningHeader
             v-if="intent"
             :intent="intent"
@@ -315,21 +383,33 @@ usePageMeta({
                 :school-id="schoolId"
                 :date="selectedDay.toString()"
                 :target="intent ?? undefined"
+                :reschedule-enabled="!intent"
                 :remaining-minutes="availableMinutes"
+                @reschedule-requested="openReschedule"
                 @booked="recordBooking"
                 @unavailable="refreshBalance"
                 @uncertain="uncertain = true"
             />
             <ManagerSchoolScheduleCalendar
                 v-else
+                ref="weekSchedule"
                 class="py-0 md:[&>[data-slot=card-content]]:px-5"
                 :school-id="schoolId"
                 :week-start="weekStart"
                 :show-schedule-count-badge="false"
+                reschedule-enabled
                 event-edit-enabled
                 group-same-start
+                @reschedule-requested="openReschedule"
                 @update:week-start="selectWeek"
             />
         </template>
+        <ManagerLessonRescheduleSheet
+            v-if="selectedLessonId"
+            v-model:open="rescheduleOpen"
+            :lesson-id="selectedLessonId"
+            @rescheduled="recordReschedule"
+            @closed="restoreRescheduleFocus"
+        />
     </div>
 </template>

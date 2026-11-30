@@ -267,6 +267,72 @@ describe('manager lesson cancellation and page coordination', () => {
         });
     });
 
+    it('checks the original lesson state when only the time changes', async () => {
+        route.params.id = 'lesson-a';
+        const page = createPage();
+        const times = {
+            startTime: '2030-01-12T12:00:00Z',
+            endTime: '2030-01-12T13:00:00Z',
+        };
+
+        await nextTick();
+        await nextTick();
+        form.buildPatchPayload.mockReturnValue({
+            ok: true,
+            payload: { ...times },
+        });
+        updateLesson.mockResolvedValue({ ...lesson(), ...times });
+        await page.handleSubmit();
+        expect(updateLesson).toHaveBeenCalledWith('lesson-a', {
+            ...times,
+            expectedLessonState: {
+                instructorId: 'original-instructor',
+                vehicleId: 'vehicle',
+                startTime: lesson().startTime,
+                endTime: lesson().endTime,
+            },
+        });
+    });
+
+    it('saves once if submit is repeated during availability validation', async () => {
+        route.params.id = 'lesson-a';
+        const page = createPage();
+        const check = deferred<string>();
+
+        await nextTick();
+        await nextTick();
+        form.recheckLessonAvailability.mockReturnValueOnce(check.promise);
+        updateLesson.mockResolvedValue(lesson());
+        const firstSave = page.handleSubmit();
+
+        await page.handleSubmit();
+        expect(form.recheckLessonAvailability).toHaveBeenCalledOnce();
+        expect(updateLesson).not.toHaveBeenCalled();
+        check.resolve('available');
+        await firstSave;
+        expect(updateLesson).toHaveBeenCalledOnce();
+        expect(page.isSaving.value).toBe(false);
+    });
+
+    it('rejects a draft time when the lesson starts before the form is saved', async () => {
+        route.params.id = 'lesson-a';
+        const page = createPage();
+
+        await nextTick();
+        await nextTick();
+        vi.setSystemTime(new Date(lesson().startTime));
+        form.buildPatchPayload.mockReturnValue({
+            ok: true,
+            payload: {
+                startTime: '2030-01-12T12:00:00Z',
+                endTime: '2030-01-12T13:00:00Z',
+            },
+        });
+        await page.handleSubmit();
+        expect(updateLesson).not.toHaveBeenCalled();
+        expect(page.formError.value).toContain('Jazda już się rozpoczęła');
+    });
+
     it('keeps the current lesson when a previous cancellation refresh completes', async () => {
         route.params.id = 'lesson-a';
         const page = createPage();

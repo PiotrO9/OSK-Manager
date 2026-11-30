@@ -1,22 +1,16 @@
-import { onScopeDispose, shallowRef, type Ref } from 'vue';
-import { getLocalTimeZone, parseDate, today } from '@internationalized/date';
+import type { Ref } from 'vue';
 import type {
     ManagerLessonDetail,
     PatchManagerLessonPayload,
 } from '~/types/lessons/managerLesson';
-import {
-    isoInstantToDatetimeLocalString,
-    dateValueToIsoDateString,
-} from '~/utils/date/weeklyCalendarDates';
+import { isoInstantToDatetimeLocalString } from '~/utils/date/weeklyCalendarDates';
 import { polishLocalDateTimeToIso } from '~/utils/date/polishScheduleTime';
 import { useScheduleAvailabilityCheck } from '~/composables/schedule/useScheduleAvailabilityCheck';
 import { useScheduleAvailabilityOptions } from '~/composables/schedule/useScheduleAvailabilityOptions';
 import type {
     LessonEditAvailabilityOptionsRequest,
     LessonEditAvailabilityRequest,
-    ScheduleAvailabilityOptionsResult,
 } from '~/types/schedule/scheduleAvailability';
-import { managerLessonNoHoursMessage } from '~/utils/lessons/managerLessonAvailabilityMessage';
 
 export interface ManagerLessonEditSnapshot {
     start: string;
@@ -244,126 +238,10 @@ export function useManagerLessonEditForm(
     const availabilityOptions = useScheduleAvailabilityOptions({
         candidate: availabilityOptionsCandidate,
     });
-    const nextAvailableDay = shallowRef<{
-        date: string;
-        startTime: string;
-    } | null>(null);
-    const nextAvailableStatus = shallowRef<
-        'idle' | 'loading' | 'found' | 'none' | 'error'
-    >('idle');
-    let nextAvailableController: AbortController | null = null;
-
-    watch(availabilityOptionsCandidate, () => {
-        nextAvailableController?.abort();
-        nextAvailableController = null;
-        nextAvailableDay.value = null;
-        nextAvailableStatus.value = 'idle';
-    });
-
-    onScopeDispose(() => nextAvailableController?.abort());
-
-    async function findNextAvailableDay(): Promise<void> {
-        const candidate = availabilityOptionsCandidate.value;
-
-        if (!candidate?.vehicleId || nextAvailableStatus.value === 'loading')
-            return;
-
-        const controller = new AbortController();
-
-        nextAvailableController = controller;
-        nextAvailableDay.value = null;
-        nextAvailableStatus.value = 'loading';
-        const maxDate = dateValueToIsoDateString(
-            today(getLocalTimeZone()).add({
-                days: loadedLesson.value?.bookingMaxDaysAhead ?? 30,
-            }),
-        );
-        const selectedDate = parseDate(candidate.date);
-
-        try {
-            for (let day = 1; day <= 14; day += 1) {
-                const date = dateValueToIsoDateString(
-                    selectedDate.add({ days: day }),
-                );
-
-                if (date > maxDate) break;
-
-                const result =
-                    await requestBffData<ScheduleAvailabilityOptionsResult>(
-                        'POST',
-                        '/api/schedule/availability-options',
-                        {
-                            body: { ...candidate, date },
-                            signal: controller.signal,
-                            fallbackMessage:
-                                'Nie udało się znaleźć kolejnego terminu.',
-                        },
-                    );
-
-                if (controller.signal.aborted) return;
-
-                const first = result.options.find(
-                    (option) => option.endTimes.length > 0,
-                );
-
-                if (first) {
-                    nextAvailableDay.value = {
-                        date,
-                        startTime: first.startTime,
-                    };
-                    nextAvailableStatus.value = 'found';
-
-                    return;
-                }
-            }
-
-            nextAvailableStatus.value = 'none';
-        } catch {
-            if (!controller.signal.aborted) nextAvailableStatus.value = 'error';
-        } finally {
-            if (nextAvailableController === controller) {
-                nextAvailableController = null;
-            }
-        }
-    }
-
-    const availableStartTimes = computed<readonly string[] | undefined>(() =>
-        availabilityOptions.status.value === 'success'
-            ? (availabilityOptions.result.value?.options.map(
-                  (option) => option.startTime,
-              ) ?? [])
-            : undefined,
-    );
-    const availableEndTimes = computed<readonly string[] | undefined>(() => {
-        if (availabilityOptions.status.value !== 'success') return undefined;
-
-        const startTime = formStartLocal.value.split('T')[1] ?? '';
-
-        return (
-            availabilityOptions.result.value?.options.find(
-                (option) => option.startTime === startTime,
-            )?.endTimes ?? []
-        );
-    });
     const availableVehicleIds = computed<readonly string[] | undefined>(() =>
         availabilityOptions.status.value === 'success'
             ? availabilityOptions.result.value?.availableVehicleIds
             : undefined,
-    );
-    const isAvailabilityOptionsLoading = computed(
-        () => availabilityOptions.status.value === 'loading',
-    );
-    const availabilityOptionsError = computed(() =>
-        availabilityOptions.status.value === 'error'
-            ? 'Nie udało się pobrać dostępnych godzin. Termin zostanie sprawdzony przy zapisie.'
-            : '',
-    );
-    const noHoursMessage = computed(() =>
-        availableStartTimes.value?.length === 0
-            ? managerLessonNoHoursMessage(
-                  availabilityOptions.result.value?.emptyReason,
-              )
-            : '',
     );
     const lessonAvailabilityStatus = computed(() =>
         isFormDirty.value ? availability.status.value : 'idle',
@@ -395,21 +273,7 @@ export function useManagerLessonEditForm(
         buildPatchPayload,
         lessonAvailabilityStatus,
         lessonAvailabilityMessage,
-        availableStartTimes,
-        availableEndTimes,
         availableVehicleIds,
-        isAvailabilityOptionsLoading,
-        availabilityOptionsError,
-        noHoursMessage,
-        nextAvailableDay,
-        nextAvailableStatus,
-        findNextAvailableDay,
-        lessonMinDurationMinutes: computed(
-            () =>
-                availabilityOptions.result.value?.policy.minDurationMinutes ??
-                availability.result.value?.policy.minDurationMinutes ??
-                null,
-        ),
         recheckLessonAvailability: availability.recheck,
     };
 }

@@ -65,7 +65,11 @@ export function useManagerLessonEditPage() {
     const loadError = ref<string | null>(null);
     const notFound = ref(false);
     const isNotEditable = ref(false);
-    const isSaving = computed(() => isUpdateLoading.value);
+    const submittingLesson = ref<string | null>(null);
+    const isSaving = computed(
+        () =>
+            isUpdateLoading.value || submittingLesson.value === lessonId.value,
+    );
     const {
         formStartLocal,
         formEndLocal,
@@ -78,16 +82,7 @@ export function useManagerLessonEditPage() {
         buildPatchPayload,
         lessonAvailabilityStatus,
         lessonAvailabilityMessage,
-        availableStartTimes,
-        availableEndTimes,
         availableVehicleIds,
-        isAvailabilityOptionsLoading,
-        availabilityOptionsError,
-        noHoursMessage,
-        nextAvailableDay,
-        nextAvailableStatus,
-        findNextAvailableDay,
-        lessonMinDurationMinutes,
         recheckLessonAvailability,
     } = useManagerLessonEditForm(loadedLesson);
 
@@ -349,7 +344,7 @@ export function useManagerLessonEditPage() {
     }
 
     async function handleSubmit(): Promise<void> {
-        if (isCancelLoading.value) return;
+        if (isCancelLoading.value || isSaving.value) return;
 
         formError.value = null;
 
@@ -385,9 +380,15 @@ export function useManagerLessonEditPage() {
             return;
         }
 
-        if (result.payload.instructorId && !canChangeInstructor.value) {
+        if (
+            (result.payload.instructorId ||
+                result.payload.startTime ||
+                result.payload.endTime) &&
+            loadedLesson.value &&
+            Date.parse(loadedLesson.value.startTime) <= Date.now()
+        ) {
             formError.value =
-                'Jazda już się rozpoczęła. Nie można zmienić instruktora.';
+                'Jazda już się rozpoczęła. Nie można zmienić jej terminu ani instruktora.';
 
             return;
         }
@@ -396,7 +397,7 @@ export function useManagerLessonEditPage() {
             return;
         }
 
-        if (result.payload.instructorId && loadedLesson.value) {
+        if (loadedLesson.value) {
             result.payload.expectedLessonState = {
                 instructorId: loadedLesson.value.instructorId,
                 startTime: loadedLesson.value.startTime,
@@ -406,13 +407,14 @@ export function useManagerLessonEditPage() {
         }
 
         const isCurrent = trackLessonOpening(id);
-        const availabilityStatus = await recheckLessonAvailability();
 
-        if (!isCurrent() || availabilityStatus === 'unavailable') {
-            return;
-        }
+        submittingLesson.value = id;
 
         try {
+            const availabilityStatus = await recheckLessonAvailability();
+
+            if (!isCurrent() || availabilityStatus === 'unavailable') return;
+
             const updated = await updateLesson(id, result.payload);
 
             if (!isCurrent()) return;
@@ -438,6 +440,8 @@ export function useManagerLessonEditPage() {
                 err,
                 'Nie udało się zapisać lekcji.',
             );
+        } finally {
+            if (submittingLesson.value === id) submittingLesson.value = null;
         }
     }
 
@@ -482,16 +486,7 @@ export function useManagerLessonEditPage() {
         isFormComplete,
         lessonAvailabilityStatus,
         lessonAvailabilityMessage,
-        availableStartTimes,
-        availableEndTimes,
         availableVehicleIds,
-        isAvailabilityOptionsLoading,
-        availabilityOptionsError,
-        noHoursMessage,
-        nextAvailableDay,
-        nextAvailableStatus,
-        findNextAvailableDay,
-        lessonMinDurationMinutes,
         loadLesson,
         handleBack,
         handleRequestCancelLesson,

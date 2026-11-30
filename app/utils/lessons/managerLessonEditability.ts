@@ -1,3 +1,16 @@
+import type { ScheduleLessonItem } from '~/types/schedule/schedule';
+
+export function canRescheduleLesson(
+    item: ScheduleLessonItem,
+    now = Date.now(),
+): boolean {
+    return (
+        (item.kind === undefined || item.kind === 'lesson') &&
+        item.type === 'PRACTICE' &&
+        isManagerLessonCancellable(item.status, item.startTime, now)
+    );
+}
+
 export function isManagerLessonEditable(
     status: string,
     endTime: string,

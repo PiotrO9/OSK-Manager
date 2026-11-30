@@ -12,6 +12,7 @@ const props = withDefaults(
         schoolId: string;
         /** Klik w blok czasu lub jazd? praktyczn? -> edycja wydarzenia / lekcji */
         eventEditEnabled?: boolean;
+        rescheduleEnabled?: boolean;
         /**
          * Tryb osadzenia: dane i loading z rodzica (np. /my-lessons), bez GET harmonogramu szko?y.
          */
@@ -63,6 +64,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+    'reschedule-requested': [lesson: ScheduleLessonItem, trigger: HTMLElement];
     'update:weekStart': [value: Date];
     'lesson-selected': [lesson: ScheduleLessonItem];
     'lesson-details-requested': [lesson: ScheduleLessonItem];
@@ -129,6 +131,11 @@ const calendarGridLayout = computed<ManagerSchoolScheduleCalendarGridLayout>(
 
 const calendarBlockActions =
     computed<ManagerSchoolScheduleCalendarBlockActions>(() => ({
+        requestReschedule:
+            props.rescheduleEnabled && !displayLoading.value
+                ? (lesson, trigger) =>
+                      emit('reschedule-requested', lesson, trigger)
+                : undefined,
         blockAccessibilityLabel,
         blockIsClickable,
         lessonBlockInteractiveClasses,

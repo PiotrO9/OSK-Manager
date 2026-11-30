@@ -27,6 +27,10 @@ export interface ManagerSchoolScheduleCalendarGridLayout {
 }
 
 export interface ManagerSchoolScheduleCalendarBlockActions {
+    requestReschedule?: (
+        lesson: ScheduleLessonItem,
+        trigger: HTMLElement,
+    ) => void;
     blockAccessibilityLabel: (lesson: ScheduleLessonItem) => string;
     blockIsClickable: (lesson: ScheduleLessonItem) => boolean;
     lessonBlockInteractiveClasses: (lesson: ScheduleLessonItem) => string;

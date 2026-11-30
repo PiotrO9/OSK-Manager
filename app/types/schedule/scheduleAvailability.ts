@@ -115,6 +115,7 @@ export interface EventEditAvailabilityOptionsRequest {
 }
 
 export interface LessonEditAvailabilityOptionsRequest {
+    keepDuration?: true;
     intent: 'lesson_edit';
     lessonId: string;
     instructorId: string;
@@ -147,6 +148,7 @@ export interface ScheduleAvailabilityOptionsResult {
         | 'COURSE_LIMIT_EXCEEDED'
         | 'STUDENT_BUSY'
         | 'VEHICLE_UNAVAILABLE'
+        | 'DURATION_NOT_ALLOWED'
         | 'NO_FREE_TIME';
 }
 

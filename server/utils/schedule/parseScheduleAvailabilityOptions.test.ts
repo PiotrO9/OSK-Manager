@@ -8,6 +8,33 @@ const eventId = '44444444-4444-4444-8444-444444444444';
 const lessonId = '55555555-5555-4555-8555-555555555555';
 
 describe('parseScheduleAvailabilityOptions', () => {
+    it('preserves the exact-duration flag only for editing a lesson', () => {
+        const request = {
+            intent: 'lesson_edit',
+            lessonId,
+            instructorId,
+            date: '2026-12-09',
+            vehicleId,
+            keepDuration: true,
+        };
+
+        expect(parseScheduleAvailabilityOptions(request)).toEqual(request);
+        expect(
+            parseScheduleAvailabilityOptions({
+                ...request,
+                keepDuration: 'true',
+            }),
+        ).toBeNull();
+        expect(
+            parseScheduleAvailabilityOptions({
+                intent: 'event_edit',
+                eventId,
+                instructorId,
+                date: request.date,
+                keepDuration: true,
+            }),
+        ).toBeNull();
+    });
     it('parses a drive request with its required vehicle', () => {
         expect(
             parseScheduleAvailabilityOptions({

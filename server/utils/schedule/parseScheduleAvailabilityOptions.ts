@@ -20,6 +20,7 @@ export type BffScheduleAvailabilityOptions =
       }
     | {
           intent: 'lesson_edit';
+          keepDuration?: true;
           lessonId: string;
           instructorId: string;
           date: string;
@@ -35,6 +36,7 @@ const ALLOWED_FIELDS = new Set([
     'courseId',
     'eventId',
     'lessonId',
+    'keepDuration',
 ]);
 
 export function parseScheduleAvailabilityOptions(
@@ -58,6 +60,13 @@ export function parseScheduleAvailabilityOptions(
     const lessonId = String(body.lessonId ?? '').trim();
 
     if (
+        'keepDuration' in body &&
+        (intent !== 'lesson_edit' || body.keepDuration !== true)
+    ) {
+        return null;
+    }
+
+    if (
         (intent === 'event_edit' || intent === 'lesson_edit') &&
         isUuid(instructorId) &&
         DATE_RE.test(date) &&
@@ -77,6 +86,7 @@ export function parseScheduleAvailabilityOptions(
                 : { lessonId: recordId }),
             instructorId,
             date,
+            ...(body.keepDuration === true ? { keepDuration: true } : {}),
             ...(vehicleId ? { vehicleId } : {}),
         } as BffScheduleAvailabilityOptions;
     }

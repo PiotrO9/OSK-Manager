@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, effectScope, nextTick, ref, watch } from 'vue';
+import type { LessonEditAvailabilityOptionsRequest } from '~/types/schedule/scheduleAvailability';
+import { useNextLessonEditDay } from './useNextLessonEditDay';
 import type { ManagerLessonDetail } from '~/types/lessons/managerLesson';
 import { useManagerLessonEditForm } from './useManagerLessonEditForm';
 import { useScheduleAvailabilityOptions } from '~/composables/schedule/useScheduleAvailabilityOptions';
@@ -157,62 +159,40 @@ describe('lesson edit day without free hours', () => {
         expect(form.isFormComplete.value).toBe(true);
     });
 
-    it('suggests another day without choosing its hours', async () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date('2026-09-27T10:00:00.000Z'));
-        vi.stubGlobal('ref', ref);
-        vi.stubGlobal('computed', computed);
-        vi.stubGlobal('watch', watch);
-        const requestBffData = vi.fn().mockResolvedValue({
-            options: [{ startTime: '11:00', endTimes: ['12:00'] }],
-            policy: { minDurationMinutes: 60, maxDurationMinutes: 120 },
-            stepMinutes: 15,
-        });
+    it('returns the next day with a matching duration without changing the selection', async () => {
+        const requestBffData = vi
+            .fn()
+            .mockResolvedValueOnce({
+                options: [{ startTime: '10:00', endTimes: ['10:30'] }],
+            })
+            .mockResolvedValueOnce({
+                options: [{ startTime: '11:00', endTimes: ['12:00'] }],
+            });
 
         vi.stubGlobal('requestBffData', requestBffData);
-        const optionsResult = ref<{
-            options: { startTime: string; endTimes: string[] }[];
-            policy: { minDurationMinutes: number };
-        } | null>(null);
 
-        vi.mocked(useScheduleAvailabilityOptions).mockReturnValue({
-            result: optionsResult,
-            status: ref('success'),
-            reload: vi.fn(),
-        } as unknown as ReturnType<typeof useScheduleAvailabilityOptions>);
-
-        const lesson = {
-            id: 'lesson-1',
-            courseId: 'course-1',
-            studentId: 'student-1',
-            instructorId: 'instructor-1',
-            vehicleId: 'vehicle-1',
-            lessonType: 'PRACTICE',
-            startTime: '2026-09-30T07:00:00.000Z',
-            endTime: '2026-09-30T08:00:00.000Z',
-            status: 'SCHEDULED',
-            bookingMaxDaysAhead: 30,
-        } satisfies ManagerLessonDetail;
-        const form = useManagerLessonEditForm(ref(lesson));
-
-        form.applyPrefill(lesson);
-        form.formStartLocal.value = '2026-10-01T';
-        form.formEndLocal.value = '2026-10-01T';
-        form.formVehicleId.value = 'vehicle-1';
-        await nextTick();
-
-        await form.findNextAvailableDay();
-
-        expect(requestBffData.mock.calls[0]?.[2]?.body).toMatchObject({
-            date: '2026-10-02',
+        const candidate = ref<LessonEditAvailabilityOptionsRequest>({
+            intent: 'lesson_edit',
+            lessonId: 'lesson-1',
+            date: '2026-10-01',
             instructorId: 'instructor-1',
             vehicleId: 'vehicle-1',
         });
-        expect(form.nextAvailableDay.value).toEqual({
-            date: '2026-10-02',
-            startTime: '11:00',
+        const scope = effectScope();
+        const search = scope.run(() =>
+            useNextLessonEditDay(candidate, ref('2026-10-15'), (_, result) =>
+                result.options.some((slot) => slot.endTimes.includes('12:00')),
+            ),
+        )!;
+
+        await search.findNextDay();
+
+        expect(requestBffData.mock.calls[1]?.[2]?.body).toEqual({
+            ...candidate.value,
+            date: '2026-10-03',
         });
-        expect(form.formStartLocal.value).toBe('2026-10-01T');
-        expect(form.formEndLocal.value).toBe('2026-10-01T');
+        expect(search.nextDay.value).toBe('2026-10-03');
+        expect(candidate.value.date).toBe('2026-10-01');
+        scope.stop();
     });
 });

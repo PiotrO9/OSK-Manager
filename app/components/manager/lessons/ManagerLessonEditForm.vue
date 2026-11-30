@@ -1,18 +1,10 @@
 <script setup lang="ts">
-import { LoaderCircle } from '@lucide/vue';
-import { computed } from 'vue';
-import type { DateValue } from '@internationalized/date';
-import { getLocalTimeZone, parseDate, today } from '@internationalized/date';
+import { computed, ref, watch } from 'vue';
+import { isoInstantToDatetimeLocalString } from '~/utils/date/weeklyCalendarDates';
 import {
-    dateValueToIsoDateString,
-    buildDatetimeLocal,
-    isoDateStringToCalendarDate,
-    parseDatetimeLocalParts,
-    isoInstantToDatetimeLocalString,
-} from '~/utils/date/weeklyCalendarDates';
-import { isManagerLessonDateDisabled } from '~/utils/lessons/managerLessonDatePolicy';
-import UiDatePicker from '~/components/shadcn/date-picker/DatePicker.vue';
-import UiTimePicker from '~/components/shadcn/time-picker/TimePicker.vue';
+    POLISH_TIME_ZONE,
+    polishLocalDateTimeToIso,
+} from '~/utils/date/polishScheduleTime';
 import {
     formatInstructorDisplayName,
     type InstructorListItem,
@@ -45,17 +37,7 @@ const props = defineProps<{
     formError: string | null;
     availabilityStatus: ScheduleAvailabilityStatus;
     availabilityMessage: string;
-    minDurationMinutes: number | null;
-    availableStartTimes?: readonly string[];
-    availableEndTimes?: readonly string[];
     availableVehicleIds?: readonly string[];
-    isAvailabilityOptionsLoading: boolean;
-    availabilityOptionsError: string;
-    noHoursMessage: string;
-    nextAvailableDay: { date: string; startTime: string } | null;
-    nextAvailableStatus: 'idle' | 'loading' | 'found' | 'none' | 'error';
-    bookingMaxDaysAhead?: number;
-    schoolWorkingDaysMask?: number;
     workingWeekdays?: readonly number[];
     dayOffDates?: readonly string[];
     workingExceptionDates?: readonly string[];
@@ -63,7 +45,6 @@ const props = defineProps<{
 
 defineEmits<{
     submit: [];
-    findNextAvailable: [];
 }>();
 
 const formStartLocal = defineModel<string>('startLocal', { required: true });
@@ -80,185 +61,45 @@ const isOriginalSchedule = computed(
             isoInstantToDatetimeLocalString(props.loadedLesson.endTime),
 );
 
-function datePartFromDatetimeLocal(value: string): string {
-    const dateOnly = /^(\d{4}-\d{2}-\d{2})T$/.exec(value);
+const isTimeSheetOpen = ref(false);
+let timeSheetTrigger: HTMLElement | null = null;
 
-    if (dateOnly && isoDateStringToCalendarDate(dateOnly[1] ?? '')) {
-        return dateOnly[1] ?? '';
-    }
-
-    const parsed = parseDatetimeLocalParts(value);
-
-    if (!parsed) {
-        return '';
-    }
-
-    return [
-        String(parsed.date.year),
-        String(parsed.date.month).padStart(2, '0'),
-        String(parsed.date.day).padStart(2, '0'),
-    ].join('-');
+function openTimeSheet(event: MouseEvent) {
+    timeSheetTrigger = event.currentTarget as HTMLElement;
+    isTimeSheetOpen.value = true;
 }
 
-function timePartFromDatetimeLocal(value: string): string {
-    const parsed = parseDatetimeLocalParts(value);
-
-    if (!parsed) {
-        return '';
-    }
-
-    return `${String(parsed.hour).padStart(2, '0')}:${String(parsed.minute).padStart(2, '0')}`;
+function restoreFocus() {
+    timeSheetTrigger?.focus();
 }
 
-function parseTimePart(value: string): { hour: number; minute: number } | null {
-    const match = /^(\d{2}):(\d{2})$/.exec(value.trim());
-
-    if (!match) {
-        return null;
-    }
-
-    const hour = Number(match[1]);
-    const minute = Number(match[2]);
-
-    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-        return null;
-    }
-
-    return { hour, minute };
-}
-
-function timeToMinutes(value: string): number | null {
-    const time = parseTimePart(value);
-
-    return time ? time.hour * 60 + time.minute : null;
-}
-
-function minutesToTime(value: number): string {
-    const normalized = Math.max(0, Math.min(value, 23 * 60 + 59));
-    const hour = Math.floor(normalized / 60);
-    const minute = normalized % 60;
-
-    return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-}
-
-function mergeDatetimeLocal(
-    currentValue: string,
-    updates: { date?: string; time?: string },
-): string {
-    const current = parseDatetimeLocalParts(currentValue);
-    const date =
-        updates.date !== undefined
-            ? isoDateStringToCalendarDate(updates.date)
-            : (current?.date ??
-              isoDateStringToCalendarDate(
-                  datePartFromDatetimeLocal(currentValue),
-              ));
-    const time =
-        updates.time !== undefined
-            ? parseTimePart(updates.time)
-            : current
-              ? { hour: current.hour, minute: current.minute }
-              : null;
-
-    if (!date) {
-        return currentValue;
-    }
-
-    if (!time) return `${dateValueToIsoDateString(date)}T`;
-
-    return buildDatetimeLocal(date, time.hour, time.minute);
-}
-
-const lessonDateModel = computed({
-    get: () =>
-        datePartFromDatetimeLocal(formStartLocal.value) ||
-        datePartFromDatetimeLocal(formEndLocal.value),
-    set: (date: string) => {
-        if (date === lessonDateModel.value) return;
-
-        formStartLocal.value = `${date}T`;
-        formEndLocal.value = `${date}T`;
+watch(
+    () => props.canChangeInstructor,
+    (hasFutureStart) => {
+        if (!hasFutureStart) isTimeSheetOpen.value = false;
     },
-});
-
-const todayDate = today(getLocalTimeZone());
-const minLessonDate = dateValueToIsoDateString(todayDate);
-const maxLessonDate = computed(() =>
-    dateValueToIsoDateString(
-        todayDate.add({ days: props.bookingMaxDaysAhead ?? 30 }),
-    ),
 );
+const dateFormatter = new Intl.DateTimeFormat('pl-PL', {
+    timeZone: POLISH_TIME_ZONE,
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+});
+const periodLabel = computed(() => {
+    const start = polishLocalDateTimeToIso(formStartLocal.value);
+    const end = polishLocalDateTimeToIso(formEndLocal.value);
 
-function isLessonDateDisabled(date: DateValue): boolean {
-    return isManagerLessonDateDisabled(date, props);
+    if (!start || !end) return 'Wybierz termin jazdy';
+
+    const minutes = (Date.parse(end) - Date.parse(start)) / 60000;
+
+    return `${dateFormatter.format(new Date(start))} · ${formStartLocal.value.slice(11)}–${formEndLocal.value.slice(11)} · ${minutes} min`;
+});
+
+function selectPeriod(startLocal: string, endLocal: string) {
+    formStartLocal.value = startLocal;
+    formEndLocal.value = endLocal;
 }
-
-const nextAvailableLabel = computed(() => {
-    if (!props.nextAvailableDay) return '';
-
-    const formattedDate = new Intl.DateTimeFormat('pl-PL', {
-        day: 'numeric',
-        month: 'long',
-    }).format(
-        parseDate(props.nextAvailableDay.date).toDate(getLocalTimeZone()),
-    );
-
-    return `${formattedDate}, od ${props.nextAvailableDay.startTime}`;
-});
-
-const startTimeModel = computed({
-    get: () => timePartFromDatetimeLocal(formStartLocal.value),
-    set: (time: string) => {
-        formStartLocal.value = mergeDatetimeLocal(formStartLocal.value, {
-            time,
-        });
-
-        const startMinutes = timeToMinutes(time);
-        const endMinutes = timeToMinutes(
-            timePartFromDatetimeLocal(formEndLocal.value),
-        );
-
-        if (
-            props.minDurationMinutes !== null &&
-            startMinutes !== null &&
-            endMinutes !== null &&
-            endMinutes - startMinutes < props.minDurationMinutes
-        ) {
-            formEndLocal.value = mergeDatetimeLocal(formEndLocal.value, {
-                time: minutesToTime(startMinutes + props.minDurationMinutes),
-            });
-        }
-    },
-});
-
-const endTimeModel = computed({
-    get: () => timePartFromDatetimeLocal(formEndLocal.value),
-    set: (time: string) => {
-        formEndLocal.value = mergeDatetimeLocal(formEndLocal.value, {
-            time,
-        });
-    },
-});
-
-const startTimeMaxExclusive = computed(() =>
-    lessonDateModel.value && endTimeModel.value.length > 0
-        ? endTimeModel.value
-        : undefined,
-);
-
-const endTimeMinExclusive = computed(() => {
-    if (!lessonDateModel.value || !startTimeModel.value) {
-        return undefined;
-    }
-
-    const startMinutes = timeToMinutes(startTimeModel.value);
-
-    if (startMinutes === null || props.minDurationMinutes === null) {
-        return startTimeModel.value;
-    }
-
-    return minutesToTime(startMinutes + props.minDurationMinutes - 1);
-});
 
 function formatVehicleOptionLabel(vehicle: Vehicle): string {
     const model = vehicle.name
@@ -412,132 +253,43 @@ function isVehicleDisabled(vehicle: Vehicle): boolean {
             </UiSelect>
         </div>
 
-        <fieldset class="relative space-y-3 lg:col-span-2">
+        <fieldset class="space-y-2 lg:col-span-2">
             <legend class="text-foreground text-sm font-semibold">
                 Termin
             </legend>
             <div
-                v-if="isAvailabilityOptionsLoading"
-                class="text-muted-foreground absolute top-0 right-0 flex items-center gap-1.5 text-xs"
-                role="status"
+                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2"
             >
-                <LoaderCircle
-                    class="size-3.5 animate-spin"
-                    aria-hidden="true"
-                />
-                <span>Sprawdzam godziny...</span>
-            </div>
-            <div class="space-y-2">
-                <UiLabel for="lesson-date">Data</UiLabel>
-                <UiDatePicker
-                    id="lesson-date"
-                    v-model="lessonDateModel"
-                    placeholder="Wybierz dzień lekcji"
-                    :min="minLessonDate"
-                    :max="maxLessonDate"
-                    :is-date-disabled="isLessonDateDisabled"
-                    trigger-class="max-w-none rounded-xl bg-background"
-                />
-            </div>
-            <div class="grid gap-4 md:grid-cols-2">
-                <div class="space-y-2">
-                    <UiLabel for="lesson-start-time">Początek</UiLabel>
-                    <UiTimePicker
-                        id="lesson-start-time"
-                        v-model="startTimeModel"
-                        label="Godzina początku"
-                        context-label="Początek"
-                        :max-exclusive="startTimeMaxExclusive"
-                        :allowed-times="availableStartTimes"
-                        :disabled="isAvailabilityOptionsLoading"
-                        trigger-class="max-w-none rounded-xl bg-background"
-                    />
-                </div>
-                <div class="space-y-2">
-                    <UiLabel for="lesson-end-time">Koniec</UiLabel>
-                    <UiTimePicker
-                        id="lesson-end-time"
-                        v-model="endTimeModel"
-                        label="Godzina końca"
-                        context-label="Koniec"
-                        :min-exclusive="endTimeMinExclusive"
-                        :allowed-times="availableEndTimes"
-                        :disabled="isAvailabilityOptionsLoading"
-                        trigger-class="max-w-none rounded-xl bg-background"
-                    />
-                </div>
-            </div>
-            <p
-                v-if="!isAvailabilityOptionsLoading && availabilityOptionsError"
-                class="text-muted-foreground text-xs"
-                role="status"
-            >
-                {{ availabilityOptionsError }}
-            </p>
-            <p
-                v-else-if="
-                    !isAvailabilityOptionsLoading &&
-                    availableStartTimes?.length === 0
-                "
-                class="text-destructive text-sm"
-                role="alert"
-            >
-                {{ noHoursMessage }}
-            </p>
-
-            <div
-                v-if="
-                    !isAvailabilityOptionsLoading &&
-                    availableStartTimes?.length === 0 &&
-                    formVehicleId
-                "
-                class="flex flex-wrap items-center gap-2"
-            >
+                <span class="text-sm font-medium" aria-live="polite">{{
+                    periodLabel
+                }}</span>
                 <UiButton
-                    v-if="
-                        nextAvailableStatus === 'idle' ||
-                        nextAvailableStatus === 'error'
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-haspopup="dialog"
+                    :disabled="
+                        !canChangeInstructor ||
+                        !formVehicleId ||
+                        !formInstructorId
                     "
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    @click="$emit('findNextAvailable')"
+                    @click="openTimeSheet"
+                    >Zmień termin</UiButton
                 >
-                    Znajdź najbliższy wolny dzień
-                </UiButton>
-                <p
-                    v-if="nextAvailableStatus === 'loading'"
-                    class="text-muted-foreground text-xs"
-                    role="status"
-                >
-                    Szukam wolnego terminu...
-                </p>
-                <p
-                    v-if="nextAvailableStatus === 'none'"
-                    class="text-muted-foreground text-xs"
-                    role="status"
-                >
-                    Nie znaleziono terminu w kolejnych 14 dniach lub przed
-                    końcem okna rezerwacji.
-                </p>
-                <p
-                    v-if="nextAvailableStatus === 'error'"
-                    class="text-destructive text-xs"
-                    role="alert"
-                >
-                    Nie udało się sprawdzić kolejnych dni. Spróbuj ponownie.
-                </p>
-                <UiButton
-                    v-if="nextAvailableStatus === 'found' && nextAvailableDay"
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    @click="lessonDateModel = nextAvailableDay.date"
-                >
-                    Sprawdź {{ nextAvailableLabel }}
-                </UiButton>
             </div>
-
+            <ManagerLessonEditTimeSheet
+                v-model:open="isTimeSheetOpen"
+                :lesson="loadedLesson"
+                :start-local="formStartLocal"
+                :end-local="formEndLocal"
+                :vehicle-id="formVehicleId"
+                :instructor-id="formInstructorId"
+                :working-weekdays="workingWeekdays"
+                :day-off-dates="dayOffDates"
+                :working-exception-dates="workingExceptionDates"
+                @select="selectPeriod"
+                @closed="restoreFocus"
+            />
             <p
                 v-if="availabilityStatus === 'unavailable'"
                 class="text-destructive text-sm"

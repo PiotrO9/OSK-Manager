@@ -6,10 +6,14 @@ import type { SchoolAvailabilitySlot } from '~/types/schools/schoolAvailabilityS
 import type { LessonBookingPeriod } from '~/types/lessons/lessonBooking';
 import type { PlanningIntent } from '~/composables/schedule/useStudentPlanningIntent';
 
+import type { ScheduleLessonItem } from '~/types/schedule/schedule';
+import { canRescheduleLesson } from '~/utils/lessons/managerLessonEditability';
+
 const props = defineProps<{
     schoolId: string;
     date: string;
     target?: PlanningIntent;
+    rescheduleEnabled?: boolean;
     remainingMinutes?: number;
 }>();
 
@@ -17,6 +21,7 @@ const emit = defineEmits<{
     booked: [booking: LessonBookingPeriod];
     unavailable: [];
     uncertain: [];
+    'reschedule-requested': [lesson: ScheduleLessonItem, trigger: HTMLElement];
 }>();
 
 const {
@@ -88,6 +93,35 @@ function isConfirmed(
 function slotLabel(slot: SchoolAvailabilitySlot) {
     return `${slot.startTime}–${slot.endTime} · ${slot.instructorFirstName} ${slot.instructorLastName}`;
 }
+
+const canMoveLessons = computed(
+    () => props.rescheduleEnabled && !props.target && !loading.value,
+);
+
+function requestReschedule(lesson: ScheduleLessonItem, trigger: HTMLElement) {
+    if (canMoveLessons.value && canRescheduleLesson(lesson))
+        emit('reschedule-requested', lesson, trigger);
+}
+
+const mobileLessons = computed(() =>
+    day.value.columns
+        .flatMap(({ entries, instructor }) =>
+            entries.flatMap((entry) =>
+                entry.reschedulableLesson
+                    ? [
+                          {
+                              lesson: entry.reschedulableLesson,
+                              time: entry.time,
+                              label: entry.label,
+                              instructor,
+                              start: entry.start,
+                          },
+                      ]
+                    : [],
+            ),
+        )
+        .sort((left, right) => left.start - right.start),
+);
 
 const hasPartialError = computed(() =>
     day.value.columns.some((column) => column.failed),
@@ -161,6 +195,26 @@ const hasPartialError = computed(() =>
                 </p>
                 <template v-else>
                     <div class="space-y-2 md:hidden">
+                        <template v-if="canMoveLessons">
+                            <div
+                                v-for="entry in mobileLessons"
+                                :key="entry.lesson.id"
+                                class="bg-card flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
+                            >
+                                <div>
+                                    <strong>{{ entry.time }}</strong> ·
+                                    {{ entry.label }}
+                                    <p class="text-muted-foreground">
+                                        {{ entry.instructor.firstName }}
+                                        {{ entry.instructor.lastName }}
+                                    </p>
+                                </div>
+                                <ManagerScheduleRescheduleButton
+                                    :lesson="entry.lesson"
+                                    @select="requestReschedule"
+                                />
+                            </div>
+                        </template>
                         <button
                             v-for="slot in day.selectableSlots"
                             :key="`${slot.instructorId}-${slot.startTime}-${slot.endTime}`"
@@ -297,7 +351,25 @@ const hasPartialError = computed(() =>
                                                 "
                                                 :title="`${entry.time} · ${entry.label}`"
                                             >
-                                                <strong>{{ entry.time }}</strong
+                                                <ManagerScheduleRescheduleButton
+                                                    v-if="
+                                                        canMoveLessons &&
+                                                        entry.reschedulableLesson
+                                                    "
+                                                    compact
+                                                    class="absolute top-1 right-1"
+                                                    :lesson="
+                                                        entry.reschedulableLesson
+                                                    "
+                                                    @select="requestReschedule"
+                                                />
+                                                <strong
+                                                    :class="{
+                                                        'pr-7':
+                                                            canMoveLessons &&
+                                                            entry.reschedulableLesson,
+                                                    }"
+                                                    >{{ entry.time }}</strong
                                                 ><span>{{ entry.label }}</span>
                                                 <span
                                                     v-if="

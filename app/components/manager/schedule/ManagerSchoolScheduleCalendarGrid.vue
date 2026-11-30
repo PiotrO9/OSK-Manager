@@ -29,6 +29,29 @@ watch(
     },
 );
 
+let groupTrigger: HTMLElement | null = null;
+let pendingLesson: ScheduleLessonItem | null = null;
+
+function openGroup(group: ScheduleSameStartGroup, trigger: HTMLElement) {
+    groupTrigger = trigger;
+    selectedGroup.value = group;
+}
+
+function requestGroupReschedule(lesson: ScheduleLessonItem) {
+    pendingLesson = lesson;
+    selectedGroup.value = null;
+}
+
+function onGroupClosed(event: Event) {
+    if (pendingLesson && groupTrigger && props.blockActions.requestReschedule) {
+        event.preventDefault();
+        props.blockActions.requestReschedule(pendingLesson, groupTrigger);
+    }
+
+    pendingLesson = null;
+    groupTrigger = null;
+}
+
 function selectGroupLesson(lesson: ScheduleLessonItem): void {
     selectedGroup.value = null;
     emit('blockSelect', lesson);
@@ -131,7 +154,7 @@ function emitBlockKeydown(
                         :show-instructor-subtitle="state.showInstructorSubtitle"
                         @block-select="emit('blockSelect', $event)"
                         @block-keydown="emitBlockKeydown"
-                        @group-select="selectedGroup = $event"
+                        @group-select="openGroup"
                     />
                 </div>
             </div>
@@ -144,6 +167,8 @@ function emitBlockKeydown(
             :practice-primary-line="state.practicePrimaryLine"
             @close="selectedGroup = null"
             @select="selectGroupLesson"
+            @reschedule="requestGroupReschedule"
+            @closed="onGroupClosed"
         />
     </div>
 </template>

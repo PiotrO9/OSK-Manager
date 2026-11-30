@@ -58,6 +58,16 @@ describe('school day timeline', () => {
             ['two', ['15:00–16:00']],
         ]);
     });
+    it('exposes the original future lesson to both day layouts and keeps past entries and availability read-only for rescheduling', () => {
+        const day = buildSchoolDay(date, schedule, [slot()], now);
+        const movable = day.columns.flatMap(({ entries }) =>
+            entries.flatMap((entry) =>
+                entry.reschedulableLesson ? [entry.reschedulableLesson] : [],
+            ),
+        );
+
+        expect(movable).toEqual([schedule.items[1]]);
+    });
     it('keeps options per instructor and spaces overlapping times in one column', () => {
         const shifted = { ...slot(), startTime: '15:30', endTime: '16:30' };
         const day = buildSchoolDay(

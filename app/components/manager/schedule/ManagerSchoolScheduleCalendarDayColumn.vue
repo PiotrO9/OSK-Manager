@@ -28,7 +28,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     blockKeydown: [event: KeyboardEvent, lesson: ScheduleLessonItem];
     blockSelect: [lesson: ScheduleLessonItem];
-    groupSelect: [group: ScheduleSameStartGroup];
+    groupSelect: [group: ScheduleSameStartGroup, trigger: HTMLElement];
 }>();
 
 const groups = computed(() =>
@@ -67,6 +67,7 @@ function emitBlockKeydown(
                     <ManagerScheduleLessonBlock
                         v-if="group.items.length === 1"
                         :lesson="group.items[0]!"
+                        :request-reschedule="blockActions.requestReschedule"
                         :top-px="group.topPx"
                         :height-px="group.heightPx"
                         :accessibility-label="
@@ -91,7 +92,10 @@ function emitBlockKeydown(
                         v-else
                         :group="group"
                         :day-label="day.header"
-                        @select="emit('groupSelect', $event)"
+                        @select="
+                            (group, trigger) =>
+                                emit('groupSelect', group, trigger)
+                        "
                     />
                 </template>
             </template>
@@ -102,6 +106,7 @@ function emitBlockKeydown(
             >
                 <ManagerScheduleLessonBlock
                     :lesson="lesson"
+                    :request-reschedule="blockActions.requestReschedule"
                     :top-px="lessonBlockTopPx(lesson, props.day.dateStr)"
                     :height-px="lessonBlockHeightPx(lesson, props.day.dateStr)"
                     :accessibility-label="
