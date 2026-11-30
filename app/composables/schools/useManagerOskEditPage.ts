@@ -5,6 +5,7 @@ import type { CourseKind } from '~~/shared/contracts/courses';
 import type { CourseTypeOption } from '~/types/courses/courseType';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import { oskFormSchema } from '~/utils/forms/oskFormSchema';
+import { isStudentCancellationNoticeHours } from '~~/shared/contracts/studentCancellationNotice';
 import {
     buildManagerOskEditFormValues,
     buildManagerOskUpdateBody,
@@ -29,6 +30,20 @@ export function useManagerOskEditPage() {
     const address = shallowRef('');
     const enabledCourseKinds = shallowRef<CourseKind[]>([]);
     const offeredCourseTypeIds = shallowRef<string[]>([]);
+    const cancellationNoticeInput = shallowRef('0');
+    const cancellationNoticeHours = computed(() =>
+        cancellationNoticeInput.value.trim() === ''
+            ? NaN
+            : Number(cancellationNoticeInput.value),
+    );
+    const isNoticeValid = computed(() =>
+        isStudentCancellationNoticeHours(cancellationNoticeHours.value),
+    );
+    const noticeChanged = computed(
+        () =>
+            cancellationNoticeHours.value !==
+            (school.value?.studentCancellationNoticeHours ?? 0),
+    );
     const nameError = shallowRef('');
     const submitError = shallowRef('');
     const navigationError = shallowRef<string | null>(null);
@@ -50,7 +65,7 @@ export function useManagerOskEditPage() {
         () =>
             school.value !== null &&
             !isSaved.value &&
-            snapshot.value !== initialSnapshot.value,
+            (snapshot.value !== initialSnapshot.value || noticeChanged.value),
     );
     const canSave = computed(
         () =>
@@ -58,8 +73,10 @@ export function useManagerOskEditPage() {
             !isSaving.value &&
             !isSaved.value &&
             !isNavigating.value &&
-            !isCourseTypesLoading.value &&
-            !courseTypesLoadError.value,
+            isNoticeValid.value &&
+            ((!isCourseTypesLoading.value && !courseTypesLoadError.value) ||
+                (snapshot.value === initialSnapshot.value &&
+                    noticeChanged.value)),
     );
     let schoolLoadSequence = 0;
     let courseTypesLoadSequence = 0;
@@ -140,6 +157,9 @@ export function useManagerOskEditPage() {
             address.value = values.address;
             enabledCourseKinds.value = values.enabledCourseKinds;
             offeredCourseTypeIds.value = values.offeredCourseTypeIds;
+            cancellationNoticeInput.value = String(
+                foundSchool.studentCancellationNoticeHours ?? 0,
+            );
             initialSnapshot.value = snapshot.value;
         } catch (error) {
             if (isDisposed || sequence !== schoolLoadSequence) return;
@@ -229,14 +249,25 @@ export function useManagerOskEditPage() {
         isSaving.value = true;
 
         try {
-            await update(
-                school.value.id,
-                buildManagerOskUpdateBody({
-                    ...parsed.data,
-                    enabledCourseKinds: enabledCourseKinds.value,
-                    offeredCourseTypeIds: offeredCourseTypeIds.value,
-                }),
-            );
+            const settings = noticeChanged.value
+                ? {
+                      studentCancellationNoticeHours:
+                          cancellationNoticeHours.value,
+                  }
+                : {};
+            const body =
+                noticeChanged.value && snapshot.value === initialSnapshot.value
+                    ? settings
+                    : {
+                          ...buildManagerOskUpdateBody({
+                              ...parsed.data,
+                              enabledCourseKinds: enabledCourseKinds.value,
+                              offeredCourseTypeIds: offeredCourseTypeIds.value,
+                          }),
+                          ...settings,
+                      };
+
+            await update(school.value.id, body);
             isSaved.value = true;
             addToast({
                 title: 'Zapisano zmiany',
@@ -261,7 +292,14 @@ export function useManagerOskEditPage() {
 
     watch(name, () => (nameError.value = ''), { flush: 'sync' });
     watch(
-        [name, city, address, enabledCourseKinds, offeredCourseTypeIds],
+        [
+            name,
+            city,
+            address,
+            enabledCourseKinds,
+            offeredCourseTypeIds,
+            cancellationNoticeInput,
+        ],
         () => (submitError.value = ''),
         { flush: 'sync' },
     );
@@ -293,6 +331,8 @@ export function useManagerOskEditPage() {
         address,
         enabledCourseKinds,
         offeredCourseTypeIds,
+        cancellationNoticeInput,
+        isNoticeValid,
         nameError,
         submitError,
         navigationError,

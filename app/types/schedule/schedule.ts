@@ -23,11 +23,20 @@ export interface ScheduleLessonRating {
 }
 
 export interface ScheduleLessonItem {
+    cancellation?: {
+        at: string | null;
+        by: { firstName: string; lastName: string } | null;
+    };
     id: string;
     /** `lesson` | `instructor_event` — z BE GET /schedule (opcjonalnie w odpowiedzi). */
     kind?: string;
     type: LessonTypeCode | string;
     status: string;
+    studentCancellation?: {
+        deadline: string;
+        noticeHours: number;
+        allowed: boolean;
+    };
     startTime: string;
     endTime: string;
     /** Kod kategorii kursu, np. `A`, `B`, `C`; brak dla bloków bez kursu. */

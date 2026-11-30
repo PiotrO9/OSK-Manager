@@ -53,6 +53,7 @@ const myLessons = useMyLessonsPage();
         <MyLessonsSchedulePanel
             v-model:schedule-view="myLessons.scheduleView.value"
             v-model:week-start="myLessons.weekStart.value"
+            :now="myLessons.now.value"
             :cancelling-lesson-id="myLessons.cancellingLessonId.value"
             :error-message="myLessons.errorMessage.value"
             :is-loading="myLessons.isLoading.value"
@@ -82,6 +83,8 @@ const myLessons = useMyLessonsPage();
 
         <StudentCancelLessonDialog
             v-model:open="myLessons.isCancelDialogOpen.value"
+            :can-confirm="myLessons.canConfirmCancellation.value"
+            :deadline-message="myLessons.pendingCancellationMessage.value"
             :is-cancelling="myLessons.isCancelling.value"
             :pending-cancel-lesson-label="
                 myLessons.pendingCancelLessonLabel.value
@@ -91,6 +94,7 @@ const myLessons = useMyLessonsPage();
         />
         <StudentLessonDetailsDialog
             v-if="myLessons.isStudent.value"
+            :now="myLessons.now.value"
             :lesson="myLessons.selectedLessonDetails.value"
             @close="myLessons.closeLessonDetails"
             @cancel="myLessons.handleLessonDetailsCancelRequested"

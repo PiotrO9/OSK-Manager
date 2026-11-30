@@ -22,6 +22,8 @@ const {
     address,
     enabledCourseKinds,
     offeredCourseTypeIds,
+    cancellationNoticeInput,
+    isNoticeValid,
     nameError,
     submitError,
     navigationError,
@@ -110,6 +112,8 @@ async function submitForm() {
                     v-model:address="address"
                     v-model:enabled-course-kinds="enabledCourseKinds"
                     v-model:offered-course-type-ids="offeredCourseTypeIds"
+                    v-model:cancellation-notice-input="cancellationNoticeInput"
+                    :is-notice-valid="isNoticeValid"
                     :course-types="courseTypes"
                     :is-course-types-loading="isCourseTypesLoading"
                     :course-types-load-error="courseTypesLoadError"

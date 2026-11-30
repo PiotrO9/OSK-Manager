@@ -204,6 +204,41 @@ describe('upstreamRequest', () => {
         });
     });
 
+    it('forwards only the new period on a cancellation conflict', async () => {
+        const { readChangedLessonPeriod } =
+            await import('~~/shared/contracts/studentCancellationPeriod');
+        const { event } = mockEvent();
+        const period = {
+            currentStartTime: '2027-01-13T15:00:00Z',
+            currentEndTime: '2027-01-13T16:30:00Z',
+        };
+
+        await expect(
+            upstreamRequest(event, 'https://api.example.test', {
+                path: '/lessons/123/cancel',
+                method: 'PATCH',
+                fallbackError: 'failed',
+                selectErrorDetails: (code, value) =>
+                    code === 'LESSON_CHANGED'
+                        ? readChangedLessonPeriod(value)
+                        : undefined,
+                fetchImpl: async () =>
+                    jsonResponse(
+                        {
+                            success: false,
+                            error: 'Changed',
+                            code: 'LESSON_CHANGED',
+                            details: { ...period, extra: 'private' },
+                        },
+                        { status: 409 },
+                    ),
+            }),
+        ).rejects.toHaveProperty('data', {
+            code: 'LESSON_CHANGED',
+            details: period,
+        });
+    });
+
     it('requires access token for authenticated requests', async () => {
         const { event } = mockEvent('');
         const fetchImpl = vi.fn();

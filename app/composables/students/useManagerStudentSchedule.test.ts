@@ -66,6 +66,8 @@ describe('useManagerStudentSchedule', () => {
             'student-profile-1',
             schedule.studentScheduleRange.value.dateFrom,
             schedule.studentScheduleRange.value.dateTo,
+            'school-1',
+            { includeCancelled: true },
         );
         expect(schedule.scheduleItems.value).toHaveLength(1);
         expect(schedule.scheduleOverviewLabel.value).toBe('1');

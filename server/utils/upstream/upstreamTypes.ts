@@ -3,6 +3,7 @@ export interface BackendEnvelope<T = unknown> {
     data?: T;
     error?: string;
     code?: string;
+    details?: unknown;
 }
 
 export type UpstreamMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -19,6 +20,10 @@ export interface UpstreamRequestOptions {
     accessToken?: string;
     refreshCookie?: boolean;
     fallbackError: string;
+    selectErrorDetails?: (
+        code: string,
+        details: unknown,
+    ) => Record<string, unknown> | undefined;
     invalidJsonError?: string;
     htmlError?: string;
     notFoundHtmlError?: string;

@@ -1,3 +1,4 @@
+import { readChangedLessonPeriod } from '~~/shared/contracts/studentCancellationPeriod';
 import { createError, type H3Event } from 'h3';
 import { upstreamRequest } from '~~/server/utils/upstream/upstreamRequest';
 import type { UpstreamRequestOptions } from '~~/server/utils/upstream/upstreamTypes';
@@ -110,6 +111,7 @@ export async function bffOwnLessonCancel(
     event: H3Event,
     upstreamBase: string,
     lessonId: string,
+    period: { expectedStartTime: string; expectedEndTime: string },
 ): Promise<{ success: true; data: { lesson: LessonCreateResponse } }> {
     const data = await lessonDataRequest<{ lesson: LessonCreateResponse }>(
         event,
@@ -117,6 +119,11 @@ export async function bffOwnLessonCancel(
         {
             path: `/lessons/${encodeURIComponent(lessonId)}/cancel`,
             method: 'PATCH',
+            body: period,
+            selectErrorDetails: (code, details) =>
+                code === 'LESSON_CHANGED'
+                    ? readChangedLessonPeriod(details)
+                    : undefined,
             fallbackError: 'Nie udało się anulować rezerwacji',
             notFoundHtmlError:
                 'Nie znaleziono endpointu PATCH /lessons/:lessonId/cancel na serwerze.',

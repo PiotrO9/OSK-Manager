@@ -1,3 +1,4 @@
+import { useIntervalFn, useEventListener } from '@vueuse/core';
 import { getSchoolCalendarAnchor } from '~/utils/date/polishScheduleTime';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 import {
@@ -13,6 +14,18 @@ export type MyLessonsScheduleView = 'calendar' | 'list';
 
 export function useMyLessonsPage() {
     const { session } = useAuthSession();
+    const now = shallowRef(new Date());
+    const updateTime = () => {
+        now.value = new Date();
+    };
+
+    useIntervalFn(updateTime, 1000);
+    useEventListener('focus', updateTime);
+    useEventListener(
+        import.meta.client ? document : undefined,
+        'visibilitychange',
+        updateTime,
+    );
     const { fetchMySchedule } = useScheduleApi();
 
     const weekStart = ref<Date>(getMonday(getSchoolCalendarAnchor()));
@@ -107,6 +120,8 @@ export function useMyLessonsPage() {
     });
 
     const {
+        canConfirmCancellation,
+        pendingCancellationMessage,
         cancellingLessonId,
         clearPendingCancelLesson,
         handleCancelDialogOpenChange,
@@ -116,6 +131,7 @@ export function useMyLessonsPage() {
         isCancelling,
         pendingCancelLessonLabel,
     } = useMyLessonsCancellation({
+        now,
         isStudent,
         loadWeek,
     });
@@ -184,6 +200,8 @@ export function useMyLessonsPage() {
     }
 
     return {
+        canConfirmCancellation,
+        pendingCancellationMessage,
         cancellingLessonId,
         clearPendingCancelLesson,
         closeLessonDetails,
@@ -218,6 +236,7 @@ export function useMyLessonsPage() {
         selectedRatingLessonId,
         selectedLessonDetails,
         weekStart,
+        now,
     };
 }
 

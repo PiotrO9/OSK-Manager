@@ -18,9 +18,26 @@ export default defineEventHandler(async (event) => {
         invalid: 'Nieprawidlowy identyfikator lekcji.',
     });
 
+    const raw = await readBody(event);
+    const expectedStartTime = raw?.expectedStartTime;
+    const expectedEndTime = raw?.expectedEndTime;
+
+    if (
+        typeof expectedStartTime !== 'string' ||
+        typeof expectedEndTime !== 'string' ||
+        !(Date.parse(expectedStartTime) < Date.parse(expectedEndTime))
+    ) {
+        throw createError({
+            statusCode: 400,
+            message: 'Podaj termin odwoływanej jazdy.',
+        });
+    }
+
+    const period = { expectedStartTime, expectedEndTime };
+
     return executeBffAdapter<LessonCancelResponse>(event, {
         upstream: ({ upstreamBase }) =>
-            bffOwnLessonCancel(event, upstreamBase, lessonId),
+            bffOwnLessonCancel(event, upstreamBase, lessonId, period),
         mock: async () => {
             await requireStudentFromCookie(event);
 
@@ -34,10 +51,8 @@ export default defineEventHandler(async (event) => {
                         instructorId: randomUUID(),
                         vehicleId: randomUUID(),
                         lessonType: 'PRACTICE',
-                        startTime: new Date().toISOString(),
-                        endTime: new Date(
-                            Date.now() + 60 * 60 * 1000,
-                        ).toISOString(),
+                        startTime: expectedStartTime,
+                        endTime: expectedEndTime,
                         status: 'CANCELLED',
                         createdAt: new Date().toISOString(),
                     },

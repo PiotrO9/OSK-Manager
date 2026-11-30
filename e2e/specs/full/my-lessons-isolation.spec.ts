@@ -90,7 +90,7 @@ async function cancelLesson(
     const button = page
         .getByRole('region', { name: `Harmonogram na ${label}` })
         .getByRole('button', {
-            name: `Anuluj rezerwację ${lesson.time}`,
+            name: `Odwołaj jazdę ${lesson.time}`,
             exact: true,
         });
 
@@ -116,7 +116,7 @@ async function cancelLesson(
 
     await page
         .getByRole('dialog')
-        .getByRole('button', { name: 'Anuluj rezerwację' })
+        .getByRole('button', { name: 'Odwołaj jazdę' })
         .click();
     expect((await result).ok()).toBe(true);
     expect((await refreshed).ok()).toBe(true);

@@ -13,6 +13,7 @@ export function useStudentLessonCancellationApi() {
 
     async function cancelOwnLesson(
         lessonId: string,
+        period: { expectedStartTime: string; expectedEndTime: string },
     ): Promise<LessonCreateResult> {
         const id = lessonId.trim();
 
@@ -27,6 +28,7 @@ export function useStudentLessonCancellationApi() {
                 'PATCH',
                 `/api/lessons/${encodeURIComponent(id)}/cancel`,
                 {
+                    body: period,
                     fallbackMessage: 'Nie udało się anulować rezerwacji.',
                     invalidMessage: 'Nieprawidłowa odpowiedź serwera.',
                     normalize: normalizeLessonResult,

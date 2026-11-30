@@ -39,6 +39,7 @@ export const MOCK_DEFAULT_ENABLED_COURSE_KINDS = [
 ] as const;
 
 export interface MockDrivingSchoolRow {
+    studentCancellationNoticeHours?: number;
     id: string;
     name: string;
     city: string | null;
@@ -155,7 +156,8 @@ export function mockDrivingSchoolsDelete(id: string): boolean {
 export function mockDrivingSchoolsUpdate(
     id: string,
     body: {
-        name: string;
+        name?: string;
+        studentCancellationNoticeHours?: number;
         city?: string | null;
         address?: string | null;
         enabledCourseKinds?: (typeof MOCK_DEFAULT_ENABLED_COURSE_KINDS)[number][];
@@ -175,9 +177,16 @@ export function mockDrivingSchoolsUpdate(
 
     if (offeredTypes?.some((type) => type === undefined)) return null;
 
-    row.name = body.name;
-    row.city = body.city ?? null;
-    row.address = body.address ?? null;
+    if (body.name !== undefined) row.name = body.name;
+
+    if (body.city !== undefined) row.city = body.city;
+
+    if (body.address !== undefined) row.address = body.address;
+
+    if (body.studentCancellationNoticeHours !== undefined) {
+        row.studentCancellationNoticeHours =
+            body.studentCancellationNoticeHours;
+    }
 
     if (body.enabledCourseKinds !== undefined) {
         row.enabledCourseKinds = [...body.enabledCourseKinds];

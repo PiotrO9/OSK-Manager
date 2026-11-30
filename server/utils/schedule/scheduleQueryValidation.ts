@@ -59,6 +59,7 @@ export function parseScheduleManagerQuery(query: Record<string, unknown>): {
     instructorId?: string;
     studentId?: string;
     schoolId?: string;
+    includeCancelled?: 'true';
 } {
     const base = parseScheduleMeQuery(query);
 
@@ -111,7 +112,24 @@ export function parseScheduleManagerQuery(query: Record<string, unknown>): {
         });
     }
 
+    if (
+        query.includeCancelled !== undefined &&
+        (!studentId || query.includeCancelled !== 'true')
+    ) {
+        throw createError({
+            statusCode: 400,
+            message: 'Historia odwołań wymaga wyboru kursanta i wartości true.',
+        });
+    }
+
     return instructorId !== undefined
         ? { ...base, instructorId, schoolId }
-        : { ...base, studentId, schoolId };
+        : {
+              ...base,
+              studentId,
+              schoolId,
+              ...(query.includeCancelled === 'true' && {
+                  includeCancelled: 'true' as const,
+              }),
+          };
 }

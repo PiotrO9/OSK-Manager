@@ -8,6 +8,7 @@ export interface OfferedCourseType {
 }
 
 export interface DrivingSchool {
+    studentCancellationNoticeHours?: number;
     id: string;
     name: string;
     city?: string | null;
@@ -27,7 +28,8 @@ export interface CreateDrivingSchoolBody {
 }
 
 export interface UpdateDrivingSchoolBody {
-    name: string;
+    name?: string;
+    studentCancellationNoticeHours?: number;
     city?: string | null;
     address?: string | null;
     enabledCourseKinds?: CourseKind[];
@@ -250,6 +252,9 @@ export function normalizeDrivingSchool(item: unknown): DrivingSchool | null {
         : undefined;
 
     const enabledRaw = readEnabledCourseKindsRaw(schoolRecord);
+    const noticeHours =
+        schoolRecord.studentCancellationNoticeHours ??
+        readSettingsRecord(schoolRecord)?.studentCancellationNoticeHours;
     const hasEnabledKinds = enabledRaw !== undefined;
     const enabledCourseKinds = hasEnabledKinds
         ? normalizeEnabledCourseKindsList(enabledRaw)
@@ -264,5 +269,8 @@ export function normalizeDrivingSchool(item: unknown): DrivingSchool | null {
         ...(isDefault !== undefined ? { isDefault } : {}),
         ...(offeredCourseTypes !== undefined ? { offeredCourseTypes } : {}),
         ...(enabledCourseKinds !== undefined ? { enabledCourseKinds } : {}),
+        ...(typeof noticeHours === 'number'
+            ? { studentCancellationNoticeHours: noticeHours }
+            : {}),
     };
 }

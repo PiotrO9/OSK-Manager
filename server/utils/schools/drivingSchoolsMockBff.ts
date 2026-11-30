@@ -47,7 +47,8 @@ export function bffMockDrivingSchoolsCreate(body: {
 export function bffMockDrivingSchoolsUpdate(
     id: string,
     body: {
-        name: string;
+        name?: string;
+        studentCancellationNoticeHours?: number;
         city?: string | null;
         address?: string | null;
         enabledCourseKinds?: import('~~/shared/contracts/courses').CourseKind[];

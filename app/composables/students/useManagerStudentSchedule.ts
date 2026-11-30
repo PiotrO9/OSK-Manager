@@ -48,7 +48,13 @@ export function useManagerStudentSchedule(input: {
         const { dateFrom, dateTo } = studentScheduleRange.value;
 
         try {
-            const data = await fetchScheduleForStudent(s.id, dateFrom, dateTo);
+            const data = await fetchScheduleForStudent(
+                s.id,
+                dateFrom,
+                dateTo,
+                s.schoolId,
+                { includeCancelled: true },
+            );
 
             if (requestSequence !== scheduleFetchSequence) {
                 return;

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 defineProps<{
     isCancelling: boolean;
+    canConfirm: boolean;
+    deadlineMessage: string;
     pendingCancelLessonLabel: string;
 }>();
 
@@ -16,15 +18,11 @@ const open = defineModel<boolean>('open', {
 
 <template>
     <UiDialog v-model:open="open">
-        <UiDialogContent
-            :show-close-button="false"
-            aria-describedby="student-cancel-lesson-description"
-        >
+        <UiDialogContent :show-close-button="false">
             <UiDialogHeader>
-                <UiDialogTitle>Anulować rezerwację?</UiDialogTitle>
-                <UiDialogDescription id="student-cancel-lesson-description">
-                    Ta jazda zostanie oznaczona jako anulowana i zniknie z
-                    Twojego aktywnego harmonogramu.
+                <UiDialogTitle>Odwołać jazdę?</UiDialogTitle>
+                <UiDialogDescription>
+                    <span role="status">{{ deadlineMessage }}</span>
                     <span
                         v-if="pendingCancelLessonLabel"
                         class="text-foreground mt-2 block font-medium"
@@ -41,16 +39,18 @@ const open = defineModel<boolean>('open', {
                     :disabled="isCancelling"
                     @click="$emit('cancel')"
                 >
-                    Nie
+                    Zachowaj jazdę
                 </UiButton>
                 <UiButton
                     type="button"
                     variant="destructive"
-                    :disabled="isCancelling"
+                    :activation-delay-seconds="5"
+                    :activation-delay-active="open"
+                    :disabled="isCancelling || !canConfirm"
                     :aria-busy="isCancelling"
                     @click="$emit('confirm')"
                 >
-                    {{ isCancelling ? 'Anulowanie...' : 'Anuluj rezerwację' }}
+                    {{ isCancelling ? 'Odwoływanie…' : 'Odwołaj jazdę' }}
                 </UiButton>
             </UiDialogFooter>
         </UiDialogContent>

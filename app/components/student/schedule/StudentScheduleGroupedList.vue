@@ -12,12 +12,14 @@ import {
     getStudentScheduleStatusLabel,
     getStudentScheduleStatusTone,
     isStudentScheduleCancellableLesson,
+    studentCancellationMessage,
     isStudentScheduleTheoryItem,
 } from '~/utils/schedule/studentScheduleGroupedList';
 
 const props = withDefaults(
     defineProps<{
         items: readonly ScheduleLessonItem[];
+        now: Date;
         isLoading?: boolean;
         errorMessage?: string | null;
         emptyMessage?: string;
@@ -44,7 +46,7 @@ function isStudentCancellableLesson(item: ScheduleLessonItem): boolean {
     return isStudentScheduleCancellableLesson({
         item,
         studentLessonCancelEnabled: props.studentLessonCancelEnabled,
-        now: new Date(),
+        now: props.now,
     });
 }
 
@@ -146,6 +148,15 @@ function handleCancelClick(item: ScheduleLessonItem): void {
                                 >
                                     {{ displayStudentScheduleTimeRange(item) }}
                                 </p>
+                                <p
+                                    v-if="
+                                        studentLessonCancelEnabled &&
+                                        studentCancellationMessage(item, now)
+                                    "
+                                    class="text-muted-foreground mt-1 text-xs"
+                                >
+                                    {{ studentCancellationMessage(item, now) }}
+                                </p>
                             </div>
                         </div>
 
@@ -169,13 +180,13 @@ function handleCancelClick(item: ScheduleLessonItem): void {
                                 size="sm"
                                 :disabled="cancellingLessonId === item.id"
                                 :aria-busy="cancellingLessonId === item.id"
-                                :aria-label="`Anuluj rezerwację ${displayStudentScheduleTimeRange(item)}`"
+                                :aria-label="`Odwołaj jazdę ${displayStudentScheduleTimeRange(item)}`"
                                 @click="handleCancelClick(item)"
                             >
                                 {{
                                     cancellingLessonId === item.id
-                                        ? 'Anulowanie...'
-                                        : 'Anuluj'
+                                        ? 'Odwoływanie…'
+                                        : 'Odwołaj jazdę'
                                 }}
                             </UiButton>
                         </div>

@@ -12,7 +12,9 @@ function buildScheduleMePath(dateFrom: string, dateTo: string): string {
 function buildScheduleManagerPath(
     dateFrom: string,
     dateTo: string,
-    target: { instructorId: string } | { studentId: string; schoolId?: string },
+    target:
+        | { instructorId: string }
+        | { studentId: string; schoolId?: string; includeCancelled?: boolean },
 ): string {
     const params = new URLSearchParams({
         dateFrom: dateFrom.trim(),
@@ -23,6 +25,8 @@ function buildScheduleManagerPath(
         params.set('instructorId', target.instructorId.trim());
     } else {
         params.set('studentId', target.studentId.trim());
+
+        if (target.includeCancelled) params.set('includeCancelled', 'true');
 
         if (target.schoolId) params.set('schoolId', target.schoolId.trim());
     }
@@ -90,7 +94,7 @@ export function useScheduleApi() {
         dateFrom: string,
         dateTo: string,
         schoolId?: string,
-        options: { signal?: AbortSignal } = {},
+        options: { signal?: AbortSignal; includeCancelled?: boolean } = {},
     ): Promise<ScheduleLessonItem[]> {
         const id = studentId.trim();
         const from = dateFrom.trim();
@@ -106,6 +110,7 @@ export function useScheduleApi() {
             buildScheduleManagerPath(from, to, {
                 studentId: id,
                 schoolId: trimmedSchoolId,
+                includeCancelled: options.includeCancelled,
             }),
             {
                 fallbackMessage: 'Nie udało się pobrać harmonogramu.',

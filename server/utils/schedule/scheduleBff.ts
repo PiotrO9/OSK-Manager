@@ -6,6 +6,15 @@ export interface ScheduleItemResponse {
     kind?: string;
     type: string;
     status: string;
+    cancellation?: {
+        at: string | null;
+        by: { firstName: string; lastName: string } | null;
+    };
+    studentCancellation?: {
+        deadline: string;
+        noticeHours: number;
+        allowed: boolean;
+    };
     startTime: string;
     endTime: string;
     categoryCode?: string | null;

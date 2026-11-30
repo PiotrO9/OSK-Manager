@@ -127,7 +127,14 @@ function displayPerson(
             </p>
             <template v-else>
                 <div class="hidden md:block">
-                    <ManagerScheduleLessonTable :items="items" />
+                    <ManagerScheduleLessonTable :items="items">
+                        <template #status-details="{ item }">
+                            <ManagerStudentLessonCancellationDetails
+                                v-if="item.cancellation"
+                                :cancellation="item.cancellation"
+                            />
+                        </template>
+                    </ManagerScheduleLessonTable>
                 </div>
                 <div class="md:hidden">
                     <p
@@ -202,6 +209,10 @@ function displayPerson(
                                     </dd>
                                 </div>
                             </dl>
+                            <ManagerStudentLessonCancellationDetails
+                                v-if="item.cancellation"
+                                :cancellation="item.cancellation"
+                            />
                         </li>
                     </ul>
                 </div>

@@ -27,6 +27,8 @@ export default defineEventHandler(async (event) => {
 
     if (q.schoolId) params.set('schoolId', q.schoolId);
 
+    if (q.includeCancelled) params.set('includeCancelled', q.includeCancelled);
+
     return executeBffAdapter<ScheduleResponse>(event, {
         upstream: ({ upstreamBase }) =>
             bffScheduleManagerGet(event, upstreamBase, params.toString()),

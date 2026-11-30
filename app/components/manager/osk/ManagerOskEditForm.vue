@@ -16,6 +16,7 @@ defineProps<{
     canSave: boolean;
     nameError: string;
     submitError: string;
+    isNoticeValid: boolean;
 }>();
 const emit = defineEmits<{
     'update:name': [value: string];
@@ -27,6 +28,9 @@ const emit = defineEmits<{
     submit: [];
     cancel: [];
 }>();
+const cancellationNoticeInput = defineModel<string>('cancellationNoticeInput', {
+    required: true,
+});
 const fields = useTemplateRef<{ focusName: () => void }>('fields');
 
 defineExpose({ focusName: () => fields.value?.focusName() });
@@ -54,12 +58,9 @@ defineExpose({ focusName: () => fields.value?.focusName() });
                     Zmień nazwę i dane adresowe ośrodka.
                 </p>
             </div>
-            <fieldset
-                :disabled="isSaving || isNavigating"
-                class="grid gap-5 md:grid-cols-2"
-            >
+            <fieldset :disabled="isSaving || isNavigating">
                 <legend class="sr-only">Dane szkoły jazdy</legend>
-                <div class="md:col-span-2">
+                <div class="grid gap-4">
                     <ManagerOskBasicFields
                         ref="fields"
                         :name="name"
@@ -107,6 +108,56 @@ defineExpose({ focusName: () => fields.value?.focusName() });
             />
         </section>
 
+        <section
+            class="border-border bg-card space-y-4 rounded-xl border p-5 sm:p-6"
+            aria-labelledby="osk-edit-cancellation-title"
+        >
+            <h2
+                id="osk-edit-cancellation-title"
+                class="text-foreground text-lg font-semibold"
+            >
+                Odwoływanie jazd
+            </h2>
+            <div class="space-y-2">
+                <UiLabel for="student-cancellation-notice"
+                    >Minimalne wyprzedzenie odwołania jazdy</UiLabel
+                >
+                <div class="flex items-center gap-2">
+                    <UiInput
+                        id="student-cancellation-notice"
+                        class="max-w-28"
+                        type="number"
+                        min="0"
+                        step="1"
+                        max="2147483647"
+                        :model-value="cancellationNoticeInput"
+                        :disabled="isSaving || isNavigating"
+                        :aria-invalid="!isNoticeValid"
+                        aria-describedby="cancellation-notice-help cancellation-notice-error"
+                        @update:model-value="
+                            cancellationNoticeInput = String($event)
+                        "
+                    />
+                    <span class="text-muted-foreground text-sm">godz.</span>
+                </div>
+                <p
+                    id="cancellation-notice-help"
+                    class="text-muted-foreground text-sm"
+                >
+                    Przy 0 godz. kursant może odwołać jazdę aż do jej
+                    rozpoczęcia. Zmiana obejmie również już zarezerwowane jazdy.
+                </p>
+                <p
+                    v-show="!isNoticeValid"
+                    id="cancellation-notice-error"
+                    class="text-destructive text-sm"
+                    role="alert"
+                >
+                    Podaj nieujemną liczbę pełnych godzin z zakresu
+                    0–2147483647.
+                </p>
+            </div>
+        </section>
         <div
             class="border-border bg-card space-y-4 rounded-xl border p-5 sm:p-6"
         >

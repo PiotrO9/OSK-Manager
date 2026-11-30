@@ -2,6 +2,7 @@ import { executeBffAdapter } from '~~/server/utils/bff/bffAdapterExecutor';
 import { bffUpstreamDrivingSchoolsUpdate } from '~~/server/utils/schools/drivingSchoolsBff';
 import { bffMockDrivingSchoolsUpdate } from '~~/server/utils/schools/drivingSchoolsMockBff';
 import { isCourseKind, type CourseKind } from '~~/shared/contracts/courses';
+import { isStudentCancellationNoticeHours } from '~~/shared/contracts/studentCancellationNotice';
 
 function readNullableTrimmedString(raw: unknown): string | null {
     if (typeof raw === 'string') {
@@ -25,7 +26,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody(event);
     const name = readNullableTrimmedString(body?.name);
 
-    if (!name) {
+    if (body?.name !== undefined && !name) {
         throw createError({
             statusCode: 400,
             message: 'Pole name jest wymagane',
@@ -34,6 +35,17 @@ export default defineEventHandler(async (event) => {
 
     let enabledCourseKinds: CourseKind[] | undefined;
     let offeredCourseTypeIds: string[] | undefined;
+    const noticeHours: unknown = body?.studentCancellationNoticeHours;
+
+    if (
+        noticeHours !== undefined &&
+        !isStudentCancellationNoticeHours(noticeHours)
+    ) {
+        throw createError({
+            statusCode: 400,
+            message: 'Podaj nieujemną, całkowitą liczbę godzin.',
+        });
+    }
 
     if (body?.enabledCourseKinds !== undefined) {
         if (
@@ -66,12 +78,26 @@ export default defineEventHandler(async (event) => {
     }
 
     const payload = {
-        name,
-        city: readNullableTrimmedString(body?.city),
-        address: readNullableTrimmedString(body?.address),
+        ...(name ? { name } : {}),
+        ...(body?.city !== undefined
+            ? { city: readNullableTrimmedString(body.city) }
+            : {}),
+        ...(body?.address !== undefined
+            ? { address: readNullableTrimmedString(body.address) }
+            : {}),
+        ...(noticeHours !== undefined
+            ? { studentCancellationNoticeHours: noticeHours }
+            : {}),
         ...(enabledCourseKinds !== undefined ? { enabledCourseKinds } : {}),
         ...(offeredCourseTypeIds !== undefined ? { offeredCourseTypeIds } : {}),
     };
+
+    if (!Object.keys(payload).length) {
+        throw createError({
+            statusCode: 400,
+            message: 'Brak pól do aktualizacji.',
+        });
+    }
 
     return executeBffAdapter(event, {
         upstream: ({ upstreamBase }) =>

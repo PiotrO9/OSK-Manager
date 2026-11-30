@@ -112,6 +112,41 @@ describe('useManagerOskEditPage', () => {
         expect(page.isDirty.value).toBe(false);
     });
 
+    it.each([
+        [undefined, 24],
+        [24, 0],
+    ])(
+        'saves a notice-only edit from %s to %i without rewriting other settings',
+        async (oldHours, newHours) => {
+            fetchList.mockResolvedValue([
+                { ...school, studentCancellationNoticeHours: oldHours },
+            ]);
+            const page = await setup();
+
+            expect(page.cancellationNoticeInput.value).toBe(
+                String(oldHours ?? 0),
+            );
+            page.cancellationNoticeInput.value = String(newHours);
+            expect(page.isDirty.value).toBe(true);
+            await page.handleSubmit();
+            expect(update).toHaveBeenCalledWith(school.id, {
+                studentCancellationNoticeHours: newHours,
+            });
+        },
+    );
+
+    it.each(['', '-1', '1.5', '2147483648'])(
+        'rejects invalid notice %s',
+        async (value) => {
+            const page = await setup();
+
+            page.cancellationNoticeInput.value = value;
+            expect(page.canSave.value).toBe(false);
+            expect(await page.handleSubmit()).toBe('ignored');
+            expect(update).not.toHaveBeenCalled();
+        },
+    );
+
     it('handles a missing school and incomplete settings without PATCH', async () => {
         fetchList.mockResolvedValueOnce([]);
         const missing = await setup();

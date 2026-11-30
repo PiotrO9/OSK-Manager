@@ -87,7 +87,8 @@ export async function bffUpstreamDrivingSchoolsUpdate(
     upstreamBase: string,
     id: string,
     body: {
-        name: string;
+        name?: string;
+        studentCancellationNoticeHours?: number;
         city?: string | null;
         address?: string | null;
         enabledCourseKinds?: import('~~/shared/contracts/courses').CourseKind[];

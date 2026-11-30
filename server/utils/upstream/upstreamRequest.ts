@@ -105,7 +105,15 @@ export async function upstreamRequest<T = unknown>(
                     ? envelope.error
                     : options.fallbackError,
             ...(typeof envelope.code === 'string'
-                ? { data: { code: envelope.code } }
+                ? {
+                      data: {
+                          code: envelope.code,
+                          details: options.selectErrorDetails?.(
+                              envelope.code,
+                              envelope.details,
+                          ),
+                      },
+                  }
                 : {}),
         });
     }

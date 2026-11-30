@@ -4,6 +4,7 @@ import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import { formatManagerSchoolScheduleCompactWeekRangeLabel } from '~/utils/schedule/managerSchoolScheduleCalendarWeek';
 
 defineProps<{
+    now: Date;
     cancellingLessonId: string | null;
     errorMessage: string | null;
     isLoading: boolean;
@@ -145,6 +146,7 @@ const weekStart = defineModel<Date>('weekStart', {
                     :is-loading="isLoading"
                     :error-message="errorMessage"
                     :student-lesson-cancel-enabled="true"
+                    :now="now"
                     :cancelling-lesson-id="cancellingLessonId"
                     @request-cancel-lesson="
                         $emit('requestCancelLesson', $event)

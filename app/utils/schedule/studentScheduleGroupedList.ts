@@ -1,5 +1,6 @@
 import {
     formatPolishScheduleTime,
+    POLISH_TIME_ZONE,
     getPolishScheduleDay,
 } from '~/utils/date/polishScheduleTime';
 import type { StatusTone } from '~/types/ui';
@@ -172,7 +173,9 @@ export function isStudentScheduleCancellableLesson(params: {
     studentLessonCancelEnabled: boolean;
     now?: Date;
 }): boolean {
-    const startTime = new Date(params.item.startTime).getTime();
+    const startTime = Date.parse(params.item.startTime);
+    const now = (params.now ?? new Date()).getTime();
+    const policy = params.item.studentCancellation;
 
     return (
         params.studentLessonCancelEnabled &&
@@ -180,8 +183,49 @@ export function isStudentScheduleCancellableLesson(params: {
         isStudentSchedulePracticeItem(params.item) &&
         params.item.status.trim().toUpperCase() === 'SCHEDULED' &&
         Number.isFinite(startTime) &&
-        startTime > (params.now ?? new Date()).getTime()
+        startTime > now &&
+        (!policy || (policy.allowed && now <= Date.parse(policy.deadline)))
     );
+}
+
+const deadlineFormatter = new Intl.DateTimeFormat('pl-PL', {
+    timeZone: POLISH_TIME_ZONE,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+});
+
+export const cancellationContactMessage =
+    'Termin samodzielnego odwołania minął. Aby odwołać jazdę, skontaktuj się z biurem.';
+
+export function studentCancellationMessage(
+    item: ScheduleLessonItem,
+    now: Date,
+): string {
+    if (
+        item.kind !== 'lesson' ||
+        !isStudentSchedulePracticeItem(item) ||
+        item.status.toUpperCase() !== 'SCHEDULED' ||
+        Date.parse(item.startTime) <= now.getTime()
+    )
+        return '';
+
+    if (
+        !isStudentScheduleCancellableLesson({
+            item,
+            studentLessonCancelEnabled: true,
+            now,
+        })
+    )
+        return cancellationContactMessage;
+
+    const policy = item.studentCancellation;
+
+    return policy?.noticeHours
+        ? `Możesz odwołać do: ${deadlineFormatter.format(new Date(policy.deadline))} włącznie.`
+        : 'Możesz odwołać jazdę przed jej rozpoczęciem.';
 }
 
 export function buildStudentScheduleDayGroups(

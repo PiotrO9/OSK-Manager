@@ -1,11 +1,23 @@
+import { readChangedLessonPeriod } from '~~/shared/contracts/studentCancellationPeriod';
 import { formatScheduleLessonDateTime } from '~/utils/schedule/managerScheduleLessonTable';
-import type { ComputedRef } from 'vue';
+import type { ComputedRef, Ref } from 'vue';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
+import {
+    isStudentScheduleCancellableLesson,
+    studentCancellationMessage,
+    cancellationContactMessage,
+} from '~/utils/schedule/studentScheduleGroupedList';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
+
+interface CancellationErrorData {
+    code?: string;
+    details?: unknown;
+}
 
 interface UseMyLessonsCancellationInput {
     isStudent: ComputedRef<boolean>;
     loadWeek: () => Promise<void>;
+    now: Readonly<Ref<Date>>;
 }
 
 export function useMyLessonsCancellation(input: UseMyLessonsCancellationInput) {
@@ -33,16 +45,36 @@ export function useMyLessonsCancellation(input: UseMyLessonsCancellationInput) {
             : '',
     );
 
+    const canConfirmCancellation = computed(
+        () =>
+            !!pendingCancelLesson.value &&
+            isStudentScheduleCancellableLesson({
+                item: pendingCancelLesson.value,
+                studentLessonCancelEnabled: input.isStudent.value,
+                now: input.now.value,
+            }),
+    );
+    const pendingCancellationMessage = computed(() =>
+        pendingCancelLesson.value
+            ? studentCancellationMessage(
+                  pendingCancelLesson.value,
+                  input.now.value,
+              ) || cancellationContactMessage
+            : '',
+    );
+
     function handleCancelLessonRequested(lesson: ScheduleLessonItem): void {
         if (
-            !input.isStudent.value ||
-            !isScheduledPracticeLesson(lesson) ||
-            new Date(lesson.startTime).getTime() <= Date.now()
+            isCancelling.value ||
+            !isStudentScheduleCancellableLesson({
+                item: lesson,
+                studentLessonCancelEnabled: input.isStudent.value,
+            })
         ) {
             return;
         }
 
-        pendingCancelLesson.value = lesson;
+        pendingCancelLesson.value = { ...lesson };
     }
 
     function handleCancelDialogOpenChange(open: boolean): void {
@@ -56,21 +88,63 @@ export function useMyLessonsCancellation(input: UseMyLessonsCancellationInput) {
             return;
         }
 
+        if (
+            !isStudentScheduleCancellableLesson({
+                item: lesson,
+                studentLessonCancelEnabled: input.isStudent.value,
+            })
+        )
+            return;
+
         try {
-            await cancelOwnLesson(lesson.id);
+            await cancelOwnLesson(lesson.id, {
+                expectedStartTime: lesson.startTime,
+                expectedEndTime: lesson.endTime,
+            });
             pendingCancelLesson.value = null;
 
             addToast({
-                title: 'Rezerwacja zostala anulowana',
+                title: 'Jazda została odwołana',
                 variant: 'success',
             });
 
             await input.loadWeek();
         } catch (err: unknown) {
-            const message = getApiFetchErrorMessage(
+            const data = (
+                err as {
+                    data?: CancellationErrorData & {
+                        data?: CancellationErrorData;
+                    };
+                } | null
+            )?.data;
+            const error = data?.data ?? data;
+            let message = getApiFetchErrorMessage(
                 err,
                 'Nie udało się anulować rezerwacji.',
             );
+
+            if (error?.code === 'LESSON_CHANGED') {
+                const period = readChangedLessonPeriod(error.details);
+
+                message = period
+                    ? `Termin jazdy uległ zmianie. Aktualny termin: ${formatScheduleLessonDateTime(period.currentStartTime)} – ${formatScheduleLessonDateTime(period.currentEndTime)}. Sprawdź jazdę przed ponownym odwołaniem.`
+                    : 'Termin lub status jazdy uległ zmianie. Sprawdź aktualne dane przed ponownym odwołaniem.';
+            } else if (error?.code === 'CANCELLATION_DEADLINE_PASSED') {
+                message = cancellationContactMessage;
+            } else if (error?.code === 'LESSON_ALREADY_CANCELLED') {
+                message = 'Ta jazda została już odwołana.';
+            }
+
+            if (
+                [
+                    'LESSON_CHANGED',
+                    'CANCELLATION_DEADLINE_PASSED',
+                    'LESSON_ALREADY_CANCELLED',
+                ].includes(error?.code ?? '')
+            ) {
+                pendingCancelLesson.value = null;
+                await input.loadWeek();
+            }
 
             addToast({
                 title: 'Nie udało się anulować rezerwacji',
@@ -85,6 +159,8 @@ export function useMyLessonsCancellation(input: UseMyLessonsCancellationInput) {
     }
 
     return {
+        canConfirmCancellation,
+        pendingCancellationMessage,
         cancellingLessonId,
         clearPendingCancelLesson,
         handleCancelDialogOpenChange,
@@ -94,14 +170,6 @@ export function useMyLessonsCancellation(input: UseMyLessonsCancellationInput) {
         isCancelling,
         pendingCancelLessonLabel,
     };
-}
-
-function isScheduledPracticeLesson(lesson: ScheduleLessonItem): boolean {
-    return (
-        lesson.kind === 'lesson' &&
-        lesson.type.trim().toUpperCase() === 'PRACTICE' &&
-        lesson.status.trim().toUpperCase() === 'SCHEDULED'
-    );
 }
 
 function formatLessonTimeRange(lesson: ScheduleLessonItem): string {

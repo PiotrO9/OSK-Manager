@@ -45,6 +45,7 @@ describe('useMyLessonsCancellation', () => {
         const { useMyLessonsCancellation } =
             await import('./useMyLessonsCancellation');
         const cancellation = useMyLessonsCancellation({
+            now: ref(new Date()),
             isStudent: computed(() => true),
             loadWeek: vi.fn(),
         });
@@ -67,6 +68,7 @@ describe('useMyLessonsCancellation', () => {
         const { useMyLessonsCancellation } =
             await import('./useMyLessonsCancellation');
         const cancellation = useMyLessonsCancellation({
+            now: ref(new Date()),
             isStudent: computed(() => false),
             loadWeek: vi.fn(),
         });
@@ -81,6 +83,7 @@ describe('useMyLessonsCancellation', () => {
         const { useMyLessonsCancellation } =
             await import('./useMyLessonsCancellation');
         const cancellation = useMyLessonsCancellation({
+            now: ref(new Date()),
             isStudent: computed(() => true),
             loadWeek: vi.fn(),
         });
@@ -101,6 +104,7 @@ describe('useMyLessonsCancellation', () => {
         const { useMyLessonsCancellation } =
             await import('./useMyLessonsCancellation');
         const cancellation = useMyLessonsCancellation({
+            now: ref(new Date()),
             isStudent: computed(() => true),
             loadWeek,
         });
@@ -108,15 +112,43 @@ describe('useMyLessonsCancellation', () => {
         cancellation.handleCancelLessonRequested(lesson());
         await cancellation.handleConfirmCancelLesson();
 
-        expect(cancelOwnLesson).toHaveBeenCalledWith('lesson-1');
+        expect(cancelOwnLesson).toHaveBeenCalledWith('lesson-1', {
+            expectedStartTime: lesson().startTime,
+            expectedEndTime: lesson().endTime,
+        });
         expect(cancellation.isCancelDialogOpen.value).toBe(false);
         expect(loadWeek).toHaveBeenCalledOnce();
         expect(addToast).toHaveBeenCalledWith({
-            title: 'Rezerwacja zostala anulowana',
+            title: 'Jazda została odwołana',
             variant: 'success',
         });
     });
 
+    it.each([
+        'LESSON_CHANGED',
+        'CANCELLATION_DEADLINE_PASSED',
+        'LESSON_ALREADY_CANCELLED',
+    ])('closes stale confirmation and refreshes on %s', async (code) => {
+        const cancelOwnLesson = vi.fn().mockRejectedValue({
+            statusCode: 409,
+            data: { data: { code } },
+        });
+        const loadWeek = vi.fn();
+
+        installVueGlobals({ cancelOwnLesson });
+        const { useMyLessonsCancellation } =
+            await import('./useMyLessonsCancellation');
+        const cancellation = useMyLessonsCancellation({
+            now: ref(new Date()),
+            isStudent: computed(() => true),
+            loadWeek,
+        });
+
+        cancellation.handleCancelLessonRequested(lesson());
+        await cancellation.handleConfirmCancelLesson();
+        expect(cancellation.isCancelDialogOpen.value).toBe(false);
+        expect(loadWeek).toHaveBeenCalledOnce();
+    });
     it('keeps dialog open and emits error toast when cancellation fails', async () => {
         const cancelOwnLesson = vi
             .fn()
@@ -128,6 +160,7 @@ describe('useMyLessonsCancellation', () => {
         const { useMyLessonsCancellation } =
             await import('./useMyLessonsCancellation');
         const cancellation = useMyLessonsCancellation({
+            now: ref(new Date()),
             isStudent: computed(() => true),
             loadWeek,
         });

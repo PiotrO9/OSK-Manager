@@ -231,6 +231,7 @@ function schedulePersonInitials(person: SchedulePersonRef | undefined): string {
                         <span v-else>{{
                             labelForScheduleLessonStatus(item.status)
                         }}</span>
+                        <slot name="status-details" :item="item" />
                     </td>
                     <td class="px-4 py-3">
                         <AppUserIdentity

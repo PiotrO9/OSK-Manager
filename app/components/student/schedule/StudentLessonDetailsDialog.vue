@@ -8,10 +8,12 @@ import {
     getStudentScheduleDateKeyFromIso,
     getStudentScheduleStatusLabel,
     isStudentScheduleCancellableLesson,
+    studentCancellationMessage,
 } from '~/utils/schedule/studentScheduleGroupedList';
 
 const props = defineProps<{
     lesson: ScheduleLessonItem | null;
+    now: Date;
 }>();
 
 const emit = defineEmits<{
@@ -25,6 +27,7 @@ const canCancel = computed(() =>
         ? isStudentScheduleCancellableLesson({
               item: props.lesson,
               studentLessonCancelEnabled: true,
+              now: props.now,
           })
         : false,
 );
@@ -101,6 +104,12 @@ const canRate = computed(() =>
                 </p>
             </section>
 
+            <p
+                v-if="studentCancellationMessage(lesson, now)"
+                class="text-muted-foreground text-sm"
+            >
+                {{ studentCancellationMessage(lesson, now) }}
+            </p>
             <UiDialogFooter>
                 <UiButton
                     type="button"
@@ -122,7 +131,7 @@ const canRate = computed(() =>
                     variant="destructive"
                     @click="emit('cancel', lesson)"
                 >
-                    Anuluj rezerwację
+                    Odwołaj jazdę
                 </UiButton>
             </UiDialogFooter>
         </UiDialogContent>

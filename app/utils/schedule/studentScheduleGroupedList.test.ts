@@ -9,6 +9,7 @@ import {
     getStudentScheduleStatusLabel,
     getStudentScheduleStatusTone,
     isStudentScheduleCancellableLesson,
+    studentCancellationMessage,
 } from './studentScheduleGroupedList';
 
 const item = (
@@ -124,6 +125,36 @@ describe('student schedule grouped list utilities', () => {
         expect(getStudentScheduleStatusTone('NO_SHOW')).toBe('warning');
     });
 
+    it('shows Warsaw time and allows the exact positive deadline, including across DST', () => {
+        const deadline = '2026-03-28T13:00:00Z';
+        const scheduled = item({
+            startTime: '2026-03-29T13:00:00Z',
+            studentCancellation: { deadline, noticeHours: 24, allowed: true },
+        });
+
+        expect(
+            studentCancellationMessage(scheduled, new Date(deadline)),
+        ).toContain('14:00 włącznie');
+        expect(
+            studentCancellationMessage(
+                scheduled,
+                new Date(Date.parse(deadline) + 1),
+            ),
+        ).toContain('skontaktuj się z biurem');
+        expect(
+            studentCancellationMessage(
+                {
+                    ...scheduled,
+                    studentCancellation: {
+                        deadline,
+                        noticeHours: 24,
+                        allowed: false,
+                    },
+                },
+                new Date('2026-03-28T12:00:00Z'),
+            ),
+        ).toContain('skontaktuj się z biurem');
+    });
     it('allows cancellation only for future scheduled practice lessons when enabled', () => {
         expect(
             isStudentScheduleCancellableLesson({
