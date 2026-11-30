@@ -62,13 +62,12 @@ export function useVehiclesApi() {
         );
     }
 
-    async function createVehicle(body: VehicleCreateBody): Promise<Vehicle> {
-        return await runWithLoading(isCreateLoading, () =>
-            requestBffData<Vehicle>('POST', '/api/vehicles', {
+    async function createVehicle(body: VehicleCreateBody): Promise<void> {
+        await runWithLoading(isCreateLoading, () =>
+            requestBffSuccess('POST', '/api/vehicles', {
                 body,
+                headers: { Prefer: 'return=minimal' },
                 fallbackMessage: 'Nie udało się dodać pojazdu.',
-                invalidMessage: VEHICLE_INVALID_RESPONSE,
-                normalize: normalizeVehicleResponse,
             }),
         );
     }
