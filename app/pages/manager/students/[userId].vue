@@ -31,6 +31,7 @@ const {
     scheduleLoading,
     scheduleError,
     studentScheduleRange,
+    handleTabOpened,
     handleStudentNotesUpdate,
     handlePrevScheduleWeek,
     handleNextScheduleWeek,
@@ -46,7 +47,7 @@ const {
         <LoadingState
             v-if="isLoading"
             title="Wczytywanie kursanta"
-            description="Pobieram profil, proces, płatności i terminarz."
+            description="Pobieram profil, saldo i terminarz."
         />
 
         <ErrorState
@@ -79,6 +80,7 @@ const {
             :schedule-loading="scheduleLoading"
             :schedule-error="scheduleError"
             :student-schedule-range="studentScheduleRange"
+            @tab-opened="handleTabOpened"
             @update-notes="handleStudentNotesUpdate"
             @prev-schedule-week="handlePrevScheduleWeek"
             @next-schedule-week="handleNextScheduleWeek"

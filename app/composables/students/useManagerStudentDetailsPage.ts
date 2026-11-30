@@ -11,6 +11,7 @@ import {
     getStudentDetailsRouteUserIdString,
     getStudentDetailsSubtitle,
 } from '~/utils/students/studentDetailsPage';
+import type { ManagerStudentDetailsTab } from './useManagerStudentDetailsTabs';
 import { useManagerStudentPayments } from './useManagerStudentPayments';
 import { useManagerStudentProcessStatus } from './useManagerStudentProcessStatus';
 import { useManagerStudentSchedule } from './useManagerStudentSchedule';
@@ -187,13 +188,40 @@ export function useManagerStudentDetailsPage() {
         { immediate: true },
     );
 
+    const loadedTabs = new Set<ManagerStudentDetailsTab>();
+
+    function handleTabOpened(tab: ManagerStudentDetailsTab) {
+        const userId = route.params.userId;
+
+        if (
+            tab === 'formalities' &&
+            (!loadedTabs.has(tab) || processStatusError.value)
+        ) {
+            loadedTabs.add(tab);
+            void loadStudentProcessStatus(userId);
+        }
+
+        if (
+            tab === 'payments' &&
+            (!loadedTabs.has(tab) || paymentsError.value)
+        ) {
+            loadedTabs.add(tab);
+            void loadStudentPayments(userId);
+        }
+    }
+
     onMounted(() => {
         watch(
             () => route.params.userId,
             (userId) => {
                 void loadStudent(userId);
-                void loadStudentProcessStatus(userId);
-                void loadStudentPayments(userId);
+                loadedTabs.clear();
+                void loadStudentPayments(
+                    userId,
+                    route.query.tab !== 'payments',
+                );
+
+                if (route.query.tab === 'payments') loadedTabs.add('payments');
             },
             { immediate: true },
         );
@@ -242,6 +270,7 @@ export function useManagerStudentDetailsPage() {
         scheduleLoading,
         scheduleError,
         studentScheduleRange,
+        handleTabOpened,
         handleStudentNotesUpdate,
         handlePrevScheduleWeek,
         handleNextScheduleWeek,

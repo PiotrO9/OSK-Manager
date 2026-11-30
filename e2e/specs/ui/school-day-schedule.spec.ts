@@ -304,37 +304,37 @@ async function mockStudentCard(
             });
         },
     );
-    await page.route(`**/api/students/${student.userId}/payments`, (route) =>
-        route.fulfill(
-            failPayments
-                ? {
-                      status: 500,
-                      json: {
-                          success: false,
-                          message: 'Płatności niedostępne',
-                      },
-                  }
-                : {
-                      json: {
-                          success: true,
-                          data: {
-                              payments: [],
-                              paymentPlans: [],
-                              summary: {
-                                  currency: 'PLN',
-                                  paidAmount: '0',
-                                  unpaidAmount: '0',
-                                  overdueAmount: '0',
-                                  overdueCount: 0,
-                                  nextDueDate: null,
-                                  schoolOverdue: [
-                                      { amount: '0.00', currency: 'PLN' },
-                                  ],
+    await page.route(
+        `**/api/students/${student.userId}/payments?view=summary`,
+        (route) =>
+            route.fulfill(
+                failPayments
+                    ? {
+                          status: 500,
+                          json: {
+                              success: false,
+                              message: 'Płatności niedostępne',
+                          },
+                      }
+                    : {
+                          json: {
+                              success: true,
+                              data: {
+                                  summary: {
+                                      currency: 'PLN',
+                                      paidAmount: '0',
+                                      unpaidAmount: '0',
+                                      overdueAmount: '0',
+                                      overdueCount: 0,
+                                      nextDueDate: null,
+                                      schoolOverdue: [
+                                          { amount: '0.00', currency: 'PLN' },
+                                      ],
+                                  },
                               },
                           },
                       },
-                  },
-        ),
+            ),
     );
 }
 

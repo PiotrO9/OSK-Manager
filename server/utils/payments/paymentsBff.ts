@@ -73,11 +73,18 @@ export async function bffUpstreamStudentPaymentsList(
     upstreamBase: string,
     userId: string,
     schoolId?: string,
+    summaryOnly = false,
 ): Promise<{ success: true; data: unknown }> {
     const { data } = await upstreamRequest<unknown>(event, upstreamBase, {
         path: `/students/${encodeURIComponent(userId)}/payments`,
         method: 'GET',
-        query: schoolId ? { schoolId: schoolId.trim() } : undefined,
+        query:
+            schoolId || summaryOnly
+                ? {
+                      ...(schoolId ? { schoolId: schoolId.trim() } : {}),
+                      ...(summaryOnly ? { view: 'summary' } : {}),
+                  }
+                : undefined,
         fallbackError: 'Nie udało się pobrać listy opłat kursanta',
     });
 

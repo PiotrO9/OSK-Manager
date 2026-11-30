@@ -12,6 +12,7 @@ export default defineEventHandler(async (event) => {
     });
 
     const rawQuery = getQuery(event);
+    const summaryOnly = rawQuery.view === 'summary';
     const schoolId = parseOptionalUuidQuery(rawQuery, 'schoolId');
 
     return executeBffAdapter(event, {
@@ -21,11 +22,12 @@ export default defineEventHandler(async (event) => {
                 upstreamBase,
                 studentUserId,
                 schoolId,
+                summaryOnly,
             ),
         mock: async () => {
             await requireManagerFromCookie(event);
 
-            return bffMockStudentPaymentsList(studentUserId);
+            return bffMockStudentPaymentsList(studentUserId, summaryOnly);
         },
     });
 });

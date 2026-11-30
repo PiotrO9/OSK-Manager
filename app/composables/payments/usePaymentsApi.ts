@@ -24,6 +24,7 @@ export function usePaymentsApi() {
     async function fetchStudentPayments(
         userId: string,
         schoolId?: string,
+        summaryOnly = false,
     ): Promise<StudentPaymentsPayload> {
         const trimmedUserId = userId.trim();
         const trimmedSchoolId = schoolId?.trim();
@@ -32,11 +33,13 @@ export function usePaymentsApi() {
             throw new Error('Brak identyfikatora kursanta.');
         }
 
-        const qs = trimmedSchoolId
-            ? `?${new URLSearchParams({
-                  schoolId: trimmedSchoolId,
-              }).toString()}`
-            : '';
+        const params = new URLSearchParams();
+
+        if (trimmedSchoolId) params.set('schoolId', trimmedSchoolId);
+
+        if (summaryOnly) params.set('view', 'summary');
+
+        const qs = params.size ? `?${params.toString()}` : '';
 
         return await requestBffData<StudentPaymentsPayload>(
             'GET',

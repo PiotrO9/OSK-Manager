@@ -316,11 +316,20 @@ export function bffMockStudentAssignToCourse(
     return dataSuccess({ participant: result.participant });
 }
 
-export function bffMockStudentPaymentsList(studentUserId: string): {
+export function bffMockStudentPaymentsList(
+    studentUserId: string,
+    summaryOnly = false,
+): {
     success: true;
     data: unknown;
 } {
-    return dataSuccess(mockStudentPaymentsPayload(studentUserId));
+    const data = mockStudentPaymentsPayload(studentUserId);
+
+    return dataSuccess(
+        summaryOnly
+            ? { summary: { schoolOverdue: data.summary.schoolOverdue } }
+            : data,
+    );
 }
 
 export function bffMockCreateStudentPayment(
