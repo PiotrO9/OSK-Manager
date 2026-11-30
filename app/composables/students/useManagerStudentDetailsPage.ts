@@ -33,7 +33,7 @@ export function useManagerStudentDetailsPage() {
     const route = useRoute();
     const router = useRouter();
     const student = ref<StudentDetail | null>(null);
-    const isLoading = ref(false);
+    const isLoading = ref(true);
     const errorMessage = ref<string | null>(null);
 
     const schoolId = computed(() => student.value?.schoolId ?? '');
@@ -187,22 +187,17 @@ export function useManagerStudentDetailsPage() {
         { immediate: true },
     );
 
-    watch(
-        () => route.params.userId,
-        async (userId) => {
-            await loadStudent(userId);
-        },
-        { immediate: true },
-    );
-
-    watch(
-        () => route.params.userId,
-        (userId) => {
-            void loadStudentProcessStatus(userId);
-            void loadStudentPayments(userId);
-        },
-        { immediate: true },
-    );
+    onMounted(() => {
+        watch(
+            () => route.params.userId,
+            (userId) => {
+                void loadStudent(userId);
+                void loadStudentProcessStatus(userId);
+                void loadStudentPayments(userId);
+            },
+            { immediate: true },
+        );
+    });
 
     watch(
         [() => student.value?.id, studentScheduleRange],

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 
 const requestBffData = vi.fn();
 const fetchScheduleForStudent = vi.fn();
@@ -14,6 +14,7 @@ function installNuxtStudentDetailsGlobals(route: {
     params: Record<string, unknown>;
     query: Record<string, unknown>;
 }): void {
+    vi.stubGlobal('onMounted', vi.fn());
     vi.stubGlobal('ref', ref);
     vi.stubGlobal('computed', computed);
     vi.stubGlobal('watch', watch);
@@ -69,13 +70,19 @@ describe('useManagerStudentDetailsPage', () => {
             },
         });
         fetchScheduleForStudent.mockResolvedValue([]);
-        installNuxtStudentDetailsGlobals({
+        const route = reactive({
             params: { userId: 'student-user-1' },
             query: {},
         });
+        installNuxtStudentDetailsGlobals(route);
         const { useManagerStudentDetailsPage } =
             await import('./useManagerStudentDetailsPage');
         const page = useManagerStudentDetailsPage();
+
+        expect(requestBffData).not.toHaveBeenCalled();
+        expect(fetchProcessStatus).not.toHaveBeenCalled();
+        expect(fetchStudentPayments).not.toHaveBeenCalled();
+        vi.mocked(onMounted).mock.calls[0]![0]();
 
         await nextTick();
         await Promise.resolve();
@@ -83,6 +90,9 @@ describe('useManagerStudentDetailsPage', () => {
 
         expect(page.student.value?.schoolId).toBe('school-1');
         expect(page.isLoading.value).toBe(false);
+        expect(requestBffData).toHaveBeenCalledTimes(1);
+        expect(fetchProcessStatus).toHaveBeenCalledTimes(1);
+        expect(fetchStudentPayments).toHaveBeenCalledTimes(1);
         expect(page.errorMessage.value).toBeNull();
         expect(requestBffData).toHaveBeenCalledWith(
             'GET',
@@ -91,5 +101,20 @@ describe('useManagerStudentDetailsPage', () => {
                 fallbackMessage: 'Nie udało się wczytać danych kursanta.',
             },
         );
+
+        requestBffData.mockResolvedValue({
+            ...page.student.value,
+            id: 'student-profile-2',
+            userId: 'student-user-2',
+            firstName: 'Jan',
+        });
+        route.params.userId = 'student-user-2';
+        await nextTick();
+        await Promise.resolve();
+        expect(page.student.value?.firstName).toBe('Jan');
+        expect(fetchStudentPayments).toHaveBeenLastCalledWith('student-user-2');
+        expect(fetchProcessStatus).toHaveBeenLastCalledWith({
+            userId: 'student-user-2',
+        });
     });
 });
