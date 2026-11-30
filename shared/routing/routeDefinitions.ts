@@ -190,7 +190,7 @@ export const routeDefinitions = [
         key: 'managerCourse',
         en: '/manager/courses/:id',
         pl: '/menedzer/kursy/:id',
-        file: 'manager/courses/[id].vue',
+        file: 'manager/courses/[id]/index.vue',
     },
     {
         key: 'managerCourseEdit',

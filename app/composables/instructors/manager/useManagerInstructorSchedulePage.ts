@@ -109,21 +109,25 @@ export function useManagerInstructorSchedulePage() {
         handleDeleteDialogConfirm,
     } = useManagerInstructorScheduleDelete({ items });
 
-    watch(
-        [range, instructorId],
-        () => {
-            void loadSchedule();
-        },
-        { immediate: true },
-    );
+    onMounted(() => {
+        watch(
+            [range, instructorId],
+            () => {
+                void loadSchedule();
+            },
+            { immediate: true },
+        );
+    });
 
-    watch(
-        instructorId,
-        () => {
-            void loadInstructorSchoolContext();
-        },
-        { immediate: true },
-    );
+    onMounted(() => {
+        watch(
+            instructorId,
+            () => {
+                void loadInstructorSchoolContext();
+            },
+            { immediate: true },
+        );
+    });
 
     function handlePrevWeek(): void {
         const d = new Date(weekStart.value);

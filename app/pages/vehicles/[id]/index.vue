@@ -89,13 +89,15 @@ async function loadVehicle() {
     }
 }
 
-watch(
-    vehicleId,
-    () => {
-        void loadVehicle();
-    },
-    { immediate: true },
-);
+onMounted(() => {
+    watch(
+        vehicleId,
+        () => {
+            void loadVehicle();
+        },
+        { immediate: true },
+    );
+});
 </script>
 
 <template>
