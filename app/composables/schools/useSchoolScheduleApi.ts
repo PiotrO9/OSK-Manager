@@ -1,26 +1,22 @@
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 
-function normalizeScheduleItems(data: unknown): ScheduleLessonItem[] {
-    const items = (data as { items?: unknown } | null)?.items;
-
-    return Array.isArray(items) ? (items as ScheduleLessonItem[]) : [];
-}
+import type { SchoolDaySchedule } from '~/utils/schedule/managerSchoolScheduleDay';
 
 export function useSchoolScheduleApi() {
     const isLoading = ref(false);
 
-    async function fetchSchoolSchedule(
+    async function fetchSchoolScheduleData(
         schoolId: string,
         dateFrom: string,
         dateTo: string,
         options: { signal?: AbortSignal } = {},
-    ): Promise<ScheduleLessonItem[]> {
+    ): Promise<SchoolDaySchedule> {
         const trimmedSchoolId = schoolId.trim();
         const from = dateFrom.trim();
         const to = dateTo.trim();
 
         if (!trimmedSchoolId || !from || !to) {
-            return [];
+            return { items: [], instructors: [], failedInstructorIds: [] };
         }
 
         const params = new URLSearchParams({
@@ -31,12 +27,11 @@ export function useSchoolScheduleApi() {
         isLoading.value = true;
 
         try {
-            return await requestBffData<ScheduleLessonItem[]>(
+            return await requestBffData<SchoolDaySchedule>(
                 'GET',
                 `/api/driving-schools/${encodeURIComponent(trimmedSchoolId)}/schedule?${params.toString()}`,
                 {
                     fallbackMessage: 'Nie udało się pobrać harmonogramu.',
-                    normalize: normalizeScheduleItems,
                     signal: options.signal,
                 },
             );
@@ -45,7 +40,14 @@ export function useSchoolScheduleApi() {
         }
     }
 
+    async function fetchSchoolSchedule(
+        ...args: Parameters<typeof fetchSchoolScheduleData>
+    ): Promise<ScheduleLessonItem[]> {
+        return (await fetchSchoolScheduleData(...args)).items;
+    }
+
     return {
+        fetchSchoolScheduleData,
         isLoading: readonly(isLoading),
         fetchSchoolSchedule,
     };

@@ -83,7 +83,7 @@ export function useManagerSchoolScheduleCalendar(
         parentWeekStart: () => props.weekStart,
         updateParentWeekStart: (value) => emit('update:weekStart', value),
     });
-    const { errorMessage, internalItems, isLoading, loadWeek } =
+    const { errorMessage, internalItems, isPartial, isLoading, loadWeek } =
         useManagerSchoolScheduleCalendarData({
             schoolId: () => props.schoolId,
             weekStart: localWeekStart,
@@ -248,6 +248,7 @@ export function useManagerSchoolScheduleCalendar(
         calendarSelectedModel,
         compactWeekRangeLabel,
         displayError,
+        isPartial,
         displayItems,
         displayLoading,
         earliestStartLabel,

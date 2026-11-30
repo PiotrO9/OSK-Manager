@@ -79,6 +79,7 @@ const {
     calendarSelectedModel,
     compactWeekRangeLabel,
     displayError,
+    isPartial,
     displayItems,
     displayLoading,
     handleCalendarUpdate,
@@ -179,6 +180,14 @@ defineExpose({
                 :schedule-count-badge-label="scheduleCountBadgeLabel"
                 :display-items-count="displayItems.length"
             />
+
+            <p
+                v-if="!props.parentSchedule && isPartial"
+                role="status"
+                class="text-muted-foreground text-sm"
+            >
+                Część danych grafiku jest niedostępna.
+            </p>
 
             <ManagerSchoolScheduleCalendarGrid
                 :compact="compactChrome"

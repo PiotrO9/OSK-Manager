@@ -13,8 +13,9 @@ export function useManagerSchoolScheduleCalendarData(
     options: ManagerSchoolScheduleCalendarDataOptions,
 ) {
     const internalItems = ref<ScheduleLessonItem[]>([]);
+    const isPartial = ref(false);
     const errorMessage = ref<string | null>(null);
-    const { fetchSchoolSchedule, isLoading } = useSchoolScheduleApi();
+    const { fetchSchoolScheduleData, isLoading } = useSchoolScheduleApi();
     const hasMounted = ref(false);
     let fetchSequence = 0;
     let fetchAbortController: AbortController | null = null;
@@ -25,6 +26,7 @@ export function useManagerSchoolScheduleCalendarData(
         fetchAbortController?.abort();
         fetchAbortController = null;
 
+        isPartial.value = false;
         if (options.disabled()) {
             return;
         }
@@ -49,15 +51,21 @@ export function useManagerSchoolScheduleCalendarData(
         );
 
         try {
-            const data = await fetchSchoolSchedule(schoolId, dateFrom, dateTo, {
-                signal: controller.signal,
-            });
+            const data = await fetchSchoolScheduleData(
+                schoolId,
+                dateFrom,
+                dateTo,
+                {
+                    signal: controller.signal,
+                },
+            );
 
             if (requestSequence !== fetchSequence) {
                 return;
             }
 
-            internalItems.value = data;
+            internalItems.value = data.items;
+            isPartial.value = Boolean(data.failedInstructorIds?.length);
         } catch (err: unknown) {
             if (requestSequence !== fetchSequence) {
                 return;
@@ -94,6 +102,7 @@ export function useManagerSchoolScheduleCalendarData(
     return {
         errorMessage,
         internalItems,
+        isPartial,
         isLoading,
         loadWeek,
     };
