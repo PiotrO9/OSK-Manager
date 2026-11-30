@@ -27,6 +27,8 @@ export default defineEventHandler(async (event) => {
         query as Record<string, unknown>,
     );
 
+    const includeInstructorDetails = query.includeInstructorDetails === 'true';
+
     return executeBffAdapter<
         Awaited<ReturnType<typeof bffAggregateSchoolSchedule>>
     >(event, {
@@ -37,6 +39,7 @@ export default defineEventHandler(async (event) => {
                 id,
                 dateFromRaw,
                 dateToRaw,
+                includeInstructorDetails,
             ),
         mock: async () => {
             await requireManagerFromCookie(event);
@@ -45,8 +48,11 @@ export default defineEventHandler(async (event) => {
                 success: true,
                 data: {
                     instructors: mockInstructorsListPayload(id).instructors.map(
-                        ({ id, firstName, lastName }) => ({
+                        ({ id, firstName, lastName, avatarUrl }) => ({
                             id,
+                            ...(includeInstructorDetails
+                                ? { userId: id, avatarUrl }
+                                : {}),
                             absence: undefined,
                             firstName,
                             lastName,

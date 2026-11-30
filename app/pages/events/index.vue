@@ -69,7 +69,6 @@ const eventsDay = useEventsDayPage();
             :events="eventsDay.events.value"
             :filtered-events="eventsDay.filteredEvents.value"
             :is-compact-viewport="eventsDay.isCompactViewport.value"
-            :is-instructors-loading="eventsDay.isInstructorsLoading.value"
             :is-loading="eventsDay.isLoading.value"
             :is-manager="eventsDay.isManager.value"
             :is-school-loading="eventsDay.isSchoolLoading.value"

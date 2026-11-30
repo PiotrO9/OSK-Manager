@@ -4,14 +4,14 @@ import { computed, ref } from 'vue';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import type { InstructorListItem } from '~/types/instructors/instructor';
 
-const fetchSchoolSchedule = vi.fn();
+const fetchSchoolScheduleData = vi.fn();
 const fetchMySchedule = vi.fn();
 const fetchInstructorsList = vi.fn();
 
 function installNuxtEventsDayGlobals(sessionValue: {
     role?: string;
     defaultOskId?: string | null;
-}): void {
+}) {
     vi.stubGlobal('ref', ref);
     vi.stubGlobal('computed', computed);
     vi.stubGlobal('watch', vi.fn());
@@ -19,9 +19,11 @@ function installNuxtEventsDayGlobals(sessionValue: {
     vi.stubGlobal('onBeforeUnmount', vi.fn());
     vi.stubGlobal('useRoute', () => ({ query: {} }));
     vi.stubGlobal('useRouter', () => ({ replace: vi.fn() }));
-    vi.stubGlobal('useAuthSession', () => ({ session: ref(sessionValue) }));
+    const session = ref(sessionValue);
+
+    vi.stubGlobal('useAuthSession', () => ({ session }));
     vi.stubGlobal('useSchoolScheduleApi', () => ({
-        fetchSchoolSchedule,
+        fetchSchoolScheduleData,
         isLoading: ref(false),
     }));
     vi.stubGlobal('useScheduleApi', () => ({ fetchMySchedule }));
@@ -29,6 +31,8 @@ function installNuxtEventsDayGlobals(sessionValue: {
         fetchList: fetchInstructorsList,
         isListLoading: ref(false),
     }));
+
+    return session;
 }
 
 function scheduleEvent(
@@ -98,17 +102,20 @@ describe('useEventsDayPage', () => {
             },
         });
 
-        fetchSchoolSchedule.mockResolvedValue([lesson, legacyLesson, event]);
-        fetchInstructorsList.mockResolvedValue([
-            instructor(),
-            instructor({
-                id: 'instructor-2',
-                userId: 'user-2',
-                firstName: 'Piotr',
-                lastName: 'Kowalski',
-                email: 'piotr@example.com',
-            }),
-        ]);
+        fetchSchoolScheduleData.mockResolvedValue({
+            items: [lesson, legacyLesson, event],
+            instructors: [
+                instructor({ avatarUrl: '/anna.png' }),
+                instructor({
+                    id: 'instructor-2',
+                    userId: 'user-2',
+                    firstName: 'Piotr',
+                    lastName: 'Kowalski',
+                    email: 'piotr@example.com',
+                }),
+            ],
+            failedInstructorIds: [],
+        });
         installNuxtEventsDayGlobals({
             role: 'MANAGER',
             defaultOskId: 'school-1',
@@ -120,15 +127,18 @@ describe('useEventsDayPage', () => {
         page.handleCalendarUpdate(parseDate('2026-08-16'));
         await page.loadEvents();
 
-        expect(fetchSchoolSchedule).toHaveBeenCalledWith(
+        expect(fetchSchoolScheduleData).toHaveBeenCalledExactlyOnceWith(
             'school-1',
             '2026-08-16',
             '2026-08-16',
-            expect.objectContaining({ signal: expect.any(AbortSignal) }),
+            expect.objectContaining({
+                signal: expect.any(AbortSignal),
+                includeInstructorDetails: true,
+            }),
         );
-        expect(fetchInstructorsList).toHaveBeenCalledWith(
-            'school-1',
-            expect.objectContaining({ signal: expect.any(AbortSignal) }),
+        expect(fetchInstructorsList).not.toHaveBeenCalled();
+        expect(page.managerScheduleColumns.value[0]?.avatarUrl).toBe(
+            '/anna.png',
         );
         expect(fetchMySchedule).not.toHaveBeenCalled();
         expect(page.events.value).toEqual([lesson, legacyLesson, event]);
@@ -163,31 +173,33 @@ describe('useEventsDayPage', () => {
                 lastName: 'Instructor',
             },
         });
-        let resolveOlderSchedule!: (items: ScheduleLessonItem[]) => void;
-        let resolveOlderInstructors!: (items: InstructorListItem[]) => void;
 
-        fetchSchoolSchedule
+        interface Response {
+            items: ScheduleLessonItem[];
+            instructors: InstructorListItem[];
+            failedInstructorIds: string[];
+        }
+        let resolveOlderSchedule!: (value: Response) => void;
+
+        fetchSchoolScheduleData
             .mockReturnValueOnce(
-                new Promise<ScheduleLessonItem[]>((resolve) => {
+                new Promise<Response>((resolve) => {
                     resolveOlderSchedule = resolve;
                 }),
             )
-            .mockResolvedValueOnce([newerEvent]);
-        fetchInstructorsList
-            .mockReturnValueOnce(
-                new Promise<InstructorListItem[]>((resolve) => {
-                    resolveOlderInstructors = resolve;
-                }),
-            )
-            .mockResolvedValueOnce([
-                instructor({
-                    id: 'newer-instructor',
-                    userId: 'newer-user',
-                    firstName: 'New',
-                    lastName: 'Instructor',
-                }),
-            ]);
-        installNuxtEventsDayGlobals({
+            .mockResolvedValueOnce({
+                items: [newerEvent],
+                instructors: [
+                    instructor({
+                        id: 'newer-instructor',
+                        userId: 'newer-user',
+                        firstName: 'New',
+                        lastName: 'Instructor',
+                    }),
+                ],
+                failedInstructorIds: [],
+            });
+        const session = installNuxtEventsDayGlobals({
             role: 'MANAGER',
             defaultOskId: 'school-1',
         });
@@ -196,6 +208,8 @@ describe('useEventsDayPage', () => {
         const page = useEventsDayPage();
 
         const olderLoad = page.loadEvents();
+
+        session.value.defaultOskId = 'school-2';
         const newerLoad = page.loadEvents();
 
         await newerLoad;
@@ -203,15 +217,16 @@ describe('useEventsDayPage', () => {
         expect(page.events.value).toEqual([newerEvent]);
         expect(page.managerScheduleColumns.value).toHaveLength(1);
 
-        resolveOlderSchedule([olderEvent]);
-        resolveOlderInstructors([
-            instructor({
-                id: 'older-instructor',
-                userId: 'older-user',
-                firstName: 'Old',
-                lastName: 'Instructor',
-            }),
-        ]);
+        expect(
+            fetchSchoolScheduleData.mock.calls.map(([schoolId]) => schoolId),
+        ).toEqual(['school-1', 'school-2']);
+        resolveOlderSchedule({
+            items: [olderEvent],
+            instructors: [
+                instructor({ id: 'older-instructor', userId: 'older-user' }),
+            ],
+            failedInstructorIds: [],
+        });
         await olderLoad;
 
         expect(page.events.value).toEqual([newerEvent]);

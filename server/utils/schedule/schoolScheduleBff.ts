@@ -7,6 +7,8 @@ interface SchoolSchedule {
         id: string;
         firstName: string;
         lastName: string;
+        userId?: string;
+        avatarUrl?: string | null;
         absence?: 'leave' | 'day_off';
     }[];
     items: ScheduleItemResponse[];
@@ -19,16 +21,25 @@ export async function bffAggregateSchoolSchedule(
     schoolId: string,
     dateFrom: string,
     dateTo: string,
+    includeInstructorDetails = false,
 ) {
     const { data } = await upstreamRequest<SchoolSchedule>(
         event,
         upstreamBase,
         {
             path: '/schedule/school',
-            query: { schoolId, dateFrom, dateTo },
+            query: {
+                schoolId,
+                dateFrom,
+                dateTo,
+                ...(includeInstructorDetails
+                    ? { includeInstructorDetails: 'true' }
+                    : {}),
+            },
             fallbackError: 'Nie udało się pobrać grafiku szkoły.',
         },
     );
+
     if (
         !data ||
         !Array.isArray(data.instructors) ||
@@ -40,5 +51,6 @@ export async function bffAggregateSchoolSchedule(
             message: 'Invalid school schedule',
         });
     }
+
     return { success: true as const, data };
 }
