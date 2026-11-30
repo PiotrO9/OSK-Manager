@@ -55,7 +55,7 @@ describe.each(['en', 'pl'] as const)(
             const parent: NuxtPage = {
                 name: 'course',
                 path: '/manager/courses/:id',
-                file: '/project/app/pages/manager/courses/[id].vue',
+                file: '/project/app/pages/manager/courses/[id]/index.vue',
                 children: [child],
             };
             const untouched: NuxtPage = {

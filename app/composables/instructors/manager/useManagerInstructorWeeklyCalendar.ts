@@ -120,13 +120,15 @@ export function useManagerInstructorWeeklyCalendar(instructorId: () => string) {
         }
     }
 
-    watch(
-        [weekStart, instructorId],
-        () => {
-            void loadWeek();
-        },
-        { immediate: true },
-    );
+    onMounted(() => {
+        watch(
+            [weekStart, instructorId],
+            () => {
+                void loadWeek();
+            },
+            { immediate: true },
+        );
+    });
 
     watch(weekStart, (w) => {
         calendarSelected.value = weekCalendarDatesFromMonday(w);

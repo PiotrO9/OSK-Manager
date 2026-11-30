@@ -124,16 +124,18 @@ export function useManagerCourseDetailPage() {
         addToast,
     });
 
-    watch(
-        () => route.params.id,
-        async (id) => {
-            await loadCourse(id, {
-                beforeLoad: resetInstructorSelection,
-                afterLoad: syncInstructorSelectionFromCourse,
-            });
-        },
-        { immediate: true },
-    );
+    onMounted(() => {
+        watch(
+            () => route.params.id,
+            async (id) => {
+                await loadCourse(id, {
+                    beforeLoad: resetInstructorSelection,
+                    afterLoad: syncInstructorSelectionFromCourse,
+                });
+            },
+            { immediate: true },
+        );
+    });
 
     return {
         NO_INSTRUCTOR_VALUE: MANAGER_COURSE_NO_INSTRUCTOR_VALUE,

@@ -235,13 +235,15 @@ export function useManagerInstructorAvailabilityPage(
         next(false);
     });
 
-    watch(
-        instructorId,
-        () => {
-            void loadAvailability();
-        },
-        { immediate: true },
-    );
+    onMounted(() => {
+        watch(
+            instructorId,
+            () => {
+                void loadAvailability();
+            },
+            { immediate: true },
+        );
+    });
 
     if (import.meta.client) {
         window.addEventListener('beforeunload', handleBeforeUnload);

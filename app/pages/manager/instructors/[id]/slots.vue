@@ -42,13 +42,15 @@ const isBookingOpen = shallowRef(false);
 const calendarRefreshKey = shallowRef(0);
 let coursesLoadSeq = 0;
 
-watch(
-    instructorId,
-    () => {
-        void loadInstructorSchoolContext();
-    },
-    { immediate: true },
-);
+onMounted(() => {
+    watch(
+        instructorId,
+        () => {
+            void loadInstructorSchoolContext();
+        },
+        { immediate: true },
+    );
+});
 
 watch(
     schoolId,

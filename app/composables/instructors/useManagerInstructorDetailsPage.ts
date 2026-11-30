@@ -68,16 +68,18 @@ export function useManagerInstructorDetailsPage() {
         description: () => 'Szczegóły instruktora.',
     });
 
-    watch(
-        () => route.params.id,
-        async (id) => {
-            resetEditState();
-            isDeleteDialogOpen.value = false;
-            await Promise.all([loadInstructor(id), loadCourseTypes()]);
-            await loadRatingSummary(id);
-        },
-        { immediate: true },
-    );
+    onMounted(() => {
+        watch(
+            () => route.params.id,
+            async (id) => {
+                resetEditState();
+                isDeleteDialogOpen.value = false;
+                await Promise.all([loadInstructor(id), loadCourseTypes()]);
+                await loadRatingSummary(id);
+            },
+            { immediate: true },
+        );
+    });
 
     return {
         route,

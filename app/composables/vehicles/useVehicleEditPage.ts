@@ -279,17 +279,19 @@ export function useVehicleEditPage() {
         }
     }
 
-    watch(
-        vehicleId,
-        () => {
-            isSaveNavigationAllowed.value = false;
-            apiError.value = null;
-            registrationNumberError.value = null;
-            clearPendingPhoto();
-            void loadVehicleDetail();
-        },
-        { immediate: true },
-    );
+    onMounted(() => {
+        watch(
+            vehicleId,
+            () => {
+                isSaveNavigationAllowed.value = false;
+                apiError.value = null;
+                registrationNumberError.value = null;
+                clearPendingPhoto();
+                void loadVehicleDetail();
+            },
+            { immediate: true },
+        );
+    });
 
     onUnmounted(() => {
         detailLoadSequence += 1;

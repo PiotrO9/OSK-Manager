@@ -41,6 +41,7 @@ function installVehicleEditPageGlobals(route: {
     vi.stubGlobal('computed', computed);
     vi.stubGlobal('ref', ref);
     vi.stubGlobal('watch', watch);
+    vi.stubGlobal('onMounted', (callback: () => void) => callback());
     vi.stubGlobal('onUnmounted', vi.fn());
     vi.stubGlobal('useRoute', () => ({
         query: route.query ?? {},
