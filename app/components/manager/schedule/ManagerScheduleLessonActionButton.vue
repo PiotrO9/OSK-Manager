@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { CalendarClock } from '@lucide/vue';
+import { CalendarClock, UserRoundX } from '@lucide/vue';
+import { getManagerScheduleLessonAction } from '~/utils/lessons/managerLessonEditability';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import {
     displayPrimaryLine,
@@ -10,9 +11,15 @@ const props = defineProps<{ lesson: ScheduleLessonItem; compact?: boolean }>();
 const emit = defineEmits<{
     select: [lesson: ScheduleLessonItem, trigger: HTMLElement];
 }>();
+const noShow = computed(
+    () => getManagerScheduleLessonAction(props.lesson) === 'no-show',
+);
+const actionLabel = computed(() =>
+    noShow.value ? 'Potwierdź nieobecność' : 'Przenieś jazdę',
+);
 const label = computed(
     () =>
-        `Przenieś jazdę · ${displayPrimaryLine(props.lesson, 'student')} · ${isoToHm(props.lesson.startTime)}–${isoToHm(props.lesson.endTime)}`,
+        `${actionLabel.value} · ${displayPrimaryLine(props.lesson, 'student')} · ${isoToHm(props.lesson.startTime)}–${isoToHm(props.lesson.endTime)}`,
 );
 </script>
 
@@ -25,7 +32,11 @@ const label = computed(
         :class="compact ? 'size-7 p-0' : 'min-h-9'"
         @click="emit('select', lesson, $event.currentTarget as HTMLElement)"
     >
-        <CalendarClock class="size-3.5" aria-hidden="true" />
-        <span v-if="!compact">Przenieś</span>
+        <component
+            :is="noShow ? UserRoundX : CalendarClock"
+            class="size-3.5"
+            aria-hidden="true"
+        />
+        <span v-if="!compact">{{ noShow ? 'Nieobecność' : 'Przenieś' }}</span>
     </button>
 </template>

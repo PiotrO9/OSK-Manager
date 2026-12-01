@@ -3,6 +3,7 @@ import type { StatusTone } from '~/types/ui';
 const LESSON_STATUS_LABELS: Record<string, string> = {
     SCHEDULED: 'Zaplanowana',
     COMPLETED: 'Zakonczona',
+    NO_SHOW: 'Nieobecność kursanta',
     CANCELLED: 'Anulowana',
     CANCELED: 'Anulowana',
 };
@@ -10,6 +11,7 @@ const LESSON_STATUS_LABELS: Record<string, string> = {
 const LESSON_STATUS_TONES: Record<string, StatusTone> = {
     SCHEDULED: 'info',
     COMPLETED: 'success',
+    NO_SHOW: 'warning',
     CANCELLED: 'danger',
     CANCELED: 'danger',
 };

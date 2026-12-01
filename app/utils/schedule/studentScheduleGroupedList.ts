@@ -95,7 +95,7 @@ export function getStudentScheduleStatusLabel(raw: string): string {
     }
 
     if (normalized === 'NO_SHOW') {
-        return 'Nieobecnosc';
+        return 'Nieobecność';
     }
 
     return raw;

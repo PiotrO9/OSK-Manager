@@ -8,6 +8,7 @@ export interface StudentPracticeSummary {
     completedMinutes: number | null;
     scheduledMinutes: number | null;
     pendingSettlementMinutes: number | null;
+    noShowMinutes: number | null;
     remainingMinutes: number | null;
 }
 

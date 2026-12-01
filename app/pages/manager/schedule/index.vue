@@ -17,7 +17,7 @@ import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 
 import type { RescheduledLesson } from '~/composables/lessons/useManagerLessonReschedule';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
-import { canRescheduleLesson } from '~/utils/lessons/managerLessonEditability';
+import { getManagerScheduleLessonAction } from '~/utils/lessons/managerLessonEditability';
 
 definePageMeta({
     layout: 'app-shell',
@@ -105,25 +105,47 @@ function selectPeriod(view: 'day' | 'week', day = selectedDay.value) {
 const weekSchedule = useTemplateRef('weekSchedule');
 const confirmation = useTemplateRef('confirmation');
 const rescheduleOpen = ref(false);
+const noShowLesson = shallowRef<ScheduleLessonItem | null>(null);
+const noShowOpen = ref(false);
 const selectedLessonId = ref('');
-const rescheduleMessage = ref('');
+const scheduleMessage = ref('');
 let returnFocus: HTMLElement | null = null;
 
-function openReschedule(lesson: ScheduleLessonItem, trigger: HTMLElement) {
-    if (intent.value || !canRescheduleLesson(lesson)) return;
+function openLessonAction(lesson: ScheduleLessonItem, trigger: HTMLElement) {
+    const action = getManagerScheduleLessonAction(lesson);
 
-    rescheduleMessage.value = '';
+    if (intent.value || !action) return;
+
+    scheduleMessage.value = '';
     returnFocus = trigger;
-    selectedLessonId.value = lesson.id;
-    rescheduleOpen.value = true;
+
+    if (action === 'no-show') {
+        noShowLesson.value = { ...lesson };
+        noShowOpen.value = true;
+    } else {
+        selectedLessonId.value = lesson.id;
+        rescheduleOpen.value = true;
+    }
 }
 
-function restoreRescheduleFocus() {
-    if (rescheduleMessage.value) confirmation.value?.focus();
+function finishNoShow(outcome: 'confirmed' | 'conflict') {
+    scheduleMessage.value =
+        outcome === 'confirmed'
+            ? 'Potwierdzono nieobecność kursanta.'
+            : 'Dane jazdy uległy zmianie. Sprawdź jej aktualny stan w harmonogramie.';
+    noShowOpen.value = false;
+
+    if (isDayView.value) void daySchedule.value?.reload();
+    else void weekSchedule.value?.reloadWeek();
+}
+
+function restoreLessonFocus() {
+    if (scheduleMessage.value) confirmation.value?.focus();
     else if (returnFocus?.isConnected) returnFocus.focus();
 
     returnFocus = null;
     selectedLessonId.value = '';
+    noShowLesson.value = null;
 }
 
 function recordReschedule(result: RescheduledLesson) {
@@ -131,7 +153,7 @@ function recordReschedule(result: RescheduledLesson) {
     const end = new Date(result.endTime);
     const date = getPolishScheduleDay(start);
 
-    rescheduleMessage.value = `Przeniesiono jazdę na ${dayFormatter.format(start)}, ${formatPolishScheduleTime(start)}–${formatPolishScheduleTime(end)}.`;
+    scheduleMessage.value = `Przeniesiono jazdę na ${dayFormatter.format(start)}, ${formatPolishScheduleTime(start)}–${formatPolishScheduleTime(end)}.`;
     rescheduleOpen.value = false;
 
     if (isDayView.value) {
@@ -150,8 +172,9 @@ function recordReschedule(result: RescheduledLesson) {
 }
 
 watch(schoolId, () => {
+    noShowOpen.value = false;
     rescheduleOpen.value = false;
-    rescheduleMessage.value = '';
+    scheduleMessage.value = '';
 });
 
 function selectWeek(monday: Date) {
@@ -321,13 +344,13 @@ usePageMeta({
             </div>
         </div>
         <p
-            v-if="rescheduleMessage"
+            v-if="scheduleMessage"
             ref="confirmation"
             role="status"
             tabindex="-1"
-            class="text-success-700 dark:text-success-300 text-sm font-medium"
+            class="text-foreground text-sm font-medium"
         >
-            {{ rescheduleMessage }}
+            {{ scheduleMessage }}
         </p>
         <StudentPlanningHeader
             v-if="intent"
@@ -383,9 +406,9 @@ usePageMeta({
                 :school-id="schoolId"
                 :date="selectedDay.toString()"
                 :target="intent ?? undefined"
-                :reschedule-enabled="!intent"
+                :lesson-actions-enabled="!intent"
                 :remaining-minutes="availableMinutes"
-                @reschedule-requested="openReschedule"
+                @lesson-action-requested="openLessonAction"
                 @booked="recordBooking"
                 @unavailable="refreshBalance"
                 @uncertain="uncertain = true"
@@ -397,19 +420,26 @@ usePageMeta({
                 :school-id="schoolId"
                 :week-start="weekStart"
                 :show-schedule-count-badge="false"
-                reschedule-enabled
+                lesson-actions-enabled
                 event-edit-enabled
                 group-same-start
-                @reschedule-requested="openReschedule"
+                @lesson-action-requested="openLessonAction"
                 @update:week-start="selectWeek"
             />
         </template>
+        <ManagerLessonNoShowDialog
+            v-if="noShowLesson"
+            v-model:open="noShowOpen"
+            :lesson="noShowLesson"
+            @result="finishNoShow"
+            @closed="restoreLessonFocus"
+        />
         <ManagerLessonRescheduleSheet
             v-if="selectedLessonId"
             v-model:open="rescheduleOpen"
             :lesson-id="selectedLessonId"
             @rescheduled="recordReschedule"
-            @closed="restoreRescheduleFocus"
+            @closed="restoreLessonFocus"
         />
     </div>
 </template>

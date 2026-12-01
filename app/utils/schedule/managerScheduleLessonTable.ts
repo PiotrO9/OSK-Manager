@@ -78,7 +78,7 @@ export function labelForScheduleLessonStatus(rawStatus: string): string {
     }
 
     if (normalized === 'NO_SHOW') {
-        return 'Nie stawil sie';
+        return 'Nieobecność kursanta';
     }
 
     return rawStatus.trim() || '—';

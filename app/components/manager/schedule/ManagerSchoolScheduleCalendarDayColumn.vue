@@ -67,7 +67,9 @@ function emitBlockKeydown(
                     <ManagerScheduleLessonBlock
                         v-if="group.items.length === 1"
                         :lesson="group.items[0]!"
-                        :request-reschedule="blockActions.requestReschedule"
+                        :request-lesson-action="
+                            blockActions.requestLessonAction
+                        "
                         :top-px="group.topPx"
                         :height-px="group.heightPx"
                         :accessibility-label="
@@ -106,7 +108,7 @@ function emitBlockKeydown(
             >
                 <ManagerScheduleLessonBlock
                     :lesson="lesson"
-                    :request-reschedule="blockActions.requestReschedule"
+                    :request-lesson-action="blockActions.requestLessonAction"
                     :top-px="lessonBlockTopPx(lesson, props.day.dateStr)"
                     :height-px="lessonBlockHeightPx(lesson, props.day.dateStr)"
                     :accessibility-label="

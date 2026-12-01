@@ -122,6 +122,7 @@ describe('student schedule grouped list utilities', () => {
             ),
         ).toBe('12 uczestnikow');
         expect(getStudentScheduleStatusLabel('DONE')).toBe('Zakończone');
+        expect(getStudentScheduleStatusLabel('NO_SHOW')).toBe('Nieobecność');
         expect(getStudentScheduleStatusTone('NO_SHOW')).toBe('warning');
     });
 

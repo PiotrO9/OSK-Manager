@@ -55,6 +55,7 @@ export default defineEventHandler(async (event) => {
                     completedMinutes: isPractice ? 0 : null,
                     scheduledMinutes: isPractice ? 0 : null,
                     pendingSettlementMinutes: isPractice ? 0 : null,
+                    noShowMinutes: isPractice ? 0 : null,
                     remainingMinutes: totalMinutes,
                 },
             };

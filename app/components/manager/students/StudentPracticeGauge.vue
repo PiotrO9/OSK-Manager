@@ -14,6 +14,15 @@ const metrics = computed(() => [
         minutes: props.summary.scheduledMinutes,
         color: 'text-primary/45',
     },
+    ...(props.summary.noShowMinutes
+        ? [
+              {
+                  label: 'Nieobecności',
+                  minutes: props.summary.noShowMinutes,
+                  color: 'text-destructive',
+              },
+          ]
+        : []),
     ...(props.summary.pendingSettlementMinutes
         ? [
               {

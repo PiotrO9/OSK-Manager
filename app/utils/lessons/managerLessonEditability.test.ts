@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    getManagerScheduleLessonAction,
     canRescheduleLesson,
     isManagerLessonCancellable,
 } from './managerLessonEditability';
@@ -61,5 +62,34 @@ describe('canRescheduleLesson', () => {
         expect(canRescheduleLesson({ ...lesson, ...overrides }, now)).toBe(
             false,
         );
+    });
+});
+
+describe('manager no-show eligibility', () => {
+    const lesson = {
+        id: 'practice',
+        kind: 'lesson',
+        type: 'PRACTICE',
+        status: 'SCHEDULED',
+        startTime: '2026-12-07T09:00Z',
+        endTime: '2026-12-07T10:30Z',
+    };
+    const end = Date.parse(lesson.endTime);
+
+    it('switches from ongoing to confirmable at the end instant', () => {
+        expect(getManagerScheduleLessonAction(lesson, end - 1)).toBeNull();
+        expect(getManagerScheduleLessonAction(lesson, end)).toBe('no-show');
+    });
+    it.each([
+        { kind: 'instructor_event' },
+        { type: 'THEORY' },
+        { status: 'NO_SHOW' },
+        { status: 'COMPLETED' },
+        { status: 'CANCELLED' },
+        { endTime: 'invalid' },
+    ])('excludes %o', (overrides) => {
+        expect(
+            getManagerScheduleLessonAction({ ...lesson, ...overrides }, end),
+        ).toBeNull();
     });
 });

@@ -38,7 +38,7 @@ const progressBarLabel = computed(() => {
         return 'Postęp godzin programu kursu';
     }
 
-    return `Zarezerwowano ${usedHours.value} z ${programHours.value} godzin programu`;
+    return `Zajęte w pakiecie: ${usedHours.value} z ${programHours.value} godzin programu`;
 });
 </script>
 
@@ -78,7 +78,9 @@ const progressBarLabel = computed(() => {
                     </p>
                 </div>
                 <div class="text-right">
-                    <p class="text-muted-foreground text-xs">Zarezerwowano</p>
+                    <p class="text-muted-foreground text-xs">
+                        Zajęte w pakiecie
+                    </p>
                     <p class="text-foreground text-sm font-medium tabular-nums">
                         {{ usedHours }} / {{ programHours }} godz.
                     </p>

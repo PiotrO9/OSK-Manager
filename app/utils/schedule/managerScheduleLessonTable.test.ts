@@ -84,7 +84,9 @@ describe('managerScheduleLessonTable', () => {
         expect(labelForScheduleLessonStatus('FINISHED')).toBe('Zrealizowana');
         expect(labelForScheduleLessonStatus('CANCELLED')).toBe('Anulowana');
         expect(labelForScheduleLessonStatus('CANCELED')).toBe('Anulowana');
-        expect(labelForScheduleLessonStatus('NO_SHOW')).toBe('Nie stawil sie');
+        expect(labelForScheduleLessonStatus('NO_SHOW')).toBe(
+            'Nieobecność kursanta',
+        );
         expect(labelForScheduleLessonStatus('CUSTOM')).toBe('CUSTOM');
         expect(labelForScheduleLessonStatus('   ')).toBe('—');
     });

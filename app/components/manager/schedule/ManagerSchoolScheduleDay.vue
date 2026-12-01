@@ -7,13 +7,13 @@ import type { LessonBookingPeriod } from '~/types/lessons/lessonBooking';
 import type { PlanningIntent } from '~/composables/schedule/useStudentPlanningIntent';
 
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
-import { canRescheduleLesson } from '~/utils/lessons/managerLessonEditability';
+import { getManagerScheduleLessonAction } from '~/utils/lessons/managerLessonEditability';
 
 const props = defineProps<{
     schoolId: string;
     date: string;
     target?: PlanningIntent;
-    rescheduleEnabled?: boolean;
+    lessonActionsEnabled?: boolean;
     remainingMinutes?: number;
 }>();
 
@@ -21,7 +21,10 @@ const emit = defineEmits<{
     booked: [booking: LessonBookingPeriod];
     unavailable: [];
     uncertain: [];
-    'reschedule-requested': [lesson: ScheduleLessonItem, trigger: HTMLElement];
+    'lesson-action-requested': [
+        lesson: ScheduleLessonItem,
+        trigger: HTMLElement,
+    ];
 }>();
 
 const {
@@ -94,31 +97,21 @@ function slotLabel(slot: SchoolAvailabilitySlot) {
     return `${slot.startTime}–${slot.endTime} · ${slot.instructorFirstName} ${slot.instructorLastName}`;
 }
 
-const canMoveLessons = computed(
-    () => props.rescheduleEnabled && !props.target && !loading.value,
+const allowLessonActions = computed(
+    () => props.lessonActionsEnabled && !props.target && !loading.value,
 );
 
-function requestReschedule(lesson: ScheduleLessonItem, trigger: HTMLElement) {
-    if (canMoveLessons.value && canRescheduleLesson(lesson))
-        emit('reschedule-requested', lesson, trigger);
+function requestLessonAction(lesson: ScheduleLessonItem, trigger: HTMLElement) {
+    if (allowLessonActions.value && getManagerScheduleLessonAction(lesson))
+        emit('lesson-action-requested', lesson, trigger);
 }
 
 const mobileLessons = computed(() =>
     day.value.columns
         .flatMap(({ entries, instructor }) =>
-            entries.flatMap((entry) =>
-                entry.reschedulableLesson
-                    ? [
-                          {
-                              lesson: entry.reschedulableLesson,
-                              time: entry.time,
-                              label: entry.label,
-                              instructor,
-                              start: entry.start,
-                          },
-                      ]
-                    : [],
-            ),
+            entries
+                .filter((entry) => entry.actionLesson || entry.noShow)
+                .map((entry) => ({ ...entry, instructor })),
         )
         .sort((left, right) => left.start - right.start),
 );
@@ -195,10 +188,10 @@ const hasPartialError = computed(() =>
                 </p>
                 <template v-else>
                     <div class="space-y-2 md:hidden">
-                        <template v-if="canMoveLessons">
+                        <template v-if="allowLessonActions">
                             <div
                                 v-for="entry in mobileLessons"
-                                :key="entry.lesson.id"
+                                :key="entry.key"
                                 class="bg-card flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
                             >
                                 <div>
@@ -209,9 +202,15 @@ const hasPartialError = computed(() =>
                                         {{ entry.instructor.lastName }}
                                     </p>
                                 </div>
-                                <ManagerScheduleRescheduleButton
-                                    :lesson="entry.lesson"
-                                    @select="requestReschedule"
+                                <span
+                                    v-if="entry.noShow"
+                                    class="text-xs font-medium"
+                                    >Nieobecność kursanta</span
+                                >
+                                <ManagerScheduleLessonActionButton
+                                    v-else-if="entry.actionLesson"
+                                    :lesson="entry.actionLesson"
+                                    @select="requestLessonAction"
                                 />
                             </div>
                         </template>
@@ -351,26 +350,31 @@ const hasPartialError = computed(() =>
                                                 "
                                                 :title="`${entry.time} · ${entry.label}`"
                                             >
-                                                <ManagerScheduleRescheduleButton
+                                                <ManagerScheduleLessonActionButton
                                                     v-if="
-                                                        canMoveLessons &&
-                                                        entry.reschedulableLesson
+                                                        allowLessonActions &&
+                                                        entry.actionLesson
                                                     "
                                                     compact
                                                     class="absolute top-1 right-1"
-                                                    :lesson="
-                                                        entry.reschedulableLesson
+                                                    :lesson="entry.actionLesson"
+                                                    @select="
+                                                        requestLessonAction
                                                     "
-                                                    @select="requestReschedule"
                                                 />
                                                 <strong
                                                     :class="{
                                                         'pr-7':
-                                                            canMoveLessons &&
-                                                            entry.reschedulableLesson,
+                                                            allowLessonActions &&
+                                                            entry.actionLesson,
                                                     }"
                                                     >{{ entry.time }}</strong
                                                 ><span>{{ entry.label }}</span>
+                                                <span
+                                                    v-if="entry.noShow"
+                                                    class="font-medium"
+                                                    >Nieobecność kursanta</span
+                                                >
                                                 <span
                                                     v-if="
                                                         isConfirmed(

@@ -38,3 +38,24 @@ export function isManagerLessonCancellable(
         start > now
     );
 }
+
+export function getManagerScheduleLessonAction(
+    lesson: ScheduleLessonItem,
+    now = Date.now(),
+): 'reschedule' | 'no-show' | null {
+    if (canRescheduleLesson(lesson, now)) return 'reschedule';
+
+    const start = Date.parse(lesson.startTime);
+    const end = Date.parse(lesson.endTime);
+
+    if (
+        (lesson.kind === 'lesson' || lesson.kind === undefined) &&
+        lesson.type === 'PRACTICE' &&
+        lesson.status === 'SCHEDULED' &&
+        start < end &&
+        end <= now
+    )
+        return 'no-show';
+
+    return null;
+}

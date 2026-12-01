@@ -1043,3 +1043,45 @@ for (const scenario of [
         ).toBe(true);
     });
 }
+
+test('OSK-15: nieobecność zajmuje 90 minut pakietu bez zwiększania godzin wyjeżdżonych', async ({
+    page,
+}) => {
+    await mockStudentCard(page, () => false);
+    await page.route('**/practice-summary', (route) =>
+        route.fulfill({
+            json: {
+                success: true,
+                data: {
+                    courseId: historicalCourseId,
+                    canBook: false,
+                    totalMinutes: 300,
+                    completedMinutes: 0,
+                    scheduledMinutes: 0,
+                    pendingSettlementMinutes: 0,
+                    noShowMinutes: 90,
+                    remainingMinutes: 210,
+                },
+            },
+        }),
+    );
+    await page.goto(studentCardPath);
+    const card = page.getByRole('region', { name: 'Bilans kursanta' });
+
+    await expect(card.getByText('3 h 30 min', { exact: true })).toBeVisible();
+    await expect(
+        card
+            .locator('dl > div')
+            .filter({ hasText: 'Nieobecności' })
+            .locator('dd'),
+    ).toHaveText('1 h 30 min');
+    await expect(
+        card
+            .locator('dl > div')
+            .filter({ hasText: 'Zrealizowane' })
+            .locator('dd'),
+    ).toHaveText('0 h');
+    await expect(card.getByText('Do rozliczenia', { exact: true })).toHaveCount(
+        0,
+    );
+});

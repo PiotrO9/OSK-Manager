@@ -11,7 +11,7 @@ import {
 } from '~/utils/date/polishScheduleTime';
 import { displayPrimaryLine } from '~/utils/schedule/managerScheduleCalendarUtils';
 
-import { canRescheduleLesson } from '~/utils/lessons/managerLessonEditability';
+import { getManagerScheduleLessonAction } from '~/utils/lessons/managerLessonEditability';
 
 export interface SchoolDaySchedule {
     items: ScheduleLessonItem[];
@@ -23,7 +23,8 @@ export interface SchoolDaySchedule {
 }
 
 interface DayEntry {
-    reschedulableLesson?: ScheduleLessonItem;
+    noShow?: boolean;
+    actionLesson?: ScheduleLessonItem;
     key: string;
     start: number;
     end: number;
@@ -118,7 +119,9 @@ export function buildSchoolDay(
 
         entries.push({
             key: `item-${item.id}`,
-            reschedulableLesson: canRescheduleLesson(item, now)
+            noShow:
+                item.kind !== 'instructor_event' && item.status === 'NO_SHOW',
+            actionLesson: getManagerScheduleLessonAction(item, now)
                 ? item
                 : undefined,
             studentProfileId:

@@ -14,7 +14,7 @@ import { isScheduleInstructorEvent } from '~/utils/schedule/scheduleInstructorEv
 import { labelForScheduleLessonStatus } from '~/utils/schedule/managerScheduleLessonTable';
 import { labelForInstructorEventStatusRaw } from '~/utils/events/instructorEventStatusDisplay';
 
-import { canRescheduleLesson } from '~/utils/lessons/managerLessonEditability';
+import { getManagerScheduleLessonAction } from '~/utils/lessons/managerLessonEditability';
 
 const props = defineProps<{
     group: ScheduleSameStartGroup | null;
@@ -25,7 +25,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     close: [];
     closed: [event: Event];
-    reschedule: [lesson: ScheduleLessonItem];
+    'lesson-action': [lesson: ScheduleLessonItem];
     select: [lesson: ScheduleLessonItem];
 }>();
 
@@ -116,13 +116,13 @@ function itemStatus(lesson: ScheduleLessonItem): string {
                             Pojazd: {{ displayVehicle(lesson) }}
                         </span>
                     </button>
-                    <ManagerScheduleRescheduleButton
+                    <ManagerScheduleLessonActionButton
                         v-if="
-                            blockActions.requestReschedule &&
-                            canRescheduleLesson(lesson)
+                            blockActions.requestLessonAction &&
+                            getManagerScheduleLessonAction(lesson)
                         "
                         :lesson="lesson"
-                        @select="emit('reschedule', lesson)"
+                        @select="emit('lesson-action', lesson)"
                     />
                 </div>
             </div>

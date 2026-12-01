@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BookOpen } from '@lucide/vue';
-import { canRescheduleLesson } from '~/utils/lessons/managerLessonEditability';
+import { getManagerScheduleLessonAction } from '~/utils/lessons/managerLessonEditability';
 import ManagerScheduleVehicleIcon from './ManagerScheduleVehicleIcon.vue';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import {
@@ -22,7 +22,7 @@ import { isInformationalTheoryScheduleBlock } from '~/utils/schedule/managerScho
 const props = withDefaults(
     defineProps<{
         lesson: ScheduleLessonItem;
-        requestReschedule?: (
+        requestLessonAction?: (
             lesson: ScheduleLessonItem,
             trigger: HTMLElement,
         ) => void;
@@ -36,7 +36,7 @@ const props = withDefaults(
     }>(),
     {
         showInstructorSubtitle: true,
-        requestReschedule: undefined,
+        requestLessonAction: undefined,
     },
 );
 
@@ -66,8 +66,8 @@ const isInformationalTheory = computed(() =>
                         :class="[
                             {
                                 'pr-8':
-                                    requestReschedule &&
-                                    canRescheduleLesson(lesson),
+                                    requestLessonAction &&
+                                    getManagerScheduleLessonAction(lesson),
                             },
                             lessonBlockClasses(lesson.type),
                             interactiveClasses,
@@ -134,6 +134,14 @@ const isInformationalTheory = computed(() =>
                             }}
                         </span>
                         <span
+                            v-if="
+                                !isScheduleInstructorEvent(lesson) &&
+                                lesson.status === 'NO_SHOW'
+                            "
+                            class="block text-xs font-medium"
+                            >Nieobecność kursanta</span
+                        >
+                        <span
                             v-if="isScheduleInstructorEvent(lesson)"
                             class="mt-0.5 block"
                         >
@@ -195,12 +203,12 @@ const isInformationalTheory = computed(() =>
                 </UiTooltipContent>
             </UiTooltip>
         </UiTooltipProvider>
-        <ManagerScheduleRescheduleButton
-            v-if="requestReschedule && canRescheduleLesson(lesson)"
+        <ManagerScheduleLessonActionButton
+            v-if="requestLessonAction && getManagerScheduleLessonAction(lesson)"
             compact
             :lesson="lesson"
             class="absolute top-0.5 right-0.5"
-            @select="requestReschedule"
+            @select="requestLessonAction"
         />
     </div>
 </template>

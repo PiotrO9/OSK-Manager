@@ -27,7 +27,7 @@ export interface ManagerSchoolScheduleCalendarGridLayout {
 }
 
 export interface ManagerSchoolScheduleCalendarBlockActions {
-    requestReschedule?: (
+    requestLessonAction?: (
         lesson: ScheduleLessonItem,
         trigger: HTMLElement,
     ) => void;
