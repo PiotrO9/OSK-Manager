@@ -114,6 +114,12 @@ const weekStart = defineModel<Date>('weekStart', {
                     :parent-error="errorMessage"
                     :student-rating-selection-enabled="isStudent"
                     :student-lesson-details-enabled="isStudent"
+                    :can-open-lesson-details="
+                        isStudent
+                            ? undefined
+                            : (lesson) =>
+                                  canOpenInstructorPracticeNote(lesson, now)
+                    "
                     :schedule-count-badge-label="
                         isStudent ? 'Pozycji' : 'Lekcji'
                     "
@@ -162,6 +168,10 @@ const weekStart = defineModel<Date>('weekStart', {
                     :is-loading="isLoading"
                     :error-message="errorMessage"
                     :saving-event-id="savingEventId"
+                    :now="now"
+                    @lesson-details-requested="
+                        $emit('lessonDetailsRequested', $event)
+                    "
                     @event-status-change="$emit('eventStatusChange', $event)"
                 />
             </div>

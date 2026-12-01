@@ -19,12 +19,14 @@ const props = withDefaults(
         items: readonly ScheduleLessonItem[];
         isLoading?: boolean;
         errorMessage?: string | null;
+        now: Date;
         savingEventId?: string | null;
     }>(),
     { isLoading: false, errorMessage: null, savingEventId: null },
 );
 
 const emit = defineEmits<{
+    'lesson-details-requested': [lesson: ScheduleLessonItem];
     'event-status-change': [payload: { id: string; status: string }];
 }>();
 
@@ -141,6 +143,15 @@ const groups = computed(() => buildStudentScheduleDayGroups(props.items));
                             :tone="getStudentScheduleStatusTone(item.status)"
                             subtle
                         />
+                        <UiButton
+                            v-if="canOpenInstructorPracticeNote(item, now)"
+                            size="sm"
+                            variant="outline"
+                            type="button"
+                            @click="emit('lesson-details-requested', item)"
+                        >
+                            Szczegóły jazdy
+                        </UiButton>
                     </div>
                 </li>
             </ul>

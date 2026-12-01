@@ -31,6 +31,7 @@ const props = withDefaults(
          */
         practicePrimaryLine?: 'student' | 'instructor';
         studentRatingSelectionEnabled?: boolean;
+        canOpenLessonDetails?: (lesson: ScheduleLessonItem) => boolean;
         studentLessonDetailsEnabled?: boolean;
         eventActionMode?: 'navigate' | 'select';
         showInstructorSubtitle?: boolean;
@@ -53,6 +54,7 @@ const props = withDefaults(
         practicePrimaryLine: 'student',
         studentRatingSelectionEnabled: false,
         studentLessonDetailsEnabled: false,
+        canOpenLessonDetails: undefined,
         eventActionMode: 'navigate',
         showInstructorSubtitle: true,
         showInstructorCount: true,

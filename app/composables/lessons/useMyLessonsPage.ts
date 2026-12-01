@@ -52,6 +52,16 @@ export function useMyLessonsPage() {
         () => session.value?.role?.trim().toUpperCase() === 'STUDENT',
     );
 
+    const isInstructor = computed(
+        () => session.value?.role?.trim().toUpperCase() === 'INSTRUCTOR',
+    );
+
+    watch(
+        () => session.value?.userId,
+        () => {
+            selectedLessonDetails.value = null;
+        },
+    );
     const pageDescription = computed(() =>
         isStudent.value
             ? 'Najbliższe jazdy, teoria i historia spotkań.'
@@ -137,7 +147,11 @@ export function useMyLessonsPage() {
     });
 
     function handleLessonDetailsRequested(lesson: ScheduleLessonItem): void {
-        if (isStudent.value) {
+        if (
+            isStudent.value ||
+            (isInstructor.value &&
+                canOpenInstructorPracticeNote(lesson, now.value))
+        ) {
             selectedLessonDetails.value = lesson;
         }
     }
@@ -225,6 +239,7 @@ export function useMyLessonsPage() {
         isRatingSubmitting,
         isRatingsDialogOpen,
         isStudent,
+        isInstructor,
         items,
         pageDescription,
         openRatingsDialog,

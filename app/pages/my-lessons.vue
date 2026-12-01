@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { appPaths } from '~~/shared/routing/appPaths';
 import { Plus, Star } from '@lucide/vue';
+import InstructorPracticeNoteDialog from '~/components/instructor/InstructorPracticeNoteDialog.vue';
 import StudentLessonRatingsDialog from '~/components/student/lesson-ratings/StudentLessonRatingsDialog.vue';
 
 definePageMeta({
@@ -91,6 +92,14 @@ const myLessons = useMyLessonsPage();
             "
             @cancel="myLessons.clearPendingCancelLesson"
             @confirm="myLessons.handleConfirmCancelLesson"
+        />
+        <InstructorPracticeNoteDialog
+            v-if="
+                myLessons.isInstructor.value &&
+                myLessons.selectedLessonDetails.value
+            "
+            :lesson="myLessons.selectedLessonDetails.value"
+            @close="myLessons.closeLessonDetails"
         />
         <StudentLessonDetailsDialog
             v-if="myLessons.isStudent.value"

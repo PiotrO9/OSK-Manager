@@ -42,6 +42,7 @@ export interface ManagerSchoolScheduleCalendarProps {
     emptyDayMessage?: string;
     practicePrimaryLine?: 'student' | 'instructor';
     studentRatingSelectionEnabled?: boolean;
+    canOpenLessonDetails?: (lesson: ScheduleLessonItem) => boolean;
     studentLessonDetailsEnabled?: boolean;
     eventActionMode?: 'navigate' | 'select';
     showInstructorSubtitle?: boolean;
@@ -50,9 +51,13 @@ export interface ManagerSchoolScheduleCalendarProps {
 }
 
 type ManagerSchoolScheduleCalendarResolvedProps = Required<
-    Omit<ManagerSchoolScheduleCalendarProps, 'weekStart'>
+    Omit<
+        ManagerSchoolScheduleCalendarProps,
+        'weekStart' | 'canOpenLessonDetails'
+    >
 > & {
     weekStart?: Date;
+    canOpenLessonDetails?: (lesson: ScheduleLessonItem) => boolean;
 };
 
 interface ManagerSchoolScheduleCalendarEmit {
@@ -157,12 +162,19 @@ export function useManagerSchoolScheduleCalendar(
         );
     }
 
+    function detailsEnabledFor(lesson: ScheduleLessonItem): boolean {
+        return (
+            props.studentLessonDetailsEnabled ||
+            Boolean(props.canOpenLessonDetails?.(lesson))
+        );
+    }
+
     function blockIsClickable(lesson: ScheduleLessonItem): boolean {
         return isManagerSchoolScheduleBlockClickable(lesson, {
             eventActionMode: props.eventActionMode,
             eventEditEnabled: props.eventEditEnabled,
             studentRatingSelectionEnabled: props.studentRatingSelectionEnabled,
-            studentLessonDetailsEnabled: props.studentLessonDetailsEnabled,
+            studentLessonDetailsEnabled: detailsEnabledFor(lesson),
         });
     }
 
@@ -171,7 +183,7 @@ export function useManagerSchoolScheduleCalendar(
             eventEditEnabled: props.eventEditEnabled,
             eventActionMode: props.eventActionMode,
             studentRatingSelectionEnabled: props.studentRatingSelectionEnabled,
-            studentLessonDetailsEnabled: props.studentLessonDetailsEnabled,
+            studentLessonDetailsEnabled: detailsEnabledFor(lesson),
             practicePrimaryLine: props.practicePrimaryLine,
         });
     }
@@ -181,7 +193,7 @@ export function useManagerSchoolScheduleCalendar(
             eventActionMode: props.eventActionMode,
             eventEditEnabled: props.eventEditEnabled,
             studentRatingSelectionEnabled: props.studentRatingSelectionEnabled,
-            studentLessonDetailsEnabled: props.studentLessonDetailsEnabled,
+            studentLessonDetailsEnabled: detailsEnabledFor(lesson),
         });
     }
 
@@ -191,10 +203,7 @@ export function useManagerSchoolScheduleCalendar(
         }
 
         if (
-            isStudentLessonDetailsSelectable(
-                lesson,
-                props.studentLessonDetailsEnabled,
-            )
+            isStudentLessonDetailsSelectable(lesson, detailsEnabledFor(lesson))
         ) {
             emit('lesson-details-requested', lesson);
 
