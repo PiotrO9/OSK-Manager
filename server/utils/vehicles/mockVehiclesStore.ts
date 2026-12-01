@@ -209,8 +209,8 @@ export function mockVehiclesUpdate(
         supportedCourseTypeIds?: string[];
         name: string;
         registrationNumber: string;
-        inspectionDate: string | null;
-        insuranceDate: string | null;
+        inspectionDate?: string | null;
+        insuranceDate?: string | null;
         modelYear: number | null;
         mileageKm: number | null;
     },
@@ -227,8 +227,13 @@ export function mockVehiclesUpdate(
 
     row.name = body.name;
     row.registrationNumber = body.registrationNumber;
-    row.inspectionDate = body.inspectionDate;
-    row.insuranceDate = body.insuranceDate;
+
+    if (body.inspectionDate !== undefined)
+        row.inspectionDate = body.inspectionDate;
+
+    if (body.insuranceDate !== undefined)
+        row.insuranceDate = body.insuranceDate;
+
     row.modelYear = body.modelYear;
     row.mileageKm = body.mileageKm;
     row.updatedAt = new Date().toISOString();

@@ -4,12 +4,17 @@ import { TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import type { RouteLocationRaw } from 'vue-router';
 import type { VehicleDetail } from '~/types/vehicles/vehicle';
 
-type VehicleDetailsTab = 'overview' | 'documents' | 'details';
+import type { VehicleHistoryDocuments } from '~~/shared/contracts/vehicleHistory';
 
+type VehicleDetailsTab = 'overview' | 'documents' | 'history' | 'details';
 const props = defineProps<{
     vehicle: VehicleDetail;
     backToListHref: RouteLocationRaw;
     editHref: RouteLocationRaw;
+}>();
+
+const emit = defineEmits<{
+    documentsChanged: [documents: VehicleHistoryDocuments];
 }>();
 
 const {
@@ -27,6 +32,7 @@ const {
 const tabs: Array<{ value: VehicleDetailsTab; label: string }> = [
     { value: 'overview', label: 'Przegląd' },
     { value: 'documents', label: 'Dokumenty' },
+    { value: 'history', label: 'Historia' },
     { value: 'details', label: 'Dane' },
 ];
 
@@ -34,6 +40,7 @@ const activeTab = shallowRef<VehicleDetailsTab>('overview');
 const visitedTabs = reactive<Record<VehicleDetailsTab, boolean>>({
     overview: true,
     documents: false,
+    history: false,
     details: false,
 });
 
@@ -52,11 +59,13 @@ watch(
         visitedTabs.overview = true;
         visitedTabs.documents = false;
         visitedTabs.details = false;
+        visitedTabs.history = false;
     },
 );
 
 function normalizeTab(value: string): VehicleDetailsTab {
-    if (value === 'documents' || value === 'details') return value;
+    if (value === 'documents' || value === 'history' || value === 'details')
+        return value;
 
     return 'overview';
 }
@@ -163,6 +172,22 @@ function handleTabChange(value: string | number): void {
                         <VehicleDocumentsTab
                             :deadline-items="deadlineItems"
                             :edit-href="props.editHref"
+                        />
+                    </section>
+
+                    <section
+                        v-if="visitedTabs.history"
+                        :id="getTabPanelId('history')"
+                        role="tabpanel"
+                        :aria-labelledby="getTabTriggerId('history')"
+                        :hidden="!isTabVisible('history')"
+                    >
+                        <VehicleHistoryTab
+                            :key="vehicle.id"
+                            :vehicle-id="vehicle.id"
+                            @documents-changed="
+                                emit('documentsChanged', $event)
+                            "
                         />
                     </section>
 

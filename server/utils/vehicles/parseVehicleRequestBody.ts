@@ -14,8 +14,8 @@ export interface ParsedVehicleWriteFields {
     supportedCourseTypeIds?: string[];
     name: string;
     registrationNumber: string;
-    inspectionDate: string | null;
-    insuranceDate: string | null;
+    inspectionDate?: string | null;
+    insuranceDate?: string | null;
     modelYear: number | null;
     mileageKm: number | null;
 }
@@ -121,8 +121,20 @@ export function parseVehicleWriteFields(
             : {}),
         name,
         registrationNumber,
-        inspectionDate: parseOptionalDateInput(vehicleBody.inspectionDate),
-        insuranceDate: parseOptionalDateInput(vehicleBody.insuranceDate),
+        ...('inspectionDate' in vehicleBody
+            ? {
+                  inspectionDate: parseOptionalDateInput(
+                      vehicleBody.inspectionDate,
+                  ),
+              }
+            : {}),
+        ...('insuranceDate' in vehicleBody
+            ? {
+                  insuranceDate: parseOptionalDateInput(
+                      vehicleBody.insuranceDate,
+                  ),
+              }
+            : {}),
         modelYear,
         mileageKm,
     };

@@ -35,27 +35,11 @@ export default defineEventHandler(async (event) => {
 
     return executeBffAdapter(event, {
         upstream: ({ upstreamBase }) =>
-            bffUpstreamVehiclesUpdate(event, upstreamBase, id, {
-                supportedCourseTypeIds: fields.supportedCourseTypeIds,
-                name: fields.name,
-                registrationNumber: fields.registrationNumber,
-                inspectionDate: fields.inspectionDate,
-                insuranceDate: fields.insuranceDate,
-                modelYear: fields.modelYear,
-                mileageKm: fields.mileageKm,
-            }),
+            bffUpstreamVehiclesUpdate(event, upstreamBase, id, fields),
         mock: async () => {
             await requireManagerFromCookie(event);
 
-            return bffMockVehiclesUpdate(id, {
-                supportedCourseTypeIds: fields.supportedCourseTypeIds,
-                name: fields.name,
-                registrationNumber: fields.registrationNumber,
-                inspectionDate: fields.inspectionDate,
-                insuranceDate: fields.insuranceDate,
-                modelYear: fields.modelYear,
-                mileageKm: fields.mileageKm,
-            });
+            return bffMockVehiclesUpdate(id, fields);
         },
     });
 });

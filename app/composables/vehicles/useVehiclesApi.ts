@@ -22,7 +22,9 @@ import { parseVehicleUpdatedAt } from '~/types/vehicles/vehicle';
 
 export type VehicleCreateBody = VehicleWritePayload & { schoolId: string };
 
-export type VehicleUpdateBody = VehicleWritePayload;
+type DocumentFields = 'inspectionDate' | 'insuranceDate';
+export type VehicleUpdateBody = Omit<VehicleWritePayload, DocumentFields> &
+    Partial<Pick<VehicleWritePayload, DocumentFields>>;
 
 export interface VehicleStatusUpdateBody {
     status: VehicleStatus;

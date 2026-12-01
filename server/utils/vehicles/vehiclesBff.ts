@@ -16,8 +16,8 @@ export interface BffVehiclePatchBody {
     supportedCourseTypeIds?: string[];
     name: string;
     registrationNumber: string;
-    inspectionDate: string | null;
-    insuranceDate: string | null;
+    inspectionDate?: string | null;
+    insuranceDate?: string | null;
     modelYear: number | null;
     mileageKm: number | null;
 }

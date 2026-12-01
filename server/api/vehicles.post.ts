@@ -49,8 +49,8 @@ export default defineEventHandler(async (event) => {
                 supportedCourseTypeIds: fields.supportedCourseTypeIds,
                 name: fields.name,
                 registrationNumber: fields.registrationNumber,
-                inspectionDate: fields.inspectionDate,
-                insuranceDate: fields.insuranceDate,
+                inspectionDate: fields.inspectionDate ?? null,
+                insuranceDate: fields.insuranceDate ?? null,
                 modelYear: fields.modelYear,
                 mileageKm: fields.mileageKm,
             }),
@@ -62,8 +62,8 @@ export default defineEventHandler(async (event) => {
                 supportedCourseTypeIds: fields.supportedCourseTypeIds,
                 name: fields.name,
                 registrationNumber: fields.registrationNumber,
-                inspectionDate: fields.inspectionDate,
-                insuranceDate: fields.insuranceDate,
+                inspectionDate: fields.inspectionDate ?? null,
+                insuranceDate: fields.insuranceDate ?? null,
                 modelYear: fields.modelYear,
                 mileageKm: fields.mileageKm,
             });
@@ -72,6 +72,7 @@ export default defineEventHandler(async (event) => {
 
     if (getHeader(event, 'prefer') === 'return=minimal') {
         setResponseHeader(event, 'Preference-Applied', 'return=minimal');
+
         return { success: true };
     }
 

@@ -227,7 +227,17 @@ export function useVehicleEditPage() {
         photoUploadError.value = null;
 
         try {
-            const updatedVehicle = await updateVehicle(id, payload);
+            const { inspectionDate, insuranceDate, ...otherFields } = payload;
+            const original = vehicleDetail.value;
+            const updatedVehicle = await updateVehicle(id, {
+                ...otherFields,
+                ...(inspectionDate !== original?.inspectionDate && {
+                    inspectionDate,
+                }),
+                ...(insuranceDate !== original?.insuranceDate && {
+                    insuranceDate,
+                }),
+            });
 
             vehicleDetail.value = {
                 ...updatedVehicle,

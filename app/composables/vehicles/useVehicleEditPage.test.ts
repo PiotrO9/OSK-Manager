@@ -136,6 +136,33 @@ describe('useVehicleEditPage', () => {
         expect(navigateTo).toHaveBeenCalledWith('/pojazdy');
     });
 
+    it('sends an explicitly cleared deadline and omits the untouched deadline', async () => {
+        installVehicleEditPageGlobals({ params: { id: 'vehicle-1' } });
+        fetchVehicleById.mockResolvedValue({
+            ...vehicle(),
+            inspectionDate: '2027-01-02',
+            insuranceDate: '2027-06-02',
+        });
+        const { useVehicleEditPage } = await import('./useVehicleEditPage');
+        const page = useVehicleEditPage();
+
+        await vi.waitFor(() =>
+            expect(page.initialVehicle.value?.id).toBe('vehicle-1'),
+        );
+        await page.handleVehicleSubmit({
+            name: 'Toyota',
+            registrationNumber: 'KR12345',
+            modelYear: 2020,
+            mileageKm: 10,
+            inspectionDate: null,
+            insuranceDate: '2027-06-02',
+        });
+        const [, patch] = updateVehicle.mock.calls[0]!;
+
+        expect(patch.inspectionDate).toBeNull();
+        expect(patch).not.toHaveProperty('insuranceDate');
+    });
+
     it('loads edit data from the details endpoint without fetching the full list', async () => {
         installVehicleEditPageGlobals({
             params: { id: 'vehicle-1' },

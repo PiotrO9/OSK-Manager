@@ -132,6 +132,9 @@ onMounted(() => {
             :vehicle="vehicle"
             :back-to-list-href="backToListHref"
             :edit-href="editHref"
+            @documents-changed="
+                vehicle && (vehicle = { ...vehicle, ...$event })
+            "
         />
     </div>
 </template>
