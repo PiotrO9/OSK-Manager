@@ -5,7 +5,10 @@ import {
     parseRefreshFromSetCookieLines,
 } from '~~/server/utils/upstream/upstreamCookies';
 import { parseBackendEnvelopeFromResponseText } from '~~/server/utils/upstream/upstreamEnvelope';
-import { upstreamRequest } from '~~/server/utils/upstream/upstreamRequest';
+import {
+    upstreamCsvResponse,
+    upstreamRequest,
+} from '~~/server/utils/upstream/upstreamRequest';
 import {
     bffUpstreamRefresh,
     bffUpstreamResolveSession,
@@ -109,6 +112,59 @@ describe('parseBackendEnvelopeFromResponseText', () => {
 });
 
 describe('upstreamRequest', () => {
+    it('passes through CSV bytes including the BOM and the upstream filename', async () => {
+        const { event } = mockEvent();
+        const bytes = new TextEncoder().encode('\uFEFFData;Początek\r\n');
+        const response = await upstreamCsvResponse(
+            event,
+            'https://api.example.test',
+            {
+                path: '/instructors/me/monthly-report',
+                fallbackError: 'CSV',
+                fetchImpl: async (_url, init) => {
+                    expect(
+                        new Headers(init?.headers).get('authorization'),
+                    ).toBe('Bearer access');
+
+                    return new Response(bytes, {
+                        headers: {
+                            'Content-Type': 'text/csv; charset=utf-8',
+                            'Content-Disposition':
+                                'attachment; filename="raport.csv"',
+                        },
+                    });
+                },
+            },
+        );
+
+        expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+        expect(response.headers.get('content-disposition')).toContain(
+            'raport.csv',
+        );
+    });
+
+    it('propagates stale report conflicts instead of downloading an error envelope', async () => {
+        const { event } = mockEvent();
+
+        await expect(
+            upstreamCsvResponse(event, 'https://api.example.test', {
+                path: '/instructors/me/monthly-report',
+                fallbackError: 'CSV',
+                fetchImpl: async () =>
+                    jsonResponse(
+                        {
+                            success: false,
+                            error: 'Odśwież raport',
+                            code: 'MONTHLY_REPORT_CHANGED',
+                        },
+                        { status: 409 },
+                    ),
+            }),
+        ).rejects.toMatchObject({
+            statusCode: 409,
+            data: { code: 'MONTHLY_REPORT_CHANGED' },
+        });
+    });
     it('allows disabling secure cookies for HTTP homelab deployments', () => {
         vi.stubEnv('NODE_ENV', 'production');
         vi.stubEnv('NUXT_COOKIE_SECURE', 'false');

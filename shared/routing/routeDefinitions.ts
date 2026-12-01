@@ -37,6 +37,12 @@ export const routeDefinitions = [
         file: 'events/index.vue',
     },
     {
+        key: 'myMonthlyReport',
+        en: '/my-monthly-report',
+        pl: '/moje-rozliczenie',
+        file: 'my-monthly-report.vue',
+    },
+    {
         key: 'myLessons',
         en: '/my-lessons',
         pl: '/moje-lekcje',
@@ -155,6 +161,12 @@ export const routeDefinitions = [
         en: '/manager/instructors/:id',
         pl: '/menedzer/instruktorzy/:id',
         file: 'manager/instructors/[id]/index.vue',
+    },
+    {
+        key: 'managerInstructorMonthlyReport',
+        en: '/manager/instructors/:id/monthly-report',
+        pl: '/menedzer/instruktorzy/:id/rozliczenie',
+        file: 'manager/instructors/[id]/monthly-report.vue',
     },
     {
         key: 'managerInstructorAvailability',

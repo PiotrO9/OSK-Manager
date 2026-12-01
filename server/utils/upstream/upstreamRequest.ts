@@ -25,11 +25,11 @@ function clearUnauthorizedCookies(
     }
 }
 
-export async function upstreamRequest<T = unknown>(
+async function fetchUpstreamResponse(
     event: H3Event,
     upstreamBase: string,
     options: UpstreamRequestOptions,
-): Promise<UpstreamRequestResult<T>> {
+): Promise<Response> {
     const headers: Record<string, string> = { ...options.headers };
 
     if (options.auth !== false) {
@@ -75,6 +75,14 @@ export async function upstreamRequest<T = unknown>(
         });
     }
 
+    return res;
+}
+
+async function readUpstreamEnvelope<T>(
+    event: H3Event,
+    res: Response,
+    options: UpstreamRequestOptions,
+): Promise<UpstreamRequestResult<T>> {
     const text = await res.text();
     const envelope = parseBackendEnvelopeFromResponseText<T>(res, text, {
         fallbackError: options.fallbackError,
@@ -123,4 +131,36 @@ export async function upstreamRequest<T = unknown>(
         envelope,
         data: envelope.data,
     };
+}
+
+export async function upstreamRequest<T = unknown>(
+    event: H3Event,
+    upstreamBase: string,
+    options: UpstreamRequestOptions,
+): Promise<UpstreamRequestResult<T>> {
+    const response = await fetchUpstreamResponse(event, upstreamBase, options);
+
+    return readUpstreamEnvelope<T>(event, response, options);
+}
+
+export async function upstreamCsvResponse(
+    event: H3Event,
+    upstreamBase: string,
+    options: UpstreamRequestOptions,
+): Promise<Response> {
+    const response = await fetchUpstreamResponse(event, upstreamBase, options);
+
+    if (!response.ok) await readUpstreamEnvelope(event, response, options);
+
+    if (
+        response.headers.get('content-type')?.split(';')[0]?.trim() !==
+        'text/csv'
+    ) {
+        throw createError({
+            statusCode: 502,
+            message: 'Serwer zwrócił nieprawidłowy format pliku.',
+        });
+    }
+
+    return response;
 }

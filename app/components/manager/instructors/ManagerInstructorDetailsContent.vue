@@ -122,6 +122,16 @@ function handleTabChange(value: string | number): void {
             eyebrow="Instruktor"
         >
             <template #actions>
+                <UiButton as-child variant="outline">
+                    <NuxtLink
+                        :to="
+                            appPaths.managerInstructorMonthlyReport(
+                                props.instructor.id,
+                            )
+                        "
+                        >Rozliczenie miesiąca</NuxtLink
+                    >
+                </UiButton>
                 <UiButton
                     as-child
                     variant="outline"

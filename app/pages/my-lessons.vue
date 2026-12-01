@@ -28,6 +28,15 @@ const myLessons = useMyLessonsPage();
                     class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end"
                 >
                     <UiButton
+                        v-if="myLessons.isInstructor.value"
+                        variant="outline"
+                        as-child
+                    >
+                        <NuxtLink :to="appPaths.myMonthlyReport()"
+                            >Rozliczenie miesiąca</NuxtLink
+                        >
+                    </UiButton>
+                    <UiButton
                         v-if="myLessons.isStudent.value"
                         type="button"
                         variant="outline"

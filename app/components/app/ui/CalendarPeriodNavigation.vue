@@ -6,7 +6,7 @@ const props = withDefaults(
         isLoading: boolean;
         periodLabel: string;
         compact?: boolean;
-        mode?: 'week' | 'day';
+        mode?: 'week' | 'day' | 'month';
         previousDisabled?: boolean;
         nextDisabled?: boolean;
     }>(),
@@ -28,6 +28,19 @@ const emit = defineEmits<{
 const displayLabel = computed(() =>
     props.periodLabel.replace(/(\d)\s*[-–]\s*(\d)/, '$1\u202f–\u202f$2'),
 );
+const navigationLabels = {
+    day: ['Przejdź między dniami', 'Poprzedni dzień', 'Następny dzień'],
+    week: [
+        'Przejdź między tygodniami',
+        'Poprzedni tydzień',
+        'Następny tydzień',
+    ],
+    month: [
+        'Przejdź między miesiącami',
+        'Poprzedni miesiąc',
+        'Następny miesiąc',
+    ],
+} as const;
 </script>
 
 <template>
@@ -35,20 +48,14 @@ const displayLabel = computed(() =>
         class="border-border bg-background inline-flex w-full items-center justify-self-center overflow-hidden rounded-lg border shadow-xs sm:col-start-2 sm:w-auto"
         :class="props.compact ? 'h-9' : 'h-10'"
         role="group"
-        :aria-label="
-            mode === 'day'
-                ? 'Przejdź między dniami'
-                : 'Przejdź między tygodniami'
-        "
+        :aria-label="navigationLabels[mode][0]"
     >
         <UiButton
             type="button"
             variant="ghost"
             size="sm"
             class="border-border h-full shrink-0 rounded-none border-r px-2.5"
-            :aria-label="
-                mode === 'day' ? 'Poprzedni dzień' : 'Poprzedni tydzień'
-            "
+            :aria-label="navigationLabels[mode][1]"
             :disabled="props.isLoading || props.previousDisabled"
             @click="emit('previous', $event)"
             @keydown="emit('previousKeydown', $event)"
@@ -71,7 +78,7 @@ const displayLabel = computed(() =>
             variant="ghost"
             size="sm"
             class="border-border h-full shrink-0 rounded-none border-l px-2.5"
-            :aria-label="mode === 'day' ? 'Następny dzień' : 'Następny tydzień'"
+            :aria-label="navigationLabels[mode][2]"
             :disabled="props.isLoading || props.nextDisabled"
             @click="emit('next', $event)"
             @keydown="emit('nextKeydown', $event)"

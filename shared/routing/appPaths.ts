@@ -8,6 +8,7 @@ export const appPaths = {
     account: () => buildRoutePath('account'),
     events: () => buildRoutePath('events'),
     myLessons: () => buildRoutePath('myLessons'),
+    myMonthlyReport: () => buildRoutePath('myMonthlyReport'),
     myCourses: () => buildRoutePath('myCourses'),
     myPayments: () => buildRoutePath('myPayments'),
     myReviews: () => buildRoutePath('myReviews'),
@@ -31,6 +32,8 @@ export const appPaths = {
     managerInstructorNew: () => buildRoutePath('managerInstructorNew'),
     managerInstructor: (id: string) =>
         buildRoutePath('managerInstructor', { id }),
+    managerInstructorMonthlyReport: (id: string) =>
+        buildRoutePath('managerInstructorMonthlyReport', { id }),
     managerInstructorAvailability: (id: string) =>
         buildRoutePath('managerInstructorAvailability', { id }),
     managerInstructorSchedule: (id: string) =>
