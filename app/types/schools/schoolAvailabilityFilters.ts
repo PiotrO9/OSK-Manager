@@ -14,6 +14,7 @@ export interface SchoolAvailabilitySlotsQueryFilters {
     weekdays?: number[];
     /** 15–240; domyślnie po stronie BE z ustawień szkoły. */
     slotDurationMinutes?: number;
+    includeVehicleConflicts?: boolean;
     courseId?: string;
     studentUserId?: string;
     /** MVP: może nie wpływać na wynik na BE. */

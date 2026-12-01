@@ -18,6 +18,7 @@ import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 import type { RescheduledLesson } from '~/composables/lessons/useManagerLessonReschedule';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import { getManagerScheduleLessonAction } from '~/utils/lessons/managerLessonEditability';
+import { getPlanningDurationOptions } from '~/utils/schedule/planningDuration';
 
 definePageMeta({
     layout: 'app-shell',
@@ -42,6 +43,27 @@ const availableMinutes = computed(() =>
         ? (summary.value.remainingMinutes ?? 0)
         : 0,
 );
+
+const chosenMinutes = ref<number>();
+const durationOptions = computed(() =>
+    getPlanningDurationOptions(
+        summary.value?.planningDuration,
+        availableMinutes.value,
+    ),
+);
+const durationMinutes = computed(() => {
+    const options = durationOptions.value;
+    const preferred =
+        chosenMinutes.value ?? summary.value?.planningDuration?.defaultMinutes;
+
+    if (preferred === undefined) return undefined;
+
+    return options.findLast((minutes) => minutes <= preferred) ?? options[0];
+});
+
+watch([() => intent.value?.courseId, () => intent.value?.studentUserId], () => {
+    chosenMinutes.value = undefined;
+});
 
 function recordBooking(booking: LessonBookingPeriod) {
     lastBooked.value = booking;
@@ -356,10 +378,13 @@ usePageMeta({
             v-if="intent"
             :intent="intent"
             :summary="summary"
+            :duration-options="durationOptions"
+            :duration-minutes="durationMinutes"
             :loading="balanceLoading"
             :error="balanceError"
             :last-booked="lastBooked"
             :uncertain="uncertain"
+            @update:duration-minutes="chosenMinutes = $event"
             @retry="refreshBalance"
             @refresh-schedule="refreshPlanning"
             @finish="finishPlanning"
@@ -408,6 +433,7 @@ usePageMeta({
                 :target="intent ?? undefined"
                 :lesson-actions-enabled="!intent"
                 :remaining-minutes="availableMinutes"
+                :slot-duration-minutes="durationMinutes"
                 @lesson-action-requested="openLessonAction"
                 @booked="recordBooking"
                 @unavailable="refreshBalance"

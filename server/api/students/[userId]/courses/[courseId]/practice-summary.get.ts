@@ -56,6 +56,13 @@ export default defineEventHandler(async (event) => {
                     scheduledMinutes: isPractice ? 0 : null,
                     pendingSettlementMinutes: isPractice ? 0 : null,
                     noShowMinutes: isPractice ? 0 : null,
+                    planningDuration: isPractice
+                        ? {
+                              defaultMinutes: 60,
+                              minMinutes: 60,
+                              maxMinutes: 120,
+                          }
+                        : null,
                     remainingMinutes: totalMinutes,
                 },
             };

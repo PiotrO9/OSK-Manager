@@ -98,6 +98,55 @@ describe('school day timeline', () => {
         expect(day.selectableSlots).toEqual([]);
         expect(day.columns[1]?.failed).toBe(true);
     });
+    it('shows vehicle conflicts in time order on mobile and in the instructor column without making them bookable', () => {
+        const blocked: SchoolAvailabilitySlot = {
+            ...slot(jan),
+            endTime: '16:30',
+            availability: 'blocked',
+            reasonCode: 'NO_VEHICLE_FOR_FULL_SLOT',
+        };
+        const available: SchoolAvailabilitySlot = {
+            ...slot(anna),
+            startTime: '16:00',
+            endTime: '17:30',
+            availability: 'available',
+        };
+        const day = buildSchoolDay(
+            date,
+            schedule,
+            [available, blocked],
+            now,
+            90,
+        );
+
+        expect(day.visibleSlots).toEqual([blocked, available]);
+        expect(day.selectableSlots).toEqual([available]);
+        expect(
+            day.columns.find((column) => column.instructor.id === jan.id)
+                ?.entries,
+        ).toEqual([
+            expect.objectContaining({ slot: blocked, time: '15:00–16:30' }),
+        ]);
+        expect(
+            buildSchoolDay(date, schedule, [blocked], now, 60).visibleSlots,
+        ).toEqual([]);
+        expect(
+            buildSchoolDay(
+                date,
+                schedule,
+                [blocked],
+                Date.parse('2026-07-13T13:00:00Z'),
+            ).visibleSlots,
+        ).toEqual([]);
+        expect(
+            buildSchoolDay(
+                date,
+                { ...schedule, failedInstructorIds: [jan.id] },
+                [blocked],
+                now,
+            ).visibleSlots,
+        ).toEqual([]);
+    });
     it('shares the exact minute limit between the list and the grid', () => {
         const options = [slot(), { ...slot(), endTime: '16:30' }];
         const day = buildSchoolDay(date, schedule, options, now, 60);

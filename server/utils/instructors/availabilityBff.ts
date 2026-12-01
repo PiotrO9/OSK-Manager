@@ -39,6 +39,8 @@ export interface SlotsEntryResponse {
 }
 
 export interface SchoolSlotsEntryResponse {
+    availability?: 'available' | 'blocked';
+    reasonCode?: 'NO_VEHICLE_FOR_FULL_SLOT';
     instructorId: string;
     instructorFirstName: string;
     instructorLastName: string;

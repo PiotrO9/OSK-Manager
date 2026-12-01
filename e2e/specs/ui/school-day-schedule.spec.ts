@@ -110,6 +110,10 @@ async function mockDay(page: Page, conflict = false) {
                               instructorLastName: jan.lastName,
                               startTime: '15:00',
                               endTime: '16:00',
+                              ...(query.get('includeVehicleConflicts') ===
+                              'true'
+                                  ? { availability: 'available' }
+                                  : {}),
                               date,
                           },
                       ]
@@ -293,6 +297,11 @@ async function mockStudentCard(
                     data: {
                         courseId: historical ? historicalCourseId : courseId,
                         totalMinutes: 1800,
+                        planningDuration: {
+                            defaultMinutes: 60,
+                            minMinutes: 60,
+                            maxMinutes: 120,
+                        },
                         completedMinutes,
                         scheduledMinutes,
                         pendingSettlementMinutes: 0,
@@ -457,7 +466,14 @@ const planningSlots = [
 
 type PlanningSlot = (typeof planningSlots)[number];
 
-async function mockPlanning(page: Page) {
+function planningSlotMinutes(slot: PlanningSlot) {
+    const start = Date.parse(`${slot.date}T${slot.startTime}:00Z`);
+    const end = Date.parse(`${slot.date}T${slot.endTime}:00Z`);
+
+    return (end - start) / 60_000;
+}
+
+async function mockPlanning(page: Page, defaultMinutes = 60) {
     const day = await mockDay(page);
 
     await mockStudentCard(page, () => false);
@@ -478,12 +494,15 @@ async function mockPlanning(page: Page) {
                 .filter(
                     (slot) =>
                         slot.date === query.get('dateFrom') &&
+                        planningSlotMinutes(slot) ===
+                            Number(query.get('slotDurationMinutes')) &&
                         !saved.some((lesson) =>
                             lesson.startTime.startsWith(slot.date),
                         ),
                 )
                 .map((slot) => ({
                     ...slot,
+                    availability: 'available',
                     instructorId: jan.id,
                     instructorFirstName: jan.firstName,
                     instructorLastName: jan.lastName,
@@ -517,6 +536,11 @@ async function mockPlanning(page: Page) {
                     data: {
                         courseId,
                         totalMinutes: 600,
+                        planningDuration: {
+                            defaultMinutes,
+                            minMinutes: 60,
+                            maxMinutes: 120,
+                        },
                         completedMinutes: 0,
                         scheduledMinutes,
                         pendingSettlementMinutes: 0,
@@ -594,6 +618,10 @@ async function openPlanning(page: Page) {
 }
 
 async function reserveTargetSlot(page: Page, slot: PlanningSlot) {
+    await page
+        .getByRole('combobox', { name: 'Czas jazdy' })
+        .selectOption(String(planningSlotMinutes(slot)));
+
     if (slot.date !== date) {
         await page
             .getByRole('button', { name: 'Wybierz dzień w kalendarzu' })
@@ -723,6 +751,139 @@ test('OSK-6: utrata odpowiedzi na zapis pozwala ponowić wyłącznie odczyt', as
     ).toHaveCount(0);
     expect(attempts).toBe(1);
 });
+
+for (const { width, conflict } of [
+    { width: 390, conflict: false },
+    { width: 1440, conflict: false },
+    { width: 1440, conflict: true },
+]) {
+    test.describe(`OSK-7: ${conflict ? 'konflikt auta' : 'zapis jazdy'} (${width}px)`, () => {
+        const mobile = width === 390;
+
+        test.use({ hasTouch: mobile, viewport: { width, height: 900 } });
+        test('zmiana z 90 na 60 minut', async ({ page }) => {
+            const state = await mockPlanning(page, 90);
+
+            await page.route(
+                '**/api/driving-schools/*/availability/slots?*',
+                (route) => {
+                    const query = new URL(route.request().url()).searchParams;
+
+                    expect(query.get('studentUserId')).toBe(student.userId);
+                    expect(query.get('courseId')).toBe(courseId);
+                    expect(query.get('includeVehicleConflicts')).toBe('true');
+                    const minutes = query.get('slotDurationMinutes');
+
+                    expect(['60', '90']).toContain(minutes);
+                    const blocked =
+                        minutes === '90' ||
+                        (conflict && state.attempts.length > 0);
+                    const slot = {
+                        instructorId: jan.id,
+                        instructorFirstName: jan.firstName,
+                        instructorLastName: jan.lastName,
+                        date,
+                        startTime: '10:00',
+                        endTime: minutes === '90' ? '11:30' : '11:00',
+                        ...(blocked
+                            ? {
+                                  availability: 'blocked',
+                                  reasonCode: 'NO_VEHICLE_FOR_FULL_SLOT',
+                              }
+                            : { availability: 'available' }),
+                    };
+                    const slots = state.saved.length ? [] : [slot];
+
+                    return route.fulfill({
+                        json: {
+                            success: true,
+                            data: { slots, total: slots.length },
+                        },
+                    });
+                },
+            );
+
+            const planning = await openPlanning(page);
+            const duration = planning.getByRole('combobox', {
+                name: 'Czas jazdy',
+            });
+            const reason = page
+                .getByText('Brak auta kat. B na pełne 90 min', { exact: false })
+                .filter({ visible: true });
+
+            await expect(duration).toHaveValue('90');
+            await expect(reason).toBeVisible();
+
+            if (mobile) await reason.tap();
+            else await reason.click();
+
+            const blockedGroup = page.getByRole('group', {
+                name: /10:00–11:30.*Jan Kowalski.*Brak auta kat\. B/,
+            });
+
+            await blockedGroup.focus();
+            await expect(blockedGroup).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(page.getByRole('dialog')).toHaveCount(0);
+            await expect(
+                page.getByRole('button', { name: /10:00–11:30/ }),
+            ).toHaveCount(0);
+            await duration.selectOption('60');
+            const available = page.getByRole('button', {
+                name: '10:00–11:00 · Jan Kowalski',
+            });
+
+            await expect(available).toBeVisible();
+            await expect(reason).toHaveCount(0);
+
+            if (mobile) await available.tap();
+            else {
+                await available.focus();
+                await page.keyboard.press('Enter');
+            }
+
+            const dialog = page.getByRole('dialog', {
+                name: 'Rezerwuj lekcję',
+            });
+
+            await expect(dialog).toContainText('10:00–11:00');
+            await dialog.locator('#lesson-booking-vehicle').click();
+            await page.getByRole('option', { name: /Toyota Yaris/ }).click();
+
+            if (conflict) state.conflictNext();
+
+            await dialog
+                .getByRole('button', { name: 'Zarezerwuj lekcję' })
+                .click();
+
+            if (conflict) {
+                await expect(dialog).toContainText('Termin został zajęty');
+                await page.keyboard.press('Escape');
+                await expect(
+                    page
+                        .getByText('Brak auta kat. B na pełne 60 min', {
+                            exact: false,
+                        })
+                        .filter({ visible: true }),
+                ).toBeVisible();
+                await expect(available).toHaveCount(0);
+                expect(state.saved).toHaveLength(0);
+                expect(state.attempts).toHaveLength(1);
+
+                return;
+            }
+
+            await expect(planning).toContainText('Zapisano jazdę');
+            expect(state.saved).toHaveLength(1);
+            expect(Date.parse(state.saved[0]!.startTime)).toBe(
+                Date.parse(`${date}T08:00:00Z`),
+            );
+            expect(Date.parse(state.saved[0]!.endTime)).toBe(
+                Date.parse(`${date}T09:00:00Z`),
+            );
+        });
+    });
+}
 
 test.beforeEach(async ({ context, baseURL }) => {
     await authenticateMockUser(context, baseURL!, 'MANAGER');

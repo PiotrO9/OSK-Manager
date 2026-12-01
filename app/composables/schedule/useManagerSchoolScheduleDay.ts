@@ -51,6 +51,7 @@ export function useManagerSchoolScheduleDay(
     date: () => string,
     target: () => StudentCourseBookingTarget | undefined = () => undefined,
     remainingMinutes: () => number | undefined = () => undefined,
+    slotDurationMinutes: () => number | undefined = () => undefined,
 ) {
     const { fetchSlots } = useSchoolAvailabilitySlotsApi();
     const schedule = shallowRef<SchoolDaySchedule>(emptySchedule);
@@ -82,6 +83,7 @@ export function useManagerSchoolScheduleDay(
         const selectedSchool = schoolId();
         const selectedDate = date();
         const bookingTarget = target();
+        const duration = slotDurationMinutes();
         const params = new URLSearchParams({
             dateFrom: selectedDate,
             dateTo: selectedDate,
@@ -96,23 +98,30 @@ export function useManagerSchoolScheduleDay(
                 `/api/driving-schools/${encodeURIComponent(selectedSchool)}/schedule?${params}`,
                 { signal, fallbackMessage: 'Nie udało się pobrać grafiku.' },
             ),
-            loadDaySlotPages(
-                (offset) =>
-                    fetchSlots(
-                        selectedSchool,
-                        selectedDate,
-                        selectedDate,
-                        {
-                            limit: 500,
-                            offset,
-                            sort: 'startTime',
-                            courseId: bookingTarget?.courseId,
-                            studentUserId: bookingTarget?.studentUserId,
-                        },
-                        { signal },
-                    ),
-                signal,
-            ),
+            bookingTarget && duration === undefined
+                ? []
+                : loadDaySlotPages(
+                      (offset) =>
+                          fetchSlots(
+                              selectedSchool,
+                              selectedDate,
+                              selectedDate,
+                              {
+                                  limit: 500,
+                                  offset,
+                                  sort: 'startTime',
+                                  courseId: bookingTarget?.courseId,
+                                  studentUserId: bookingTarget?.studentUserId,
+                                  ...(bookingTarget && {
+                                      includeVehicleConflicts: true,
+                                      slotDurationMinutes: duration,
+                                      lessonType: 'PRACTICE' as const,
+                                  }),
+                              },
+                              { signal },
+                          ),
+                      signal,
+                  ),
         ]);
 
         if (signal.aborted) return;
@@ -173,10 +182,34 @@ export function useManagerSchoolScheduleDay(
             date,
             () => target()?.studentUserId,
             () => target()?.courseId,
+            slotDurationMinutes,
         ],
-        () => {
-            bookingOpen.value = false;
-            booking.value = null;
+        (
+            [school, day, student, course, minutes],
+            [oldSchool, oldDay, oldStudent, oldCourse],
+        ) => {
+            // A balance refresh temporarily clears the duration. Keep the dialog's
+            // server error visible if it still refers to the same booking.
+            const current = booking.value;
+            const start =
+                current && polishSlotToIso(current.date, current.startTime);
+            const end =
+                current && polishSlotToIso(current.date, current.endTime);
+
+            if (
+                school !== oldSchool ||
+                day !== oldDay ||
+                student !== oldStudent ||
+                course !== oldCourse ||
+                (minutes !== undefined &&
+                    start &&
+                    end &&
+                    Date.parse(end) - Date.parse(start) !== minutes * 60_000)
+            ) {
+                bookingOpen.value = false;
+                booking.value = null;
+            }
+
             schedule.value = emptySchedule;
             slots.value = [];
             void reload();

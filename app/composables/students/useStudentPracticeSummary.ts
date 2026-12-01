@@ -1,5 +1,6 @@
 import { computed, shallowRef, watch } from 'vue';
 import type { StudentDetail } from '~/types/students/student';
+import type { PlanningDurationPolicy } from '~/utils/schedule/planningDuration';
 
 export interface StudentPracticeSummary {
     courseId: string;
@@ -9,6 +10,7 @@ export interface StudentPracticeSummary {
     scheduledMinutes: number | null;
     pendingSettlementMinutes: number | null;
     noShowMinutes: number | null;
+    planningDuration?: PlanningDurationPolicy | null;
     remainingMinutes: number | null;
 }
 

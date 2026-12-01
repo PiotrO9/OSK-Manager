@@ -58,6 +58,7 @@ describe('school day availability pagination', () => {
                     () => slot.date,
                     () => ({ courseId: 'other-course', studentUserId: 'user' }),
                     () => 60,
+                    () => 60,
                 ),
             )!;
 
@@ -67,6 +68,8 @@ describe('school day availability pagination', () => {
                     expect.objectContaining({
                         offset,
                         courseId: 'other-course',
+                        includeVehicleConflicts: true,
+                        slotDurationMinutes: 60,
                         studentUserId: 'user',
                     }),
                 ),
@@ -112,6 +115,54 @@ describe('school day availability pagination', () => {
             expect(model.day.value.columns.map((c) => c.instructor.id)).toEqual(
                 ['B'],
             );
+        } finally {
+            scope.stop();
+            vi.unstubAllGlobals();
+        }
+    });
+    it('ignores a late 90-minute result after switching to 60 minutes', async () => {
+        const date = '2099-07-13';
+        const duration = ref(90);
+        const slow = Promise.withResolvers<{
+            slots: (typeof slot)[];
+            total: number;
+        }>();
+        const available = { ...slot, date, availability: 'available' as const };
+
+        fetchSlots.mockClear();
+        fetchSlots
+            .mockReturnValueOnce(slow.promise)
+            .mockResolvedValueOnce({ slots: [available], total: 1 });
+        vi.stubGlobal(
+            'requestBffData',
+            vi.fn().mockResolvedValue({
+                instructors: [{ id: 'i', firstName: 'Jan', lastName: 'Test' }],
+                items: [],
+                failedInstructorIds: [],
+            }),
+        );
+        const scope = effectScope();
+
+        try {
+            const model = scope.run(() =>
+                useManagerSchoolScheduleDay(
+                    () => 'school',
+                    () => date,
+                    () => ({ studentUserId: 'student', courseId: 'course' }),
+                    () => 180,
+                    () => duration.value,
+                ),
+            )!;
+            const first = model.reload();
+
+            duration.value = 60;
+            await vi.waitFor(() =>
+                expect(model.day.value.selectableSlots).toEqual([available]),
+            );
+            expect(fetchSlots.mock.calls[0]?.[4]?.signal?.aborted).toBe(true);
+            slow.resolve({ slots: [], total: 0 });
+            await first;
+            expect(model.day.value.selectableSlots).toEqual([available]);
         } finally {
             scope.stop();
             vi.unstubAllGlobals();

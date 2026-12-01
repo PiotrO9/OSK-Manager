@@ -13,13 +13,28 @@ import { formatDuration } from '~/utils/students/practiceDuration';
 const props = defineProps<{
     intent: PlanningIntent;
     summary: StudentPracticeSummary | null;
+    durationOptions: number[];
+    durationMinutes?: number;
     loading: boolean;
     error: boolean;
     lastBooked: LessonBookingPeriod | null;
     uncertain: boolean;
 }>();
 
-defineEmits<{ finish: []; retry: []; refreshSchedule: [] }>();
+const emit = defineEmits<{
+    finish: [];
+    retry: [];
+    refreshSchedule: [];
+    'update:durationMinutes': [minutes: number];
+}>();
+
+function changeDuration(event: Event) {
+    const minutes = Number((event.target as HTMLSelectElement).value);
+
+    if (props.durationOptions.includes(minutes))
+        emit('update:durationMinutes', minutes);
+}
+
 const feedback = useTemplateRef('feedback');
 const uncertainFeedback = useTemplateRef('uncertainFeedback');
 
@@ -72,6 +87,25 @@ const confirmation = computed(() => {
                     >Kat. {{ intent.category }}</UiBadge
                 >
             </div>
+            <label
+                v-if="durationOptions.length"
+                class="flex items-center gap-2 text-sm"
+            >
+                Czas jazdy
+                <select
+                    class="border-input bg-background text-foreground focus-visible:ring-ring h-9 cursor-pointer rounded-md border px-2 text-sm focus-visible:ring-2"
+                    :value="durationMinutes"
+                    @change="changeDuration"
+                >
+                    <option
+                        v-for="minutes in durationOptions"
+                        :key="minutes"
+                        :value="minutes"
+                    >
+                        {{ minutes }} min
+                    </option>
+                </select>
+            </label>
             <UiButton
                 variant="outline"
                 size="sm"
@@ -121,6 +155,12 @@ const confirmation = computed(() => {
                 <span v-else-if="!summary.canBook" class="text-muted-foreground"
                     >Planowanie jazd dla tego kursu jest niedostępne.</span
                 >
+                <span
+                    v-else-if="!durationOptions.length && !uncertain"
+                    class="text-muted-foreground"
+                >
+                    Brak dostępnej długości jazdy dla tego pakietu.
+                </span>
             </template>
         </div>
         <div

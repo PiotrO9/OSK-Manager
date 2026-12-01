@@ -46,6 +46,10 @@ function buildSchoolSlotsSearchParams(
         params.set('slotDurationMinutes', String(filters.slotDurationMinutes));
     }
 
+    if (filters.includeVehicleConflicts) {
+        params.set('includeVehicleConflicts', 'true');
+    }
+
     if (filters.courseId?.trim()) {
         params.set('courseId', filters.courseId.trim());
     }
@@ -88,13 +92,31 @@ function buildSchoolSlotsPath(
     return `/api/driving-schools/${encodeURIComponent(schoolId)}/availability/slots?${query.toString()}`;
 }
 
-function normalizeSlotsResult(data: unknown): SchoolAvailabilitySlotsResult {
+function normalizeSlotsResult(
+    data: unknown,
+    includeConflicts: boolean,
+): SchoolAvailabilitySlotsResult {
     const payload = data as { slots?: unknown; total?: unknown } | null;
     const slots = Array.isArray(payload?.slots)
         ? (payload.slots as SchoolAvailabilitySlot[])
         : [];
     const total =
         typeof payload?.total === 'number' ? payload.total : slots.length;
+
+    if (
+        includeConflicts &&
+        (!Array.isArray(payload?.slots) ||
+            slots.some(
+                (slot) =>
+                    slot?.availability !== 'available' &&
+                    !(
+                        slot?.availability === 'blocked' &&
+                        slot.reasonCode === 'NO_VEHICLE_FOR_FULL_SLOT'
+                    ),
+            ))
+    ) {
+        throw new Error('Nieprawidłowa odpowiedź dostępności pojazdów.');
+    }
 
     return { slots, total };
 }
@@ -130,7 +152,11 @@ export function useSchoolAvailabilitySlotsApi() {
                 buildSchoolSlotsPath(trimmedSchoolId, from, to, filters),
                 {
                     fallbackMessage: 'Nie udało się pobrać dostępnych slotów.',
-                    normalize: normalizeSlotsResult,
+                    normalize: (data) =>
+                        normalizeSlotsResult(
+                            data,
+                            filters?.includeVehicleConflicts === true,
+                        ),
                     signal: options.signal,
                     retry: options.retry,
                 },

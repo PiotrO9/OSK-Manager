@@ -93,7 +93,7 @@ export function buildSchoolDay(
         instructors.map((instructor) => [instructor.id, [] as DayEntry[]]),
     );
     const failed = new Set(schedule.failedInstructorIds);
-    const selectableSlots: SchoolAvailabilitySlot[] = [];
+    const visibleSlots: SchoolAvailabilitySlot[] = [];
     let first = Date.parse(polishSlotToIso(date, '07:00')!);
     let last = Date.parse(polishSlotToIso(date, '19:00')!);
 
@@ -157,7 +157,7 @@ export function buildSchoolDay(
         )
             continue;
 
-        selectableSlots.push(slot);
+        visibleSlots.push(slot);
         entries.push({
             key,
             start,
@@ -197,7 +197,7 @@ export function buildSchoolDay(
         formatPolishScheduleTime(new Date(first + i * hourMs)),
     );
 
-    selectableSlots.sort(
+    visibleSlots.sort(
         (a, b) =>
             a.startTime.localeCompare(b.startTime) ||
             collator.compare(a.instructorLastName, b.instructorLastName) ||
@@ -205,5 +205,9 @@ export function buildSchoolDay(
             a.instructorId.localeCompare(b.instructorId),
     );
 
-    return { columns, hours, first, last, selectableSlots };
+    const selectableSlots = visibleSlots.filter(
+        (slot) => slot.availability !== 'blocked',
+    );
+
+    return { columns, hours, first, last, visibleSlots, selectableSlots };
 }

@@ -15,6 +15,7 @@ const props = defineProps<{
     target?: PlanningIntent;
     lessonActionsEnabled?: boolean;
     remainingMinutes?: number;
+    slotDurationMinutes?: number;
 }>();
 
 const emit = defineEmits<{
@@ -41,6 +42,7 @@ const {
     () => props.date,
     () => props.target,
     () => props.remainingMinutes,
+    () => props.slotDurationMinutes,
 );
 
 defineExpose({ reload });
@@ -116,6 +118,30 @@ const mobileLessons = computed(() =>
         .sort((left, right) => left.start - right.start),
 );
 
+// Keep the full reason readable even for a short final lesson in the package.
+const hourHeightRem = computed(() =>
+    props.slotDurationMinutes &&
+    day.value.visibleSlots.some((slot) => slot.availability === 'blocked')
+        ? Math.max(5, (3.5 * 60) / props.slotDurationMinutes)
+        : 5,
+);
+
+const gridColumns = computed(() => {
+    const widths = day.value.columns.map(({ entries }) => {
+        const lanes = entries.reduce(
+            (max, entry) =>
+                entry.slot?.availability === 'blocked'
+                    ? Math.max(max, entry.lanes)
+                    : max,
+            1,
+        );
+
+        return `minmax(${Math.max(10, lanes * 8)}rem, 1fr)`;
+    });
+
+    return ['4rem', ...widths].join(' ');
+});
+
 const hasPartialError = computed(() =>
     day.value.columns.some((column) => column.failed),
 );
@@ -169,11 +195,12 @@ const hasPartialError = computed(() =>
                     v-if="
                         target &&
                         remainingMinutes &&
+                        slotDurationMinutes &&
                         !loading &&
                         !slotsError &&
                         !hasPartialError &&
                         day.columns.length &&
-                        !day.selectableSlots.length
+                        !day.visibleSlots.length
                     "
                     class="text-muted-foreground text-sm"
                 >
@@ -214,20 +241,30 @@ const hasPartialError = computed(() =>
                                 />
                             </div>
                         </template>
-                        <button
-                            v-for="slot in day.selectableSlots"
+                        <template
+                            v-for="slot in day.visibleSlots"
                             :key="`${slot.instructorId}-${slot.startTime}-${slot.endTime}`"
-                            type="button"
-                            :disabled="loading"
-                            class="border-border bg-card hover:border-primary focus-visible:ring-ring flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left focus-visible:ring-2"
-                            @click="selectSlot(slot)"
                         >
-                            <span>{{ slotLabel(slot) }}</span
-                            ><CalendarPlus
-                                aria-hidden="true"
-                                class="text-primary size-4 shrink-0"
+                            <ManagerScheduleVehicleConflict
+                                v-if="slot.availability === 'blocked'"
+                                :blocked-slot="slot"
+                                :category="target?.category"
+                                show-instructor
                             />
-                        </button>
+                            <button
+                                v-else
+                                type="button"
+                                :disabled="loading"
+                                class="border-border bg-card hover:border-primary focus-visible:ring-ring flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left focus-visible:ring-2"
+                                @click="selectSlot(slot)"
+                            >
+                                <span>{{ slotLabel(slot) }}</span
+                                ><CalendarPlus
+                                    aria-hidden="true"
+                                    class="text-primary size-4 shrink-0"
+                                />
+                            </button>
+                        </template>
                     </div>
                     <div
                         class="border-border bg-card hidden max-w-full overflow-x-auto rounded-xl border md:block"
@@ -235,7 +272,7 @@ const hasPartialError = computed(() =>
                         <div
                             class="grid"
                             :style="{
-                                gridTemplateColumns: `4rem repeat(${day.columns.length},minmax(10rem,1fr))`,
+                                gridTemplateColumns: gridColumns,
                             }"
                         >
                             <div>
@@ -243,7 +280,8 @@ const hasPartialError = computed(() =>
                                 <div
                                     v-for="(hour, index) in day.hours"
                                     :key="index"
-                                    class="text-muted-foreground h-20 border-b px-2 pt-1 text-xs tabular-nums"
+                                    class="text-muted-foreground border-b px-2 pt-1 text-xs tabular-nums"
+                                    :style="{ height: `${hourHeightRem}rem` }"
                                 >
                                     {{ hour }}
                                 </div>
@@ -279,13 +317,16 @@ const hasPartialError = computed(() =>
                                 <div
                                     class="relative"
                                     :style="{
-                                        height: `${day.hours.length * 5}rem`,
+                                        height: `${day.hours.length * hourHeightRem}rem`,
                                     }"
                                 >
                                     <div
                                         v-for="(_, index) in day.hours"
                                         :key="index"
-                                        class="border-border/60 h-20 border-b border-dashed"
+                                        class="border-border/60 border-b border-dashed"
+                                        :style="{
+                                            height: `${hourHeightRem}rem`,
+                                        }"
                                         aria-hidden="true"
                                     />
                                     <p
@@ -319,8 +360,16 @@ const hasPartialError = computed(() =>
                                                 width: `${100 / entry.lanes}%`,
                                             }"
                                         >
+                                            <ManagerScheduleVehicleConflict
+                                                v-if="
+                                                    entry.slot?.availability ===
+                                                    'blocked'
+                                                "
+                                                :blocked-slot="entry.slot"
+                                                :category="target?.category"
+                                            />
                                             <button
-                                                v-if="entry.slot"
+                                                v-else-if="entry.slot"
                                                 type="button"
                                                 :disabled="loading"
                                                 :aria-label="

@@ -60,7 +60,13 @@ export default defineEventHandler(async (event) => {
             return {
                 success: true,
                 data: {
-                    slots,
+                    slots:
+                        query.includeVehicleConflicts === 'true'
+                            ? slots.map((slot) => ({
+                                  ...slot,
+                                  availability: 'available' as const,
+                              }))
+                            : slots,
                     total,
                 },
             };
