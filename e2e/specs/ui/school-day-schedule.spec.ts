@@ -232,7 +232,9 @@ async function submitBooking(page: Page) {
     const dialog = page.getByRole('dialog', { name: 'Rezerwuj lekcję' });
 
     await expect(dialog).toContainText('Jan Kowalski');
-    await expect(dialog).toContainText('15:00–16:00');
+    await expect(dialog).toContainText(
+        'poniedziałek, 13 lipca 2026, 15:00–16:00',
+    );
     await dialog.locator('#lesson-booking-student-search').fill('Kamil');
     await dialog.getByRole('option', { name: /Kamil Kursant/ }).click();
     await dialog.locator('#lesson-booking-course').click();

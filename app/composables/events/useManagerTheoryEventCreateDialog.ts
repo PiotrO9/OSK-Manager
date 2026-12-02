@@ -6,6 +6,7 @@ import {
     type InstructorListItem,
 } from '~/types/instructors/instructor';
 import type { LessonBookingSlotContext } from '~/types/lessons/lessonBooking';
+import { formatManagerLessonBookingSlotWhenLabel } from '~/utils/lessons/managerLessonBookingDialog';
 import type { EventCreateAvailabilityRequest } from '~/types/schedule/scheduleAvailability';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 import { buildSlotIsoUTC } from '~/utils/date/weeklyCalendarDates';
@@ -89,28 +90,9 @@ export function useManagerTheoryEventCreateDialog({
         );
     });
 
-    const slotWhenLabel = computed((): string => {
-        const s = slotCtx.value;
-
-        if (!s) {
-            return '';
-        }
-
-        const d = new Date(`${s.date}T12:00:00`);
-
-        if (Number.isNaN(d.getTime())) {
-            return `${s.date}, ${s.startTime}–${s.endTime}`;
-        }
-
-        const dateStr = d.toLocaleDateString('pl-PL', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-        });
-
-        return `${dateStr}, ${s.startTime}–${s.endTime}`;
-    });
+    const slotWhenLabel = computed(() =>
+        formatManagerLessonBookingSlotWhenLabel(slotCtx.value),
+    );
 
     const availabilityCandidate =
         computed<EventCreateAvailabilityRequest | null>(() => {

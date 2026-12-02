@@ -530,15 +530,25 @@ test('updates the theory availability alert and submit action for a different sl
     });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/');
-    const openTheory = async (start: string) => {
+    const openTheory = async (start: string, end: string) => {
+        const when = `poniedziałek, 7 grudnia 2026, ${start}–${end}`;
+
         await page
             .getByRole('button', {
                 name: new RegExp(`Wybierz termin ${start}`),
             })
             .click();
-        await page
+        const choice = page.getByRole('dialog', {
+            name: 'Co chcesz zaplanować?',
+        });
+
+        await expect(choice).toContainText(when);
+        await choice
             .getByRole('button', { name: 'Utwórz zajęcia teoretyczne' })
             .click();
+        await expect(
+            page.getByRole('dialog', { name: 'Nowe zajęcia teoretyczne' }),
+        ).toContainText(when);
     };
 
     const dialog = page.getByRole('dialog', {
@@ -546,7 +556,7 @@ test('updates the theory availability alert and submit action for a different sl
     });
     const submit = dialog.getByRole('button', { name: 'Utwórz blok' });
 
-    await openTheory('10:00');
+    await openTheory('10:00', '11:00');
     await expect(
         dialog.getByRole('alert').filter({
             hasText: 'Instruktor nie jest dostępny w tym terminie.',
@@ -555,7 +565,7 @@ test('updates the theory availability alert and submit action for a different sl
     await expect(submit).toBeDisabled();
     await dialog.getByRole('button', { name: 'Wstecz' }).click();
     await page.getByRole('button', { name: 'Anuluj', exact: true }).click();
-    await openTheory('12:00');
+    await openTheory('12:00', '13:00');
     await expect(
         dialog.getByRole('status').filter({ hasText: 'Termin jest dostępny.' }),
     ).toBeVisible();

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { LessonBookingSlotContext } from '~/types/lessons/lessonBooking';
+import { formatManagerLessonBookingSlotWhenLabel } from '~/utils/lessons/managerLessonBookingDialog';
 
 const props = defineProps<{
     slotCtx: LessonBookingSlotContext | null;
@@ -14,28 +15,9 @@ const open = defineModel<boolean>('open', { required: true });
 
 const DESCRIPTION_ID = 'slot-choice-dialog-desc';
 
-const slotWhenLabel = computed((): string => {
-    const s = props.slotCtx;
-
-    if (!s) {
-        return '';
-    }
-
-    const d = new Date(`${s.date}T12:00:00`);
-
-    if (Number.isNaN(d.getTime())) {
-        return `${s.date}, ${s.startTime}–${s.endTime}`;
-    }
-
-    const dateStr = d.toLocaleDateString('pl-PL', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    });
-
-    return `${dateStr}, ${s.startTime}–${s.endTime}`;
-});
+const slotWhenLabel = computed(() =>
+    formatManagerLessonBookingSlotWhenLabel(props.slotCtx),
+);
 
 function handlePickLesson(): void {
     emit('pickLesson');

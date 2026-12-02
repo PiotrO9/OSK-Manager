@@ -3,6 +3,7 @@ import {
     buildManagerLessonBookingSubmitBody,
     filterManagerLessonBookingQualifiedInstructors,
     filterManagerLessonBookingCourses,
+    formatManagerLessonBookingSlotWhenLabel,
     readManagerLessonBookingFetchStatusCode,
 } from '~/utils/lessons/managerLessonBookingDialog';
 import type { InstructorListItem } from '~/types/instructors/instructor';
@@ -31,6 +32,19 @@ const practicalCourse: StudentCourseWithKind = {
 };
 
 describe('manager lesson booking dialog helpers', () => {
+    it('formats the Polish calendar day and slot times, retaining raw dates when needed', () => {
+        expect(formatManagerLessonBookingSlotWhenLabel(slotCtx)).toBe(
+            'piątek, 26 czerwca 2026, 09:00–10:00',
+        );
+        expect(formatManagerLessonBookingSlotWhenLabel(null)).toBe('');
+        expect(
+            formatManagerLessonBookingSlotWhenLabel({
+                ...slotCtx,
+                date: 'brak-daty',
+            }),
+        ).toBe('brak-daty, 09:00–10:00');
+    });
+
     it('filters booking courses to practical, extra, and unknown kind', () => {
         expect(
             filterManagerLessonBookingCourses([
