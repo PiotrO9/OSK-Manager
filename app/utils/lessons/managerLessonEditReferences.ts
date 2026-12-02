@@ -1,5 +1,4 @@
 import type { InstructorListItem } from '~/types/instructors/instructor';
-import type { AssignedCourseInstructor } from '~/types/lessons/managerLesson';
 import type { StudentDetail } from '~/types/students/student';
 import type { Vehicle } from '~/types/vehicles/vehicle';
 
@@ -28,8 +27,6 @@ export function formatManagerLessonStudentDisplayName(
 export function buildManagerLessonInstructorsForSelect(params: {
     instructors: readonly InstructorListItem[];
     selectedInstructorId: string;
-    assignedInstructorId?: string | null;
-    assignedInstructor?: AssignedCourseInstructor | null;
     embeddedInstructor?: InstructorListItem;
     fallbackLabel?: string | null;
 }): InstructorListItem[] {

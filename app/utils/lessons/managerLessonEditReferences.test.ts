@@ -103,39 +103,30 @@ describe('manager lesson edit reference helpers', () => {
         ).toEqual([instructor]);
     });
 
-    it('keeps available substitutes even when the course has an assigned instructor', () => {
-        const assigned = {
+    it('preserves the order of substitute instructors in the available options', () => {
+        const substitute = {
             ...instructor,
             id: 'instructor-2',
             firstName: 'Anna',
         };
-        const unrelated = {
-            ...instructor,
-            id: 'instructor-3',
-            firstName: 'Ola',
-        };
+        const instructors = [substitute, instructor];
 
         expect(
             buildManagerLessonInstructorsForSelect({
-                instructors: [instructor, assigned, unrelated],
+                instructors,
                 selectedInstructorId: instructor.id,
-                assignedInstructorId: assigned.id,
             }),
-        ).toEqual([instructor, assigned, unrelated]);
+        ).toEqual(instructors);
     });
 
-    it('does not add an unavailable course instructor to the options', () => {
+    it('does not add an instructor based on a fallback label alone', () => {
         expect(
             buildManagerLessonInstructorsForSelect({
                 instructors: [instructor],
-                selectedInstructorId: instructor.id,
-                assignedInstructorId: 'instructor-2',
-                assignedInstructor: {
-                    id: 'instructor-2',
-                    name: 'Anna Nowak',
-                },
-            }).map((item) => ({ id: item.id, firstName: item.firstName })),
-        ).toEqual([{ id: instructor.id, firstName: instructor.firstName }]);
+                selectedInstructorId: ' ',
+                fallbackLabel: 'Anna Nowak',
+            }),
+        ).toEqual([instructor]);
     });
 
     it('prepends a synthetic vehicle from fallback data when missing', () => {
