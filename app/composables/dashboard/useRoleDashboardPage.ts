@@ -1,3 +1,4 @@
+import { reactive } from 'vue';
 import { getPolishScheduleDay } from '~/utils/date/polishScheduleTime';
 import type { CurrentUserCourseItem } from '~/types/courses/course';
 import type { LessonRatingsSummary } from '~/types/lessons/lessonRating';
@@ -30,6 +31,12 @@ export function useRoleDashboardPage(role: () => DashboardRole) {
     const ratingsSummary = shallowRef<LessonRatingsSummary | null>(null);
     const isLoading = shallowRef(true);
     const errorMessage = shallowRef<string | null>(null);
+    const studentSectionStatus = reactive<
+        Record<
+            'schedule' | 'courses' | 'payments',
+            'loading' | 'ready' | 'unavailable'
+        >
+    >({ schedule: 'loading', courses: 'loading', payments: 'loading' });
     let loadSequence = 0;
 
     const upcomingItems = computed(() => {
@@ -85,9 +92,15 @@ export function useRoleDashboardPage(role: () => DashboardRole) {
         const failures: string[] = [];
         const schedulePromise = fetchMySchedule(dateFrom, dateTo)
             .then((items) => {
-                if (sequence === loadSequence) scheduleItems.value = items;
+                if (sequence === loadSequence) {
+                    scheduleItems.value = items;
+                    studentSectionStatus.schedule = 'ready';
+                }
             })
             .catch((error: unknown) => {
+                if (sequence === loadSequence)
+                    studentSectionStatus.schedule = 'unavailable';
+
                 failures.push(
                     getApiFetchErrorMessage(
                         error,
@@ -101,9 +114,15 @@ export function useRoleDashboardPage(role: () => DashboardRole) {
             rolePromises.push(
                 fetchMyCourses()
                     .then((items) => {
-                        if (sequence === loadSequence) courses.value = items;
+                        if (sequence === loadSequence) {
+                            courses.value = items;
+                            studentSectionStatus.courses = 'ready';
+                        }
                     })
                     .catch((error: unknown) => {
+                        if (sequence === loadSequence)
+                            studentSectionStatus.courses = 'unavailable';
+
                         failures.push(
                             getApiFetchErrorMessage(
                                 error,
@@ -115,9 +134,13 @@ export function useRoleDashboardPage(role: () => DashboardRole) {
                     .then((payload) => {
                         if (sequence === loadSequence) {
                             paymentSummary.value = payload.summary;
+                            studentSectionStatus.payments = 'ready';
                         }
                     })
                     .catch((error: unknown) => {
+                        if (sequence === loadSequence)
+                            studentSectionStatus.payments = 'unavailable';
+
                         failures.push(
                             getApiFetchErrorMessage(
                                 error,
@@ -167,6 +190,7 @@ export function useRoleDashboardPage(role: () => DashboardRole) {
         paymentSummary: computed(() => paymentSummary.value),
         ratingsCount,
         scheduleItems: readonly(scheduleItems),
+        studentSectionStatus: readonly(studentSectionStatus),
         todayItems,
         upcomingItems,
     };

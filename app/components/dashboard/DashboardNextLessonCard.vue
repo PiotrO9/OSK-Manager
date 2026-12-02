@@ -12,6 +12,7 @@ const props = defineProps<{
     role: 'STUDENT' | 'INSTRUCTOR';
     studentPhoneHref?: string | null;
     isLoading: boolean;
+    isUnavailable?: boolean;
 }>();
 
 const personLabel = computed(() => {
@@ -82,6 +83,10 @@ const dateLabel = computed(() => {
                 <UiSkeleton class="h-6 w-40" />
                 <UiSkeleton class="h-5 w-64 max-w-full" />
             </div>
+
+            <p v-else-if="isUnavailable" class="text-muted-foreground text-sm">
+                Dane o najbliższych zajęciach są chwilowo niedostępne.
+            </p>
 
             <div v-else-if="item" class="space-y-3">
                 <div class="flex flex-wrap items-center gap-2">

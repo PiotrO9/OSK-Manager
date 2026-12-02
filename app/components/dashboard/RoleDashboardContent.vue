@@ -19,7 +19,7 @@ const dashboard = useRoleDashboardPage(() => props.role);
         :upcoming-count="dashboard.upcomingItems.value.length"
         :featured-course="dashboard.featuredCourse.value"
         :payment-summary="dashboard.paymentSummary.value"
-        :is-loading="dashboard.isLoading.value"
+        :section-status="dashboard.studentSectionStatus"
         :error-message="dashboard.errorMessage.value"
         @retry="dashboard.load"
     />

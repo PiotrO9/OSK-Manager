@@ -14,7 +14,9 @@ const props = defineProps<{
     upcomingCount: number;
     featuredCourse: CurrentUserCourseItem | null;
     paymentSummary: StudentPaymentsSummary;
-    isLoading: boolean;
+    sectionStatus: ReturnType<
+        typeof useRoleDashboardPage
+    >['studentSectionStatus'];
     errorMessage: string | null;
 }>();
 
@@ -58,7 +60,8 @@ const unpaidLabel = computed(() => {
             <DashboardNextLessonCard
                 :item="nextItem"
                 role="STUDENT"
-                :is-loading="isLoading"
+                :is-loading="sectionStatus.schedule === 'loading'"
+                :is-unavailable="sectionStatus.schedule === 'unavailable'"
             />
 
             <section
@@ -115,14 +118,26 @@ const unpaidLabel = computed(() => {
                         Postęp kursu
                     </p>
                 </div>
+                <UiSkeleton
+                    v-if="sectionStatus.courses === 'loading'"
+                    class="mt-3 h-7 w-24"
+                />
                 <p
-                    class="text-foreground mt-3 text-2xl font-extrabold tabular-nums"
+                    v-else-if="sectionStatus.courses === 'unavailable'"
+                    class="text-muted-foreground mt-3 text-sm"
                 >
-                    {{ featuredCourse?.progress ?? 0 }}%
+                    Dane chwilowo niedostępne
                 </p>
-                <p class="text-muted-foreground mt-1 truncate text-xs">
-                    {{ featuredCourse?.name ?? 'Brak aktywnego kursu' }}
-                </p>
+                <template v-else>
+                    <p
+                        class="text-foreground mt-3 text-2xl font-extrabold tabular-nums"
+                    >
+                        {{ featuredCourse?.progress ?? 0 }}%
+                    </p>
+                    <p class="text-muted-foreground mt-1 truncate text-xs">
+                        {{ featuredCourse?.name ?? 'Brak aktywnego kursu' }}
+                    </p>
+                </template>
             </NuxtLink>
 
             <NuxtLink
@@ -132,14 +147,26 @@ const unpaidLabel = computed(() => {
                 <p class="text-muted-foreground text-sm font-semibold">
                     Najbliższe 14 dni
                 </p>
+                <UiSkeleton
+                    v-if="sectionStatus.schedule === 'loading'"
+                    class="mt-3 h-7 w-24"
+                />
                 <p
-                    class="text-foreground mt-3 text-2xl font-extrabold tabular-nums"
+                    v-else-if="sectionStatus.schedule === 'unavailable'"
+                    class="text-muted-foreground mt-3 text-sm"
                 >
-                    {{ upcomingCount }}
+                    Dane chwilowo niedostępne
                 </p>
-                <p class="text-muted-foreground mt-1 text-xs">
-                    Zaplanowane zajęcia
-                </p>
+                <template v-else>
+                    <p
+                        class="text-foreground mt-3 text-2xl font-extrabold tabular-nums"
+                    >
+                        {{ upcomingCount }}
+                    </p>
+                    <p class="text-muted-foreground mt-1 text-xs">
+                        Zaplanowane zajęcia
+                    </p>
+                </template>
             </NuxtLink>
 
             <NuxtLink
@@ -155,25 +182,37 @@ const unpaidLabel = computed(() => {
                         Do opłacenia
                     </p>
                 </div>
+                <UiSkeleton
+                    v-if="sectionStatus.payments === 'loading'"
+                    class="mt-3 h-7 w-24"
+                />
                 <p
-                    class="text-foreground mt-3 text-2xl font-extrabold tabular-nums"
+                    v-else-if="sectionStatus.payments === 'unavailable'"
+                    class="text-muted-foreground mt-3 text-sm"
                 >
-                    {{ unpaidLabel }}
+                    Dane chwilowo niedostępne
                 </p>
-                <p
-                    class="mt-1 text-xs"
-                    :class="
-                        paymentSummary.overdueCount > 0
-                            ? 'text-destructive'
-                            : 'text-muted-foreground'
-                    "
-                >
-                    {{
-                        paymentSummary.overdueCount > 0
-                            ? `${paymentSummary.overdueCount} zaległych płatności`
-                            : 'Brak zaległości'
-                    }}
-                </p>
+                <template v-else>
+                    <p
+                        class="text-foreground mt-3 text-2xl font-extrabold tabular-nums"
+                    >
+                        {{ unpaidLabel }}
+                    </p>
+                    <p
+                        class="mt-1 text-xs"
+                        :class="
+                            paymentSummary.overdueCount > 0
+                                ? 'text-destructive'
+                                : 'text-muted-foreground'
+                        "
+                    >
+                        {{
+                            paymentSummary.overdueCount > 0
+                                ? `${paymentSummary.overdueCount} zaległych płatności`
+                                : 'Brak zaległości'
+                        }}
+                    </p>
+                </template>
             </NuxtLink>
         </div>
 
