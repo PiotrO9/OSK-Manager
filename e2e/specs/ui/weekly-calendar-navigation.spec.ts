@@ -215,3 +215,83 @@ for (const role of ['STUDENT', 'MANAGER'] as const) {
         }
     });
 }
+
+test('po konflikcie 409 kursant wraca do wyboru bez ponowienia rezerwacji zajętego terminu', async ({
+    page,
+    context,
+    baseURL,
+}) => {
+    await authenticateMockUser(context, baseURL!, 'STUDENT');
+    await page.clock.setFixedTime(new Date('2026-12-07T06:00:00Z'));
+    const slot = {
+        date: '2026-12-08',
+        startTime: '10:00',
+        endTime: '11:00',
+        instructorId: instructor,
+        instructorFirstName: 'Anna',
+        instructorLastName: 'Nowak',
+    };
+    await page.route('**/api/me/courses', (route) =>
+        route.fulfill(
+            envelope([
+                {
+                    id: 'course',
+                    schoolId: school.id,
+                    name: 'Kurs B',
+                    type: 'PRACTICAL',
+                    status: 'ACTIVE',
+                    totalHours: 30,
+                    remainingBookableMinutes: 120,
+                },
+            ]),
+        ),
+    );
+    let bookings = 0;
+    let refreshed = false;
+    await page.route('**/availability/slots?*', (route) => {
+        if (bookings > 0) refreshed = true;
+        const slots = bookings ? [] : [slot];
+        return route.fulfill(envelope({ slots, total: slots.length }));
+    });
+    await page.route('**/api/schedule/availability-check', (route) =>
+        route.fulfill(
+            envelope({
+                available: bookings === 0,
+                issues: bookings
+                    ? [{ code: 'INSTRUCTOR_BUSY', field: 'instructorId' }]
+                    : [],
+                policy: { minDurationMinutes: 60, maxDurationMinutes: 180 },
+            }),
+        ),
+    );
+    await page.route('**/api/lessons/me', (route) => {
+        expect(route.request().method()).toBe('POST');
+        bookings++;
+        return route.fulfill({
+            status: 409,
+            json: { success: false, message: 'Termin zajęty' },
+        });
+    });
+    await page.goto('/rezerwuj-jazde');
+    await page.locator('html[data-app-ready=true]').waitFor();
+    const availableSlot = page.getByRole('button', {
+        name: /Zarezerwuj termin .*10:00–11:00/,
+    });
+    await availableSlot.click();
+    const dialog = page.getByRole('dialog');
+    const confirm = dialog.getByRole('button', {
+        name: 'Zarezerwuj jazdę',
+        exact: true,
+    });
+    await confirm.click();
+    await expect.poll(() => refreshed).toBe(true);
+    await expect(confirm).toHaveCount(0);
+    await dialog
+        .getByRole('button', {
+            name: 'Wybierz inny termin',
+        })
+        .click();
+    await expect(dialog).toBeHidden();
+    await expect(availableSlot).toHaveCount(0);
+    expect(bookings).toBe(1);
+});

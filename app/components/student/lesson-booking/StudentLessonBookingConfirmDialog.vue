@@ -14,6 +14,7 @@ const props = defineProps<{
     feedbackMessage: string | null;
     course: CurrentUserCourseItem | null;
     isSubmitting: boolean;
+    isSlotUnavailable: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -75,9 +76,17 @@ const durationLabel = computed(() => {
             @escape-key-down="isSubmitting && $event.preventDefault()"
         >
             <UiDialogHeader class="border-border space-y-2 border-b p-5">
-                <UiDialogTitle>Potwierdź rezerwację jazdy</UiDialogTitle>
+                <UiDialogTitle>{{
+                    isSlotUnavailable
+                        ? 'Termin niedostępny'
+                        : 'Potwierdź rezerwację jazdy'
+                }}</UiDialogTitle>
                 <UiDialogDescription class="sr-only">
-                    Potwierdź szczegóły wybranego terminu jazdy.
+                    {{
+                        isSlotUnavailable
+                            ? 'Wróć do listy, aby wybrać inny termin jazdy.'
+                            : 'Potwierdź szczegóły wybranego terminu jazdy.'
+                    }}
                 </UiDialogDescription>
             </UiDialogHeader>
 
@@ -133,29 +142,40 @@ const durationLabel = computed(() => {
                 class="border-border gap-2 border-t p-4 sm:justify-end"
             >
                 <UiButton
+                    v-if="isSlotUnavailable"
                     type="button"
-                    variant="outline"
                     :disabled="isSubmitting"
                     @click="handleCancel"
+                    >Wybierz inny termin</UiButton
                 >
-                    Anuluj
-                </UiButton>
-                <UiButton
-                    type="button"
-                    :disabled="isSubmitting || !bookingSlot"
-                    :aria-busy="isSubmitting"
-                    @click="
-                        shorterSlot ? emit('confirm-shorter') : handleConfirm()
-                    "
-                >
-                    {{
-                        isSubmitting
-                            ? 'Rezerwowanie…'
-                            : shorterSlot
-                              ? 'Zarezerwuj pozostały czas'
-                              : 'Zarezerwuj jazdę'
-                    }}
-                </UiButton>
+                <template v-else>
+                    <UiButton
+                        type="button"
+                        variant="outline"
+                        :disabled="isSubmitting"
+                        @click="handleCancel"
+                    >
+                        Anuluj
+                    </UiButton>
+                    <UiButton
+                        type="button"
+                        :disabled="isSubmitting || !bookingSlot"
+                        :aria-busy="isSubmitting"
+                        @click="
+                            shorterSlot
+                                ? emit('confirm-shorter')
+                                : handleConfirm()
+                        "
+                    >
+                        {{
+                            isSubmitting
+                                ? 'Rezerwowanie…'
+                                : shorterSlot
+                                  ? 'Zarezerwuj pozostały czas'
+                                  : 'Zarezerwuj jazdę'
+                        }}
+                    </UiButton>
+                </template>
             </UiDialogFooter>
         </UiDialogContent>
     </UiDialog>

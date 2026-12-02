@@ -108,6 +108,7 @@ const page = useStudentLessonBookingPage();
             :open="page.isConfirmDialogOpen.value"
             :booking-slot="page.pendingConfirmationSlot.value"
             :shorter-slot="page.pendingShorterSlot.value"
+            :is-slot-unavailable="page.isSlotUnavailable.value"
             :feedback-message="page.bookingFeedbackMessage.value"
             :course="page.selectedCourse.value"
             :is-submitting="page.bookingSlotKey.value !== null"

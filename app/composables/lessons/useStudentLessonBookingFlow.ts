@@ -34,6 +34,7 @@ export function useStudentLessonBookingFlow(input: BookingFlowInput) {
         null,
     );
     const pendingShorterSlot = shallowRef<SchoolAvailabilitySlot | null>(null);
+    const isSlotUnavailable = shallowRef(false);
     const isConfirmDialogOpen = shallowRef(false);
     const availabilityCandidate =
         shallowRef<LessonSelfBookAvailabilityRequest | null>(null);
@@ -67,6 +68,7 @@ export function useStudentLessonBookingFlow(input: BookingFlowInput) {
             return;
         }
 
+        isSlotUnavailable.value = false;
         pendingConfirmationSlot.value = slot;
         pendingShorterSlot.value = null;
         bookingFeedbackMessage.value = null;
@@ -108,13 +110,23 @@ export function useStudentLessonBookingFlow(input: BookingFlowInput) {
         }
     }
 
+    async function refreshUnavailableSlot(): Promise<void> {
+        isSlotUnavailable.value = true;
+        pendingShorterSlot.value = null;
+        await loadSlots();
+    }
+
     async function handleBookSlot(
         slot: SchoolAvailabilitySlot,
         bookingMode?: 'REMAINING_PACKAGE',
     ): Promise<boolean> {
         const course = selectedCourse.value;
 
-        if (!course || bookingSlotKey.value !== null) {
+        if (
+            !course ||
+            bookingSlotKey.value !== null ||
+            isSlotUnavailable.value
+        ) {
             return false;
         }
 
@@ -168,7 +180,7 @@ export function useStudentLessonBookingFlow(input: BookingFlowInput) {
                     description: message,
                     variant: 'error',
                 });
-                await loadSlots();
+                await refreshUnavailableSlot();
 
                 return false;
             }
@@ -218,12 +230,12 @@ export function useStudentLessonBookingFlow(input: BookingFlowInput) {
                 const remainingMinutes =
                     availability.result.value?.remainingMinutes;
 
-                pendingShorterSlot.value = null;
                 bookingFeedbackMessage.value =
                     remainingMinutes === undefined
-                        ? 'Saldo pakietu lub dostępność terminu się zmieniły. Sprawdź termin ponownie.'
-                        : `Saldo pakietu się zmieniło. Pozostało ${remainingMinutes} min. Sprawdź termin ponownie.`;
+                        ? 'Saldo pakietu lub dostępność terminu się zmieniły. Wybierz inny termin.'
+                        : `Saldo pakietu się zmieniło. Pozostało ${remainingMinutes} min. Wybierz inny termin.`;
                 bookingFeedbackTone.value = 'error';
+                await refreshUnavailableSlot();
 
                 return false;
             }
@@ -264,7 +276,7 @@ export function useStudentLessonBookingFlow(input: BookingFlowInput) {
             });
 
             if (isConflict) {
-                await loadSlots();
+                await refreshUnavailableSlot();
             }
 
             return false;
@@ -281,6 +293,7 @@ export function useStudentLessonBookingFlow(input: BookingFlowInput) {
         pendingConfirmationSlot,
         pendingShorterSlot,
         isConfirmDialogOpen,
+        isSlotUnavailable,
         handleRequestBookSlot,
         handleCloseConfirmDialog,
         handleConfirmBookSlot,
