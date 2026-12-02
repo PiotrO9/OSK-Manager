@@ -396,3 +396,91 @@ test('browser Back and sidebar navigation protect the draft', async ({
         .click();
     await expect(page).toHaveURL(new RegExp(`${listPath}$`));
 });
+
+for (const width of [1440, 390]) {
+    test(`fleet of schools applies each row action to its own school at ${width}px`, async ({
+        page,
+    }) => {
+        const secondSchool = {
+            ...originalSchool,
+            id: 'second',
+            name: 'OSK Druga',
+            isDefault: false,
+        };
+        const changing = Promise.withResolvers<undefined>();
+        const removing = Promise.withResolvers<undefined>();
+        let deleted = false;
+
+        await page.setViewportSize({ width, height: 900 });
+        await prepare(page);
+        await page.route('**/api/driving-schools', (route) =>
+            route.fulfill({
+                json: {
+                    success: true,
+                    data: deleted
+                        ? [secondSchool]
+                        : [originalSchool, secondSchool],
+                },
+            }),
+        );
+        await page.route(
+            '**/api/driving-schools/second/set-default',
+            async (route) => {
+                expect(route.request().method()).toBe('PATCH');
+                await changing.promise;
+                await route.fulfill({ json: { success: true } });
+            },
+        );
+        await page.route('**/api/driving-schools/old', async (route) => {
+            expect(route.request().method()).toBe('DELETE');
+            await removing.promise;
+            deleted = true;
+            await route.fulfill({ json: { success: true } });
+        });
+        await open(page, listPath);
+        const row = (name: string) =>
+            page
+                .locator(width === 390 ? 'li:visible' : 'tbody tr:visible')
+                .filter({ hasText: name });
+        const first = row(originalSchool.name);
+        const second = row(secondSchool.name);
+        const setDefault = { name: 'Ustaw domyślną', exact: true };
+
+        await expect(first.getByRole('button', setDefault)).toHaveCount(0);
+        const makeSecondDefault = second.getByRole('button', setDefault);
+
+        await makeSecondDefault.click();
+        await expect(makeSecondDefault.locator('.animate-spin')).toHaveCount(1);
+        await expect(first.locator('.animate-spin')).toHaveCount(0);
+        await expect(second.locator('.animate-spin')).toHaveCount(1);
+        await expect(first.locator('button:enabled')).toHaveCount(0);
+        await expect(second.locator('button:enabled')).toHaveCount(0);
+        changing.resolve(undefined);
+        await expect(makeSecondDefault).toHaveCount(0);
+        await expect(first.getByRole('button', setDefault)).toBeEnabled();
+        await first
+            .getByRole('button', { name: `Usuń szkołę ${originalSchool.name}` })
+            .click();
+        await page
+            .getByRole('dialog')
+            .getByRole('button', {
+                name: `Potwierdź usunięcie szkoły ${originalSchool.name}`,
+            })
+            .click();
+        await expect(
+            first.locator('button[aria-label^="Usuń szkołę"] .animate-spin'),
+        ).toHaveCount(1);
+        await expect(first.locator('.animate-spin')).toHaveCount(1);
+        await expect(second.locator('.animate-spin')).toHaveCount(0);
+        await expect(first.locator('button:enabled')).toHaveCount(0);
+        await expect(second.locator('button:enabled')).toHaveCount(0);
+        removing.resolve(undefined);
+        await expect(first).toHaveCount(0);
+        await second
+            .getByRole('button', { name: 'Edytuj', exact: true })
+            .click();
+        await expect(page).toHaveURL(
+            new RegExp(`${listPath}/second/${english ? 'edit' : 'edytuj'}$`),
+        );
+    });
+}

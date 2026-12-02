@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, Loader2, Pencil, Star, Trash2 } from '@lucide/vue';
+import { Building2 } from '@lucide/vue';
 import AppCourseTypeBadges from '~/components/app/AppCourseTypeBadges.vue';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
 
@@ -23,10 +23,6 @@ function formatLocation(school: DrivingSchool): string {
         .filter((part): part is string => Boolean(part));
 
     return parts.length > 0 ? parts.join(' · ') : 'Adres nieuzupełniony';
-}
-
-function isActionDisabled(): boolean {
-    return props.deletingId !== null || props.settingDefaultId !== null;
 }
 </script>
 
@@ -112,59 +108,14 @@ function isActionDisabled(): boolean {
                             </span>
                         </td>
                         <td class="px-5 py-3.5 align-middle">
-                            <div class="flex justify-end gap-1.5">
-                                <UiButton
-                                    v-if="school.isDefault !== true"
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    :disabled="isActionDisabled()"
-                                    @click="emit('setDefault', school)"
-                                >
-                                    <Loader2
-                                        v-if="
-                                            props.settingDefaultId === school.id
-                                        "
-                                        class="size-4 animate-spin"
-                                        aria-hidden="true"
-                                    />
-                                    <Star
-                                        v-else
-                                        class="size-4"
-                                        aria-hidden="true"
-                                    />
-                                    Ustaw domyślną
-                                </UiButton>
-                                <UiButton
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    :disabled="isActionDisabled()"
-                                    @click="emit('requestEdit', school)"
-                                >
-                                    <Pencil class="size-4" aria-hidden="true" />
-                                    Edytuj
-                                </UiButton>
-                                <UiButton
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    :disabled="isActionDisabled()"
-                                    :aria-label="`Usuń szkołę ${school.name}`"
-                                    @click="emit('requestDelete', school)"
-                                >
-                                    <Loader2
-                                        v-if="props.deletingId === school.id"
-                                        class="size-4 animate-spin"
-                                        aria-hidden="true"
-                                    />
-                                    <Trash2
-                                        v-else
-                                        class="size-4"
-                                        aria-hidden="true"
-                                    />
-                                </UiButton>
-                            </div>
+                            <ManagerOskSchoolActions
+                                :school="school"
+                                :deleting-id="props.deletingId"
+                                :setting-default-id="props.settingDefaultId"
+                                @request-edit="emit('requestEdit', $event)"
+                                @request-delete="emit('requestDelete', $event)"
+                                @set-default="emit('setDefault', $event)"
+                            />
                         </td>
                     </tr>
                 </tbody>
@@ -222,52 +173,14 @@ function isActionDisabled(): boolean {
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap justify-end gap-2">
-                        <UiButton
-                            v-if="school.isDefault !== true"
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            class="h-11"
-                            :disabled="isActionDisabled()"
-                            @click="emit('setDefault', school)"
-                        >
-                            <Loader2
-                                v-if="props.settingDefaultId === school.id"
-                                class="size-4 animate-spin"
-                                aria-hidden="true"
-                            />
-                            <Star v-else class="size-4" aria-hidden="true" />
-                            Ustaw domyślną
-                        </UiButton>
-                        <UiButton
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            class="h-11"
-                            :disabled="isActionDisabled()"
-                            @click="emit('requestEdit', school)"
-                        >
-                            <Pencil class="size-4" aria-hidden="true" />
-                            Edytuj
-                        </UiButton>
-                        <UiButton
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            class="size-11"
-                            :disabled="isActionDisabled()"
-                            :aria-label="`Usuń szkołę ${school.name}`"
-                            @click="emit('requestDelete', school)"
-                        >
-                            <Loader2
-                                v-if="props.deletingId === school.id"
-                                class="size-4 animate-spin"
-                                aria-hidden="true"
-                            />
-                            <Trash2 v-else class="size-4" aria-hidden="true" />
-                        </UiButton>
-                    </div>
+                    <ManagerOskSchoolActions
+                        :school="school"
+                        :deleting-id="props.deletingId"
+                        :setting-default-id="props.settingDefaultId"
+                        @request-edit="emit('requestEdit', $event)"
+                        @request-delete="emit('requestDelete', $event)"
+                        @set-default="emit('setDefault', $event)"
+                    />
                 </article>
             </li>
         </ul>
