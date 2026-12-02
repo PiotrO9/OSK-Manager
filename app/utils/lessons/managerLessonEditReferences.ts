@@ -1,8 +1,9 @@
 import type { InstructorListItem } from '~/types/instructors/instructor';
 import type { AssignedCourseInstructor } from '~/types/lessons/managerLesson';
 import type { StudentDetail } from '~/types/students/student';
-import { readAvatarUrlFromRecord } from '~/types/profileAvatar';
 import type { Vehicle } from '~/types/vehicles/vehicle';
+
+export { readInstructorReference as parseInstructorListItemFromApi } from '~/utils/instructors/instructorReference';
 
 export function formatManagerLessonInstructorDisplayName(
     item: InstructorListItem,
@@ -22,48 +23,6 @@ export function formatManagerLessonStudentDisplayName(
         .filter((part) => part.length > 0);
 
     return parts.length > 0 ? parts.join(' ') : '—';
-}
-
-export function parseInstructorListItemFromApi(
-    raw: unknown,
-): InstructorListItem | null {
-    if (!raw || typeof raw !== 'object') {
-        return null;
-    }
-
-    const o = raw as Record<string, unknown>;
-    const id = typeof o.id === 'string' ? o.id.trim() : '';
-
-    if (!id) {
-        return null;
-    }
-
-    const firstName =
-        typeof o.firstName === 'string'
-            ? o.firstName.trim()
-            : typeof o.first_name === 'string'
-              ? o.first_name.trim()
-              : '';
-    const lastName =
-        typeof o.lastName === 'string'
-            ? o.lastName.trim()
-            : typeof o.last_name === 'string'
-              ? o.last_name.trim()
-              : '';
-    const email =
-        typeof o.email === 'string'
-            ? o.email.trim()
-            : typeof o.Email === 'string'
-              ? o.Email.trim()
-              : '';
-
-    return {
-        id,
-        firstName,
-        lastName,
-        email,
-        avatarUrl: readAvatarUrlFromRecord(o),
-    };
 }
 
 export function buildManagerLessonInstructorsForSelect(params: {

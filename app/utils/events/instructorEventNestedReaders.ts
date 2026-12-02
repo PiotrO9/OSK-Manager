@@ -1,3 +1,4 @@
+import { readInstructorReference } from '~/utils/instructors/instructorReference';
 import type { InstructorListItem } from '~/types/instructors/instructor';
 import type {
     FreeWindow,
@@ -8,53 +9,19 @@ import { readAvatarUrlFromRecord } from '~/types/profileAvatar';
 export function readNestedInstructorListItem(
     raw: unknown,
 ): InstructorListItem | null {
-    if (!raw || typeof raw !== 'object') {
+    const instructor = readInstructorReference(raw);
+
+    if (!instructor) {
         return null;
     }
 
-    const record = raw as Record<string, unknown>;
-    const id = typeof record.id === 'string' ? record.id.trim() : '';
+    const { phone } = raw as Record<string, unknown>;
 
-    if (!id) {
-        return null;
+    if (phone === null || typeof phone === 'string') {
+        return { ...instructor, phone: phone?.trim() || null };
     }
 
-    const firstName =
-        typeof record.firstName === 'string'
-            ? record.firstName.trim()
-            : typeof record.first_name === 'string'
-              ? record.first_name.trim()
-              : '';
-    const lastName =
-        typeof record.lastName === 'string'
-            ? record.lastName.trim()
-            : typeof record.last_name === 'string'
-              ? record.last_name.trim()
-              : '';
-    const email =
-        typeof record.email === 'string'
-            ? record.email.trim()
-            : typeof record.Email === 'string'
-              ? record.Email.trim()
-              : '';
-    let phone: string | null | undefined;
-
-    if (record.phone === null) {
-        phone = null;
-    } else if (typeof record.phone === 'string') {
-        const trimmedPhone = record.phone.trim();
-
-        phone = trimmedPhone.length > 0 ? trimmedPhone : null;
-    }
-
-    return {
-        id,
-        firstName,
-        lastName,
-        email,
-        avatarUrl: readAvatarUrlFromRecord(record),
-        ...(phone !== undefined ? { phone } : {}),
-    };
+    return instructor;
 }
 
 export function readNestedEventStudents(

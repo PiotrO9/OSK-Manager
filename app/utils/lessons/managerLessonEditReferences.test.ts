@@ -39,9 +39,40 @@ describe('manager lesson edit reference helpers', () => {
                 last_name: ' Kowalski ',
                 Email: ' jan@example.test ',
                 avatarUrl: ' ',
+                phone: '123',
             }),
         ).toEqual(instructor);
     });
+
+    it('prefers camelCase fields and leaves phone outside the lesson contract', () => {
+        expect(
+            parseInstructorListItemFromApi({
+                id: ' instructor-2 ',
+                firstName: ' Ewa ',
+                first_name: 'Inne',
+                lastName: ' Lis ',
+                last_name: 'Inne',
+                email: ' ewa@example.test ',
+                Email: 'other@example.test',
+                avatarUrl: ' /ewa.png ',
+                avatar_url: '/old.png',
+                phone: '123',
+            }),
+        ).toStrictEqual({
+            id: 'instructor-2',
+            firstName: 'Ewa',
+            lastName: 'Lis',
+            email: 'ewa@example.test',
+            avatarUrl: '/ewa.png',
+        });
+    });
+
+    it.each([null, {}, { id: 42 }, { id: '  ' }])(
+        'rejects invalid lesson instructor %p',
+        (raw) => {
+            expect(parseInstructorListItemFromApi(raw)).toBeNull();
+        },
+    );
 
     it('prepends a synthetic instructor when the selected one is missing', () => {
         expect(

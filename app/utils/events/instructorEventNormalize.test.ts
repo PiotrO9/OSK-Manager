@@ -26,6 +26,41 @@ describe('instructorEventNormalize', () => {
         });
     });
 
+    it('preserves the distinction between absent, empty and provided event phone numbers', () => {
+        const raw = {
+            id: 'i',
+            firstName: '  Ada ',
+            lastName: ' Nowak ',
+            Email: ' ada@example.test ',
+            avatarUrl: ' /ada.jpg ',
+        };
+        const base = {
+            id: 'i',
+            firstName: 'Ada',
+            lastName: 'Nowak',
+            email: 'ada@example.test',
+            avatarUrl: '/ada.jpg',
+        };
+
+        expect(readNestedInstructorListItem(raw)).toStrictEqual(base);
+        expect(
+            readNestedInstructorListItem({ ...raw, phone: '   ' }),
+        ).toStrictEqual({ ...base, phone: null });
+        expect(
+            readNestedInstructorListItem({ ...raw, phone: null }),
+        ).toStrictEqual({ ...base, phone: null });
+        expect(
+            readNestedInstructorListItem({ ...raw, phone: 123 }),
+        ).toStrictEqual(base);
+    });
+
+    it.each([null, {}, { id: 42 }, { id: '  ' }])(
+        'rejects invalid event instructor %p',
+        (raw) => {
+            expect(readNestedInstructorListItem(raw)).toBeNull();
+        },
+    );
+
     it('normalizes nested event students and ignores incomplete rows', () => {
         expect(
             readNestedEventStudents([
