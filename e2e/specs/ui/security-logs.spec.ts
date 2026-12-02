@@ -218,6 +218,25 @@ test.describe('UI: dziennik bezpieczeństwa', () => {
         expect(dialogWarnings).toEqual([]);
         await detail.getByRole('button', { name: 'Zamknij' }).click();
 
+        await page.route(
+            `**/api/manager/security-logs/${loginId}?*`,
+            (route) =>
+                route.fulfill({
+                    status: 400,
+                    json: { success: false, error: 'Błąd odczytu' },
+                }),
+            { times: 1 },
+        );
+        await page
+            .getByRole('row')
+            .filter({ hasText: 'Marta Manager' })
+            .getByRole('button', { name: /Szczegóły:/ })
+            .click();
+        await detail.getByRole('button', { name: 'Ponów' }).click();
+        await expect(detail).toContainText('AUTH_LOGIN');
+        await expect(detail).not.toContainText('SECURITY_LOGS_LIST');
+        await detail.getByRole('button', { name: 'Zamknij' }).click();
+
         await page.getByRole('button', { name: 'Odmowy dostępu' }).click();
         await expect(page.getByRole('table').getByRole('row')).toHaveCount(2);
         expect(listRequests.at(-1)?.searchParams.get('view')).toBe(

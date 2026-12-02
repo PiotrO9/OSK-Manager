@@ -2,7 +2,6 @@
 import { RefreshCw, Search, X } from '@lucide/vue';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import type {
-    SecurityLogDetail,
     SecurityLogItem,
     SecurityLogPersonOption,
     SecurityLogsPageInfo,
@@ -29,10 +28,6 @@ const props = defineProps<{
     filters: readonly SecurityLogFilter[];
     draft: SecurityLogFilterDraft;
     draftError: string;
-    selectedEventId: string;
-    detail: SecurityLogDetail | null;
-    detailLoading: boolean;
-    detailError: string;
     personOptions: SecurityLogPersonOption[];
     personOptionsLoading: boolean;
 }>();
@@ -52,8 +47,6 @@ const emit = defineEmits<{
     pageOlder: [];
     pageNewer: [];
     openDetails: [id: string];
-    closeDetails: [];
-    retryDetails: [];
 }>();
 const views: { value: SecurityLogQuickView; label: string }[] = [
     { value: 'all', label: 'Wszystkie' },
@@ -270,13 +263,5 @@ const hasFilters = computed(
                 </div>
             </template>
         </section>
-        <ManagerSecurityLogDetailsDialog
-            :open="Boolean(selectedEventId)"
-            :detail="detail"
-            :loading="detailLoading"
-            :error="detailError"
-            @close="emit('closeDetails')"
-            @retry="emit('retryDetails')"
-        />
     </div>
 </template>

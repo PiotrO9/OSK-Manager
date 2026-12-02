@@ -117,6 +117,27 @@ describe('security log page coordination', () => {
         expect(page.detail.value).toBeNull();
         expect(page.selectedEventId.value).toBe('');
     });
+    it('closes pending details on school change and ignores the earlier response', async () => {
+        const { page } = createPage();
+
+        await page.loadSchools();
+        const old = deferred<{ id: string }>();
+
+        api.fetchDetail.mockReturnValueOnce(old.promise);
+        const pending = page.openDetails('first');
+        const signal = api.fetchDetail.mock.lastCall![2];
+
+        page.changeSchool('b');
+        expect(signal.aborted).toBe(true);
+        expect(page.selectedEventId.value).toBe('');
+        expect(page.detail.value).toBeNull();
+        api.fetchDetail.mockResolvedValueOnce({ id: 'second' });
+        await page.openDetails('second');
+        old.resolve({ id: 'first' });
+        await pending;
+        expect(page.selectedEventId.value).toBe('second');
+        expect(page.detail.value?.id).toBe('second');
+    });
     it('ignores old person options after switching from actor to target', async () => {
         const { page } = createPage();
 
