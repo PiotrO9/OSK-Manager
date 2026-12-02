@@ -236,6 +236,7 @@ const {
             :api-error="apiError"
             :prefill-school-id="prefillSchoolId"
             @update:open="handleFormDialogOpenChange"
+            @retry-schools="loadSchools"
             @submit="handleStudentSubmit"
         />
     </div>

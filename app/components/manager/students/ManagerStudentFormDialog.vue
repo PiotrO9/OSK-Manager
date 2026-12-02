@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appPaths } from '~~/shared/routing/appPaths';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import {
     buildStudentRegisterPayload,
@@ -24,6 +25,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<{
     'update:open': [value: boolean];
     submit: [payload: StudentRegisterPayload];
+    retrySchools: [];
 }>();
 
 const DESCRIPTION_ID = 'student-form-dialog-desc';
@@ -113,18 +115,27 @@ function handleFormSubmit() {
             <UiDialogHeader>
                 <UiDialogTitle>Nowy kursant</UiDialogTitle>
                 <UiDialogDescription :id="DESCRIPTION_ID">
-                    Uzupełnij dane kursanta i wybierz szkołę jazdy, do której
-                    będzie przypisane jego konto.
+                    <template
+                        v-if="
+                            !isSchoolsLoading &&
+                            !schoolsLoadError &&
+                            schools.length === 0
+                        "
+                    >
+                        Aby dodać kursanta, najpierw utwórz ośrodek.
+                    </template>
+                    <template v-else>
+                        Konto kursanta wymaga przypisania do szkoły jazdy.
+                    </template>
                 </UiDialogDescription>
             </UiDialogHeader>
 
-            <p
+            <ErrorState
                 v-if="schoolsLoadError"
-                class="text-destructive text-sm"
-                role="alert"
-            >
-                {{ schoolsLoadError }}
-            </p>
+                title="Nie udało się wczytać ośrodków"
+                :description="schoolsLoadError"
+                @retry="emit('retrySchools')"
+            />
 
             <p
                 v-else-if="isSchoolsLoading"
@@ -133,6 +144,17 @@ function handleFormSubmit() {
             >
                 Wczytywanie listy OSK…
             </p>
+
+            <UiDialogFooter v-else-if="schools.length === 0">
+                <UiButton type="button" variant="outline" @click="handleCancel"
+                    >Zamknij</UiButton
+                >
+                <UiButton as-child>
+                    <NuxtLink :to="appPaths.managerSchoolNew()"
+                        >Dodaj ośrodek</NuxtLink
+                    >
+                </UiButton>
+            </UiDialogFooter>
 
             <form
                 v-else
