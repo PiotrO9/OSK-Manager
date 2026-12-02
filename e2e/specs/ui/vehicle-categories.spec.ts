@@ -186,3 +186,52 @@ test('recovers after a category catalog failure', async ({ page }) => {
         page.getByRole('checkbox', { name: 'B', exact: true }),
     ).toBeVisible();
 });
+test('cancels deletion and removes the confirmed vehicle from the refreshed fleet', async ({
+    page,
+}) => {
+    let deleted = false;
+    const methods: string[] = [];
+
+    await page.route('**/api/driving-schools', (route) =>
+        route.fulfill({
+            json: {
+                success: true,
+                data: { schools: [school], defaultOskId: school.id },
+            },
+        }),
+    );
+    await page.route('**/api/vehicles?*', (route) =>
+        route.fulfill({
+            json: {
+                success: true,
+                data: {
+                    vehicles: deleted ? [] : [car],
+                    defaultVehicleId: null,
+                },
+            },
+        }),
+    );
+    await page.route(`**/api/vehicles/${car.id}`, (route) => {
+        methods.push(route.request().method());
+        deleted = true;
+
+        return route.fulfill({ json: { success: true } });
+    });
+    await page.goto('/pojazdy');
+    const remove = page.getByRole('button', {
+        name: `Usuń pojazd ${car.name}, ${car.registrationNumber}`,
+    });
+
+    await remove.click();
+    await page.getByRole('button', { name: 'Anuluj usuwanie pojazdu' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    expect(methods).toEqual([]);
+    await remove.click();
+    await page
+        .getByRole('button', {
+            name: `Potwierdź usunięcie pojazdu ${car.name}`,
+        })
+        .click();
+    await expect(remove).toHaveCount(0);
+    expect(methods).toEqual(['DELETE']);
+});

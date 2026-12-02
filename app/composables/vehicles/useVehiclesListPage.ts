@@ -2,7 +2,7 @@ import { appPaths } from '~~/shared/routing/appPaths';
 import type { VehicleStatusUpdateBody } from '~/composables/vehicles/useVehiclesApi';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import type { Vehicle } from '~/types/vehicles/vehicle';
-import { vehicleDeletionBlockMessage } from '~/utils/vehicles/deletion';
+import { useVehicleDeletion } from './useVehicleDeletion';
 import {
     filterVehicles,
     formatVehiclesResultsLabel,
@@ -33,14 +33,18 @@ export function useVehiclesListPage() {
     const isManager = computed(() => session.value?.role === 'MANAGER');
 
     const resolvedSchoolId = ref<string | null>(null);
+    const deletion = useVehicleDeletion({
+        schoolId: resolvedSchoolId,
+        deleteVehicle,
+        reloadVehicles: loadVehicles,
+        addToast,
+    });
     const schools = ref<DrivingSchool[]>([]);
     const defaultSchool = ref<DrivingSchool | null>(null);
     const schoolsLoadError = ref<string | null>(null);
     const contextMessage = ref<string | null>(null);
     const loadError = ref<string | null>(null);
-    const deleteActionError = ref<string | null>(null);
     const vehicles = ref<Vehicle[]>([]);
-    const vehiclePendingDelete = ref<Vehicle | null>(null);
     const statusUpdatingVehicleId = ref<string | null>(null);
     const isPageInitializing = shallowRef(true);
 
@@ -282,74 +286,6 @@ export function useVehiclesListPage() {
         await runPageLoad();
     }
 
-    function handleRequestDeleteVehicle(vehicle: Vehicle) {
-        deleteActionError.value = null;
-
-        const blockMessage = vehicleDeletionBlockMessage(vehicle);
-
-        if (blockMessage) {
-            deleteActionError.value = blockMessage;
-
-            return;
-        }
-
-        vehiclePendingDelete.value = vehicle;
-    }
-
-    function handleVehicleDeleteDialogOpen(open: boolean) {
-        if (!open) {
-            vehiclePendingDelete.value = null;
-        }
-    }
-
-    function handleCancelDeleteVehicle() {
-        vehiclePendingDelete.value = null;
-    }
-
-    async function handleConfirmDeleteVehicle() {
-        const target = vehiclePendingDelete.value;
-        const schoolId = resolvedSchoolId.value;
-
-        if (!target || !schoolId) return;
-
-        const blockMessage = vehicleDeletionBlockMessage(target);
-
-        if (blockMessage) {
-            vehiclePendingDelete.value = null;
-            deleteActionError.value = blockMessage;
-
-            return;
-        }
-
-        vehiclePendingDelete.value = null;
-        deleteActionError.value = null;
-
-        try {
-            await deleteVehicle(target.id);
-            await loadVehicles();
-            addToast({
-                title: 'Pojazd usunięty',
-                description: `${target.name} został usunięty z floty.`,
-                variant: 'success',
-            });
-        } catch (err) {
-            if (getApiErrorStatusCode(err) === 409) {
-                await loadVehicles();
-            }
-
-            if (getApiErrorStatusCode(err) === 404) {
-                await loadVehicles();
-
-                return;
-            }
-
-            deleteActionError.value =
-                err instanceof Error
-                    ? err.message
-                    : 'Nie udało się usunąć pojazdu.';
-        }
-    }
-
     async function handleSetDefaultVehicle(vehicle: Vehicle) {
         const schoolId = resolvedSchoolId.value;
 
@@ -433,14 +369,13 @@ export function useVehiclesListPage() {
         activeSchool,
         contextMessage,
         loadError,
-        deleteActionError,
+        ...deletion,
         vehicles,
         filteredVehicles,
         searchTerm,
         statusFilter,
         hasActiveFilters,
         resultsLabel,
-        vehiclePendingDelete,
         statusUpdatingVehicleId,
         activePanel,
         isListLoading: isPageLoading,
@@ -452,10 +387,6 @@ export function useVehiclesListPage() {
         handleClearFilters,
         handleSchoolChange,
         handleRetryLoad,
-        handleRequestDeleteVehicle,
-        handleVehicleDeleteDialogOpen,
-        handleCancelDeleteVehicle,
-        handleConfirmDeleteVehicle,
         handleSetDefaultVehicle,
         handleVehicleStatusChange,
     };
