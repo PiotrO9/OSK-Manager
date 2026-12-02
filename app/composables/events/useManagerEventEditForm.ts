@@ -55,6 +55,14 @@ export function useManagerEventEditForm(input: {
         formEndLocal,
     });
 
+    watch(
+        formType,
+        (type) => {
+            if (type === 'THEORY') formVehicleId.value = '';
+        },
+        { flush: 'sync' },
+    );
+
     function isoToDatetimeLocal(iso: string): string {
         return isoInstantToDatetimeLocalString(iso);
     }
@@ -63,7 +71,10 @@ export function useManagerEventEditForm(input: {
         formType.value = ev.type === 'DRIVE' ? 'DRIVE' : 'THEORY';
         formStartLocal.value = isoToDatetimeLocal(ev.startTime ?? '');
         formEndLocal.value = isoToDatetimeLocal(ev.endTime ?? '');
-        formVehicleId.value = ev.vehicleId?.trim() ? ev.vehicleId : '';
+        formVehicleId.value =
+            formType.value === 'DRIVE' && ev.vehicleId?.trim()
+                ? ev.vehicleId
+                : '';
         formInstructorId.value = (ev.instructorId ?? '').trim();
         formCapacityInput.value =
             ev.capacity !== undefined && ev.capacity !== null

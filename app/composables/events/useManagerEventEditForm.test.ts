@@ -46,6 +46,22 @@ describe('useManagerEventEditForm', () => {
         });
     });
 
+    it('preserves the prefilled drive vehicle and clears the selection after switching to theory', async () => {
+        const loadedEvent = ref<InstructorEvent | null>(null);
+        const { useManagerEventEditForm } =
+            await import('./useManagerEventEditForm');
+        const form = useManagerEventEditForm({ loadedEvent });
+        const event = instructorEvent();
+
+        loadedEvent.value = event;
+        form.applyPrefill(event);
+        await nextTick();
+        expect(form.formVehicleId.value).toBe(event.vehicleId);
+        form.formType.value = 'THEORY';
+        await nextTick();
+        expect(form.formVehicleId.value).toBe('');
+    });
+
     it('keeps a prefilled event clean and marks instructor changes as dirty', async () => {
         const loadedEvent = ref<InstructorEvent | null>(null);
         const { useManagerEventEditForm } =

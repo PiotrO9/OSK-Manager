@@ -6,7 +6,7 @@ import {
 } from '~/types/instructors/instructor';
 import type { CourseDetail } from '~/types/courses/course';
 import type { InstructorEvent } from '~/types/events/instructorEvent';
-import type { Vehicle } from '~/types/vehicles/vehicle';
+import { useSchoolVehicles } from '~/composables/vehicles/useSchoolVehicles';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 import { getManagerEventEditErrorStatusCode } from '~/composables/events/managerEventEditErrors';
 
@@ -22,15 +22,18 @@ export function useManagerEventEditData(input: {
 }) {
     const { fetchEventById, fetchTheoryEventEligibleStudents, isFetchLoading } =
         useInstructorEventsApi();
-    const { fetchList: fetchVehiclesList } = useVehiclesApi();
     const { fetchList: fetchInstructorsList } = useInstructorsApi();
     const { fetchById: fetchCourseById } = useCoursesApi();
 
     const loadError = ref<string | null>(null);
     const notFound = ref(false);
-    const vehicles = ref<Vehicle[]>([]);
-    const vehiclesError = ref<string | null>(null);
-    const isVehiclesLoading = ref(false);
+    const vehicleSchoolId = computed(() =>
+        input.loadedEvent.value && input.formType.value === 'DRIVE'
+            ? input.schoolId.value
+            : '',
+    );
+    const { vehicles, vehiclesError, isVehiclesLoading, loadVehicles } =
+        useSchoolVehicles(() => vehicleSchoolId.value);
     const instructors = ref<InstructorListItem[]>([]);
     const instructorsError = ref<string | null>(null);
     const isInstructorsLoading = ref(false);
@@ -38,7 +41,6 @@ export function useManagerEventEditData(input: {
     const linkedCourse = ref<CourseDetail | null>(null);
 
     let loadSequence = 0;
-    let vehiclesLoadSequence = 0;
     let instructorsLoadSequence = 0;
     let linkedCourseLoadSequence = 0;
 
@@ -83,58 +85,6 @@ export function useManagerEventEditData(input: {
                 err,
                 'Nie udało się wczytać wydarzenia.',
             );
-        }
-    }
-
-    function isLoadedEventDrive(): boolean {
-        const event = input.loadedEvent.value;
-
-        if (!event) {
-            return false;
-        }
-
-        return String(event.type).trim().toUpperCase() === 'DRIVE';
-    }
-
-    async function loadVehicles(): Promise<void> {
-        const requestSequence = ++vehiclesLoadSequence;
-
-        vehiclesError.value = null;
-        vehicles.value = [];
-
-        if (!isLoadedEventDrive()) {
-            return;
-        }
-
-        const schoolId = input.schoolId.value.trim();
-
-        if (!schoolId) {
-            return;
-        }
-
-        isVehiclesLoading.value = true;
-
-        try {
-            const items = await fetchVehiclesList(schoolId);
-
-            if (requestSequence !== vehiclesLoadSequence) {
-                return;
-            }
-
-            vehicles.value = items;
-        } catch (err: unknown) {
-            if (requestSequence !== vehiclesLoadSequence) {
-                return;
-            }
-
-            vehiclesError.value = getApiFetchErrorMessage(
-                err,
-                'Nie udało się pobrać listy pojazdów.',
-            );
-        } finally {
-            if (requestSequence === vehiclesLoadSequence) {
-                isVehiclesLoading.value = false;
-            }
         }
     }
 
@@ -236,13 +186,7 @@ export function useManagerEventEditData(input: {
         { immediate: true },
     );
 
-    watch(
-        [input.schoolId, input.loadedEvent],
-        () => {
-            void loadVehicles();
-        },
-        { immediate: true },
-    );
+    watch(vehicleSchoolId, loadVehicles, { immediate: true, flush: 'sync' });
 
     watch(
         () =>

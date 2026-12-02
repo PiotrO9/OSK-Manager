@@ -181,40 +181,47 @@ describe('useManagerInstructorScheduleResources', () => {
         expect(data.coursesError.value).toBe('Courses API down');
     });
 
-    it('keeps the latest vehicles response when school changes quickly', async () => {
-        const firstLoad = deferred<Vehicle[]>();
-        const secondLoad = deferred<Vehicle[]>();
-        const schoolId = ref('school-1');
+    it.each(['success', 'failure'])(
+        'keeps the latest vehicles after a late %s from the previous school',
+        async (outcome) => {
+            const firstLoad = deferred<Vehicle[]>();
+            const secondLoad = deferred<Vehicle[]>();
+            const schoolId = ref('school-1');
 
-        fetchVehiclesList
-            .mockReturnValueOnce(firstLoad.promise)
-            .mockReturnValueOnce(secondLoad.promise);
+            fetchVehiclesList
+                .mockReturnValueOnce(firstLoad.promise)
+                .mockReturnValueOnce(secondLoad.promise);
 
-        const { useManagerInstructorScheduleResources } =
-            await import('./useManagerInstructorScheduleResources');
-        const data = useManagerInstructorScheduleResources({ schoolId });
+            const { useManagerInstructorScheduleResources } =
+                await import('./useManagerInstructorScheduleResources');
+            const data = useManagerInstructorScheduleResources({ schoolId });
 
-        const firstPromise = data.loadVehicles();
+            const firstPromise = data.loadVehicles();
 
-        schoolId.value = 'school-2';
+            schoolId.value = 'school-2';
 
-        const secondPromise = data.loadVehicles();
+            const secondPromise = data.loadVehicles();
 
-        secondLoad.resolve([createVehicle()]);
-        await secondPromise;
+            secondLoad.resolve([createVehicle()]);
+            await secondPromise;
 
-        expect(data.vehicles.value.map((item) => item.id)).toEqual([
-            'vehicle-1',
-        ]);
+            expect(data.vehicles.value.map((item) => item.id)).toEqual([
+                'vehicle-1',
+            ]);
 
-        firstLoad.resolve([createVehicle({ id: 'vehicle-old' })]);
-        await firstPromise;
+            if (outcome === 'success')
+                firstLoad.resolve([createVehicle({ id: 'vehicle-old' })]);
+            else firstLoad.reject(new Error('Old school unavailable'));
 
-        expect(data.vehicles.value.map((item) => item.id)).toEqual([
-            'vehicle-1',
-        ]);
-        expect(data.isVehiclesLoading.value).toBe(false);
-    });
+            await firstPromise;
+            expect(data.vehiclesError.value).toBeNull();
+
+            expect(data.vehicles.value.map((item) => item.id)).toEqual([
+                'vehicle-1',
+            ]);
+            expect(data.isVehiclesLoading.value).toBe(false);
+        },
+    );
 
     it('keeps the latest courses response when school changes quickly', async () => {
         const firstLoad = deferred<CourseListItem[]>();

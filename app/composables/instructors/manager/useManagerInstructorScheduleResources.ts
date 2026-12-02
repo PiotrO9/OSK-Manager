@@ -1,6 +1,6 @@
-import type { Ref } from 'vue';
+import { watch, type Ref } from 'vue';
 import type { CourseListItem } from '~/types/courses/course';
-import type { Vehicle } from '~/types/vehicles/vehicle';
+import { useSchoolVehicles } from '~/composables/vehicles/useSchoolVehicles';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 
 interface UseManagerInstructorScheduleResourcesOptions {
@@ -10,58 +10,23 @@ interface UseManagerInstructorScheduleResourcesOptions {
 export function useManagerInstructorScheduleResources({
     schoolId,
 }: UseManagerInstructorScheduleResourcesOptions) {
-    const { fetchList: fetchVehiclesList } = useVehiclesApi();
+    const { vehicles, vehiclesError, isVehiclesLoading, loadVehicles } =
+        useSchoolVehicles(() => schoolId.value);
     const { fetchList: fetchCoursesList } = useCoursesApi();
-
-    const vehicles = ref<Vehicle[]>([]);
-    const vehiclesError = ref<string | null>(null);
-    const isVehiclesLoading = ref(false);
 
     const courses = ref<CourseListItem[]>([]);
     const coursesError = ref<string | null>(null);
     const isCoursesLoading = ref(false);
-    let vehiclesLoadSequence = 0;
     let coursesLoadSequence = 0;
     let loadedSchoolId: string | null = null;
 
-    async function loadVehicles(): Promise<void> {
-        const schoolIdSnapshot = schoolId.value;
-        const requestSequence = ++vehiclesLoadSequence;
-
-        vehiclesError.value = null;
-        vehicles.value = [];
-
-        if (!schoolIdSnapshot) {
-            isVehiclesLoading.value = false;
-
-            return;
-        }
-
-        isVehiclesLoading.value = true;
-
-        try {
-            const items = await fetchVehiclesList(schoolIdSnapshot);
-
-            if (requestSequence !== vehiclesLoadSequence) {
-                return;
-            }
-
-            vehicles.value = items;
-        } catch (err: unknown) {
-            if (requestSequence !== vehiclesLoadSequence) {
-                return;
-            }
-
-            vehiclesError.value = getApiFetchErrorMessage(
-                err,
-                'Nie udało się pobrać listy pojazdów.',
-            );
-        } finally {
-            if (requestSequence === vehiclesLoadSequence) {
-                isVehiclesLoading.value = false;
-            }
-        }
-    }
+    watch(
+        schoolId,
+        () => {
+            loadedSchoolId = null;
+        },
+        { flush: 'sync' },
+    );
 
     async function loadCourses(): Promise<void> {
         const schoolIdSnapshot = schoolId.value;
