@@ -1,4 +1,3 @@
-import { appPaths } from '~~/shared/routing/appPaths';
 import type { VehicleStatusUpdateBody } from '~/composables/vehicles/useVehiclesApi';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import type { Vehicle } from '~/types/vehicles/vehicle';
@@ -107,6 +106,7 @@ export function useVehiclesListPage() {
 
         if (!value || value === resolvedSchoolId.value) return;
 
+        vehicles.value = [];
         resolvedSchoolId.value = value;
         await loadVehicles();
     }
@@ -150,36 +150,34 @@ export function useVehiclesListPage() {
             return null;
         }
 
+        if (schoolsLoadError.value) return null;
+
+        if (schools.value.length === 1) return schools.value[0]!.id;
+
         const listedDefault = schools.value.find((school) => school.isDefault);
 
         if (listedDefault) return listedDefault.id;
 
-        if (
-            !schoolsLoadError.value &&
-            schools.value.every((school) => school.isDefault === false)
-        ) {
-            await navigateTo(appPaths.managerSchools());
-
+        if (schools.value.every((school) => school.isDefault === false)) {
             return null;
         }
 
         const result = await fetchDefaultDrivingSchool();
 
         if (result.outcome === 'empty_response') {
-            contextMessage.value =
+            schoolsLoadError.value =
                 'Nie udało się pobrać domyślnej szkoły jazdy.';
 
             return null;
         }
 
         if (result.outcome === 'not_configured') {
-            await navigateTo(appPaths.managerSchools());
-
             return null;
         }
 
         if (result.outcome === 'unreadable') {
-            contextMessage.value = 'Nie udało się wczytać danych szkoły jazdy.';
+            schoolsLoadError.value =
+                'Nie udało się wczytać danych szkoły jazdy.';
 
             return null;
         }
@@ -237,12 +235,15 @@ export function useVehiclesListPage() {
         }
     }
 
-    async function runPageLoad(restoredSchoolId?: string) {
+    async function runPageLoad(
+        restoredSchoolId?: string,
+        forceSchools = false,
+    ) {
         const requestSequence = ++pageLoadSequence;
 
         isPageInitializing.value = true;
 
-        await loadSchools();
+        await loadSchools(forceSchools);
 
         if (requestSequence !== pageLoadSequence) return;
 
@@ -331,7 +332,9 @@ export function useVehiclesListPage() {
 
     async function handleRetryLoad() {
         if (schoolsLoadError.value) {
-            await loadSchools(true);
+            await runPageLoad(resolvedSchoolId.value ?? undefined, true);
+
+            return;
         }
 
         if (resolvedSchoolId.value) {

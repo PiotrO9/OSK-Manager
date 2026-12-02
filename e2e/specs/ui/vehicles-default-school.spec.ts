@@ -33,12 +33,26 @@ for (const hasDefault of [true, false]) {
             return route.fulfill({ json: { success: true, data: null } });
         });
         await page.route('**/api/vehicles?*', (route) => {
-            requested.push(
-                new URL(route.request().url()).searchParams.get('schoolId'),
+            const schoolId = new URL(route.request().url()).searchParams.get(
+                'schoolId',
             );
-
+            requested.push(schoolId);
+            const vehicles =
+                schoolId === schools[1]!.id
+                    ? [
+                          {
+                              id: '33333333-3333-4333-8333-333333333333',
+                              schoolId,
+                              name: 'Toyota drugiej szkoły',
+                              registrationNumber: 'WA12345',
+                              status: 'ACTIVE',
+                              isDefault: false,
+                              supportedCourseTypes: [],
+                          },
+                      ]
+                    : [];
             return route.fulfill({
-                json: { success: true, data: { vehicles: [] } },
+                json: { success: true, data: { vehicles } },
             });
         });
         await page.goto('/pojazdy');
@@ -54,8 +68,20 @@ for (const hasDefault of [true, false]) {
                 .poll(() => requested.slice(), { timeout: 20_000 })
                 .toEqual([schools[1]!.id, schools[0]!.id]);
         } else {
-            await expect(page).toHaveURL(/\/menedzer\/osrodki$/);
+            const picker = page.getByRole('combobox', {
+                name: /Wybierz ośrodek/,
+            });
+            await expect(picker).toBeVisible();
+            await expect(page).toHaveURL(/\/pojazdy$/);
             expect(requested).toHaveLength(0);
+            await picker.click();
+            await page.getByRole('option', { name: /Szkoła druga/ }).click();
+            await expect(
+                page.getByRole('link', {
+                    name: /Szczegóły pojazdu Toyota drugiej szkoły/,
+                }),
+            ).toBeVisible();
+            expect(requested).toEqual([schools[1]!.id]);
         }
 
         expect(defaultRequests).toBe(0);

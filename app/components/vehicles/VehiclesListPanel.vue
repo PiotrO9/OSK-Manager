@@ -14,6 +14,7 @@ defineProps<{
     resolvedSchoolId: string | null;
     schools: DrivingSchool[];
     isSchoolsLoading: boolean;
+    schoolsLoadError: string | null;
     activeSchool: DrivingSchool | null;
     loadError: string | null;
     deleteActionError: string | null;
@@ -103,6 +104,35 @@ const displayText = displayVehicleText;
                 class="m-4"
             />
 
+            <ErrorState
+                v-else-if="schoolsLoadError && !resolvedSchoolId"
+                title="Nie udało się wczytać ośrodków"
+                :description="schoolsLoadError"
+                class="m-4"
+                @retry="emit('retry')"
+            />
+            <EmptyState
+                v-else-if="
+                    isManager && !resolvedSchoolId && schools.length === 0
+                "
+                title="Brak przypisanych ośrodków"
+                description="Aby zarządzać pojazdami, najpierw dodaj ośrodek."
+                class="m-4"
+            >
+                <template #action>
+                    <UiButton as-child variant="outline" size="sm">
+                        <NuxtLink :to="appPaths.managerSchools()"
+                            >Przejdź do ośrodków</NuxtLink
+                        >
+                    </UiButton>
+                </template>
+            </EmptyState>
+            <EmptyState
+                v-else-if="isManager && !resolvedSchoolId"
+                title="Wybierz ośrodek, aby zobaczyć pojazdy"
+                description="Użyj pola „Aktualny ośrodek” nad listą floty."
+                class="m-4"
+            />
             <ErrorState
                 v-else-if="loadError"
                 title="Nie udało się wczytać floty"

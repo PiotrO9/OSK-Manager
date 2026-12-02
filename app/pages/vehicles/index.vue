@@ -16,6 +16,7 @@ const {
     resolvedSchoolId,
     schools,
     isSchoolsLoading,
+    schoolsLoadError,
     activeSchool,
     contextMessage,
     loadError,
@@ -66,6 +67,7 @@ const {
             :is-schools-loading="isSchoolsLoading"
             :active-school="activeSchool"
             :load-error="loadError"
+            :schools-load-error="schoolsLoadError"
             :delete-action-error="deleteActionError"
             :is-list-loading="isListLoading"
             :vehicles="vehicles"
