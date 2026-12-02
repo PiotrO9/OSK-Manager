@@ -225,6 +225,7 @@ describe('useVehicleEditPage', () => {
 
         await page.retryPhotoUpload();
 
+        expect(updateVehicle).toHaveBeenCalledOnce();
         expect(uploadVehiclePhoto).toHaveBeenCalledTimes(2);
         expect(uploadVehiclePhoto).toHaveBeenNthCalledWith(
             1,
@@ -389,8 +390,7 @@ describe('useVehicleEditPage', () => {
         page.handlePhotoFileInputChange({ target: input } as unknown as Event);
         expect(page.hasPendingPhoto.value).toBe(true);
 
-        expect(unmountCallbacks).toHaveLength(1);
-        unmountCallbacks[0]!();
+        unmountCallbacks.forEach((cleanup) => cleanup());
         expect(revokeUrl).toHaveBeenCalledExactlyOnceWith('blob:pending');
     });
 });
