@@ -15,6 +15,7 @@ for (const hasDefault of [true, false]) {
         await authenticateMockUser(context, baseURL!, 'MANAGER');
         const requested: (string | null)[] = [];
         let defaultRequests = 0;
+
         await page.route('**/api/driving-schools', (route) =>
             route.fulfill({
                 json: {
@@ -28,18 +29,21 @@ for (const hasDefault of [true, false]) {
         );
         await page.route('**/api/driving-schools/default', (route) => {
             defaultRequests++;
+
             return route.fulfill({ json: { success: true, data: null } });
         });
         await page.route('**/api/vehicles?*', (route) => {
             requested.push(
                 new URL(route.request().url()).searchParams.get('schoolId'),
             );
+
             return route.fulfill({
                 json: { success: true, data: { vehicles: [] } },
             });
         });
         await page.goto('/pojazdy');
         await page.locator('html[data-app-ready=true]').waitFor();
+
         if (hasDefault) {
             await expect
                 .poll(() => requested.slice(), { timeout: 20_000 })
@@ -53,6 +57,7 @@ for (const hasDefault of [true, false]) {
             await expect(page).toHaveURL(/\/menedzer\/osrodki$/);
             expect(requested).toHaveLength(0);
         }
+
         expect(defaultRequests).toBe(0);
     });
 }

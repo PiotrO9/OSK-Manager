@@ -29,18 +29,19 @@ export default defineNuxtConfig({
                     .sort((a, b) => a.indexOf('\n') - b.indexOf('\n'))
                     .map((section) =>
                         section.replace(
-                            /^  cache-control:/im,
+                            /^ {2}cache-control:/im,
                             '  ! cache-control\n  cache-control:',
                         ),
                     );
                 const other = sections.filter(
                     (section) => !isBuildMetadata(section),
                 );
+
                 await writeFile(
                     path,
-                    [...other, ...metadata]
+                    `${[...other, ...metadata]
                         .map((section) => section.trimEnd())
-                        .join('\n') + '\n',
+                        .join('\n')}\n`,
                 );
             });
         },

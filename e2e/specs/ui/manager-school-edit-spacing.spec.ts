@@ -12,6 +12,7 @@ for (const width of [390, 1440]) {
         const created = await context.request.post('/api/driving-schools', {
             data: { name: schoolName },
         });
+
         await expect(created).toBeOK();
         const { data: school } = await created.json();
         const editPath = `/menedzer/osrodki/${school.id}/edytuj`;
@@ -22,6 +23,7 @@ for (const width of [390, 1440]) {
             schoolName,
         );
         const fields = page.getByRole('group', { name: 'Dane szkoły jazdy' });
+
         for (const [previous, next] of [
             ['Nazwa', 'Miasto'],
             ['Miasto', 'Adres'],
@@ -31,6 +33,7 @@ for (const width of [390, 1440]) {
                 .locator('label')
                 .filter({ hasText: next })
                 .boundingBox();
+
             expect(input).toBeTruthy();
             expect(label).toBeTruthy();
             expect(label!.y - (input!.y + input!.height)).toBeCloseTo(16, 0);
@@ -40,6 +43,7 @@ for (const width of [390, 1440]) {
             'Minimalne wyprzedzenie odwołania jazdy',
         );
         const save = page.getByRole('button', { name: 'Zapisz zmiany' });
+
         await notice.fill('-1');
         await expect(save).toBeDisabled();
         await notice.fill('17');

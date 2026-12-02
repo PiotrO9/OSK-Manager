@@ -21,12 +21,14 @@ describe('school schedule', () => {
                 lastName: 'Kowalski',
             }));
             const data = { instructors, items: [], failedInstructorIds: ['2'] };
+
             vi.mocked(upstreamRequest).mockResolvedValue({
                 data,
                 envelope: { success: true, data },
                 response: new Response(),
             });
             const event = {} as H3Event;
+
             expect(
                 await bffAggregateSchoolSchedule(
                     event,
