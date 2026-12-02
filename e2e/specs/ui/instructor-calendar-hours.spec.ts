@@ -32,10 +32,12 @@ test('instruktor otwiera poranną i wieczorną jazdę z osi godzin kalendarza', 
         startTime: new Date(`2026-12-03T${start}:00+01:00`).toISOString(),
         endTime: new Date(`2026-12-03T${end}:00+01:00`).toISOString(),
     }));
+
     await page.route('**/api/schedule/me?**', (route) => {
         const week = new URL(route.request().url()).searchParams.get(
             'dateFrom',
         );
+
         return route.fulfill({
             json: {
                 success: true,
@@ -55,11 +57,13 @@ test('instruktor otwiera poranną i wieczorną jazdę z osi godzin kalendarza', 
     await page.locator('html[data-app-ready=true]').waitFor();
     await page.getByRole('tab', { name: 'Kalendarz' }).click();
     const calendar = page.getByRole('tabpanel', { name: 'Kalendarz' });
+
     await page.getByRole('button', { name: 'Następny tydzień' }).click();
     await expect(calendar.getByText('07:00', { exact: true })).toBeVisible();
     await expect(calendar.getByText('04:00', { exact: true })).toHaveCount(0);
     await expect(calendar.getByText('21:00', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Poprzedni tydzień' }).click();
+
     for (const lesson of lessons) {
         await expect(
             calendar.getByText(lesson.start, { exact: true }),
@@ -68,7 +72,8 @@ test('instruktor otwiera poranną i wieczorną jazdę z osi godzin kalendarza', 
             .getByRole('button', { name: new RegExp(lesson.start) })
             .click();
         const dialog = page.getByRole('dialog', { name: 'Szczegóły jazdy' });
-        await expect(dialog).toContainText(lesson.firstName + ' Kursant');
+
+        await expect(dialog).toContainText(`${lesson.firstName} Kursant`);
         await expect(dialog).toContainText(lesson.start);
         await expect(dialog).toContainText(lesson.end);
         await page.keyboard.press('Escape');
@@ -91,6 +96,7 @@ for (const width of [390, 1440]) {
             name: 'Kalendarz',
             exact: true,
         });
+
         await list.click();
         await list.press('ArrowRight');
         await expect(calendar).toBeFocused();

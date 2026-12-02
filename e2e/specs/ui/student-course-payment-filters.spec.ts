@@ -190,6 +190,7 @@ for (const hasPaidInstallment of [true, false]) {
             'Pokaż opłaty',
             4,
         );
+
         await expect(
             group.getByRole('button', { name: 'Do opłacenia 0' }),
         ).toHaveAttribute('aria-pressed', 'true');
@@ -197,9 +198,11 @@ for (const hasPaidInstallment of [true, false]) {
             'Nie znaleziono płatności przypisanych do Twoich kursów.',
         );
         const allPaid = page.getByText(/wszystkie raty są opłacone/i);
+
         if (!hasPaidInstallment) {
             await expect(noAssigned).toBeVisible();
             await expect(allPaid).toHaveCount(0);
+
             return;
         }
 

@@ -13,15 +13,18 @@ test('kierownik zakłada pierwszy ośrodek i może przypisać go nowemu kursanto
         isDefault: true,
     };
     let created = false;
+
     await page.route('**/api/driving-schools', (route) => {
         if (route.request().method() === 'POST') {
             expect(route.request().postDataJSON().name).toBe(school.name);
             created = true;
+
             return route.fulfill({
                 status: 201,
                 json: { success: true, data: school },
             });
         }
+
         return route.fulfill({
             json: {
                 success: true,
@@ -42,13 +45,16 @@ test('kierownik zakłada pierwszy ośrodek i może przypisać go nowemu kursanto
     const register = page.getByRole('button', {
         name: 'Otwórz formularz dodawania kursanta',
     });
+
     await register.click();
     const dialog = page.getByRole('dialog', { name: 'Nowy kursant' });
+
     await expect(dialog).toContainText(
         'Aby dodać kursanta, najpierw utwórz ośrodek',
     );
     await expect(dialog.getByRole('textbox')).toHaveCount(0);
     const addSchool = dialog.getByRole('link', { name: 'Dodaj ośrodek' });
+
     await addSchool.click();
     await expect(page).toHaveURL(/\/menedzer\/osrodki\/dodaj$/);
     await page
@@ -63,6 +69,7 @@ test('kierownik zakłada pierwszy ośrodek i może przypisać go nowemu kursanto
     const picker = dialog.getByRole('combobox', {
         name: 'Wybierz szkołę jazdy dla kursanta',
     });
+
     await picker.click();
     await page.getByRole('option', { name: school.name }).click();
     await expect(picker).toContainText(school.name);

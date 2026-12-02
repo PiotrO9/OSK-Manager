@@ -64,8 +64,10 @@ for (const [section, failed] of Object.entries(dashboardSections)) {
         };
 
         let unavailable = true;
+
         for (const [name, payload] of Object.entries(data)) {
             const { endpoint } = dashboardSections[name as keyof typeof data];
+
             await page.route(endpoint, (route) =>
                 name === section && unavailable
                     ? route.fulfill({ status: 503, json: { success: false } })
@@ -76,12 +78,15 @@ for (const [section, failed] of Object.entries(dashboardSections)) {
         await page.goto('/');
         await page.locator('html[data-app-ready="true"]').waitFor();
         const retry = page.getByRole('button', { name: /Odśwież|Ponów/ });
+
         await expect(retry).toBeVisible();
 
         const card = page.getByRole('link', { name: failed.card });
+
         await expect(card).toBeVisible();
         await expect(card).toContainText(/niedostępne/i);
         await expect(card).not.toContainText(failed.empty);
+
         for (const other of Object.values(dashboardSections)) {
             if (other !== failed) {
                 await expect(
@@ -93,12 +98,14 @@ for (const [section, failed] of Object.entries(dashboardSections)) {
         const nextLesson = page.getByRole('region', {
             name: 'Najbliższe zajęcia',
         });
+
         if (section === 'schedule') {
             await expect(nextLesson).toContainText(/niedostępne/i);
             await expect(nextLesson).not.toContainText(
                 'Brak zaplanowanych zajęć',
             );
         }
+
         unavailable = false;
         await retry.click();
         await expect(card).toContainText(failed.recovered);

@@ -245,6 +245,7 @@ test('po konflikcie 409 kursant wraca do wyboru bez ponowienia rezerwacji zajęt
         instructorFirstName: 'Anna',
         instructorLastName: 'Nowak',
     };
+
     await page.route('**/api/me/courses', (route) =>
         route.fulfill(
             envelope([
@@ -262,9 +263,12 @@ test('po konflikcie 409 kursant wraca do wyboru bez ponowienia rezerwacji zajęt
     );
     let bookings = 0;
     let refreshed = false;
+
     await page.route('**/availability/slots?*', (route) => {
         if (bookings > 0) refreshed = true;
+
         const slots = bookings ? [] : [slot];
+
         return route.fulfill(envelope({ slots, total: slots.length }));
     });
     await page.route('**/api/schedule/availability-check', (route) =>
@@ -281,6 +285,7 @@ test('po konflikcie 409 kursant wraca do wyboru bez ponowienia rezerwacji zajęt
     await page.route('**/api/lessons/me', (route) => {
         expect(route.request().method()).toBe('POST');
         bookings++;
+
         return route.fulfill({
             status: 409,
             json: { success: false, message: 'Termin zajęty' },
@@ -291,12 +296,14 @@ test('po konflikcie 409 kursant wraca do wyboru bez ponowienia rezerwacji zajęt
     const availableSlot = page.getByRole('button', {
         name: /Zarezerwuj termin .*10:00–11:00/,
     });
+
     await availableSlot.click();
     const dialog = page.getByRole('dialog');
     const confirm = dialog.getByRole('button', {
         name: 'Zarezerwuj jazdę',
         exact: true,
     });
+
     await confirm.click();
     await expect.poll(() => refreshed).toBe(true);
     await expect(confirm).toHaveCount(0);

@@ -36,6 +36,7 @@ for (const hasDefault of [true, false]) {
             const schoolId = new URL(route.request().url()).searchParams.get(
                 'schoolId',
             );
+
             requested.push(schoolId);
             const vehicles =
                 schoolId === schools[1]!.id
@@ -51,6 +52,7 @@ for (const hasDefault of [true, false]) {
                           },
                       ]
                     : [];
+
             return route.fulfill({
                 json: { success: true, data: { vehicles } },
             });
@@ -71,6 +73,7 @@ for (const hasDefault of [true, false]) {
             const picker = page.getByRole('combobox', {
                 name: /Wybierz ośrodek/,
             });
+
             await expect(picker).toBeVisible();
             await expect(page).toHaveURL(/\/pojazdy$/);
             expect(requested).toHaveLength(0);
@@ -118,6 +121,7 @@ test('powrót ze szczegółów zachowuje ośrodek i wyszukiwanie na liście flot
         name: 'Skoda Fabia',
         registrationNumber: 'WA55555',
     };
+
     await page.route('**/api/driving-schools', (route) =>
         route.fulfill({
             json: {
@@ -127,11 +131,14 @@ test('powrót ze szczegółów zachowuje ośrodek i wyszukiwanie na liście flot
         }),
     );
     const requestedSchools: (string | null)[] = [];
+
     await page.route('**/api/vehicles?*', (route) => {
         const schoolId = new URL(route.request().url()).searchParams.get(
             'schoolId',
         );
+
         requestedSchools.push(schoolId);
+
         return route.fulfill({
             json: {
                 success: true,
@@ -158,17 +165,21 @@ test('powrót ze szczegółów zachowuje ośrodek i wyszukiwanie na liście flot
     const skodaDetails = page.getByRole('link', {
         name: /Szczegóły pojazdu Skoda/,
     });
+
     await expect(skodaDetails).toBeVisible();
     const search = page.getByPlaceholder(/Szukaj po nazwie lub rejestracji/);
+
     await search.fill('Hyundai');
     await expect(skodaDetails).toHaveCount(0);
     const hyundaiDetails = page.getByRole('link', {
         name: /Szczegóły pojazdu Hyundai/,
     });
+
     await hyundaiDetails.click();
-    await expect(page).toHaveURL(new RegExp('/pojazdy/' + hyundai.id));
+    await expect(page).toHaveURL(new RegExp(`/pojazdy/${hyundai.id}`));
 
     const beforeBack = requestedSchools.length;
+
     await page.goBack();
     await expect(
         page.getByRole('combobox', { name: /OSK Południe/ }),

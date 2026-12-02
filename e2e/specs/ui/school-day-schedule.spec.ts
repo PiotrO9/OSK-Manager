@@ -1352,6 +1352,7 @@ for (const width of [390, 1440]) {
                 ],
             }),
         );
+
         await page.route('**/api/lessons/booking-options?*', (request) =>
             request.fulfill({
                 json: {
@@ -1374,12 +1375,15 @@ for (const width of [390, 1440]) {
             name: 'Kursant',
             exact: true,
         });
+
         await picker.focus();
         const options = dialog.getByRole('option');
+
         await expect(options).toHaveCount(3);
         await expect(picker).not.toHaveAttribute('aria-activedescendant', /.+/);
         await picker.press('ArrowUp');
         const lastId = await options.last().getAttribute('id');
+
         expect(lastId).toBeTruthy();
         await expect(picker).toHaveAttribute('aria-activedescendant', lastId!);
         await picker.press('Enter');
