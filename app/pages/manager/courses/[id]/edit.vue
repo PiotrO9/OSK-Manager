@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { appPaths } from '~~/shared/routing/appPaths';
-import type {
-    CourseCreatePayload,
-    CourseDetail,
-    CoursePatchPayload,
-} from '~/types/courses/course';
+import type { CourseCreatePayload, CourseDetail } from '~/types/courses/course';
 import type {
     DrivingSchool,
     OfferedCourseType,
 } from '~/types/schools/drivingSchool';
 import type { InstructorListItem } from '~/types/instructors/instructor';
 import { resolveInstructorProfileIdForCourseSelection } from '~/types/instructors/instructor';
+import { buildCoursePatchPayload } from '~/utils/courses/buildCoursePatchPayload';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 
 definePageMeta({ layout: 'app-shell', middleware: ['manager'] });
@@ -106,39 +103,11 @@ async function handleSubmit(payload: CourseCreatePayload) {
     saveError.value = null;
 
     const current = course.value;
-    const changes: CoursePatchPayload = {};
-
-    if (payload.name !== current.name) changes.name = payload.name;
-
-    if (payload.category !== current.category)
-        changes.category = payload.category;
-
-    if (payload.kind !== current.type) changes.kind = payload.kind;
-
-    if (payload.totalHours !== current.totalHours)
-        changes.totalHours = payload.totalHours;
-
-    if (
-        (payload.instructorId ?? null) !== (initialInstructorId.value || null)
-    ) {
-        changes.instructorId = payload.instructorId ?? null;
-    }
-
-    if (payload.kind === 'THEORY_GROUP') {
-        const capacity = payload.capacity ?? null;
-
-        if (capacity !== current.capacity) changes.capacity = capacity;
-
-        if (payload.theoryStartDate !== current.theoryStartDate)
-            changes.theoryStartDate = payload.theoryStartDate ?? null;
-
-        if (payload.theoryEndDate !== current.theoryEndDate)
-            changes.theoryEndDate = payload.theoryEndDate ?? null;
-    } else if (current.type === 'THEORY_GROUP') {
-        changes.capacity = null;
-        changes.theoryStartDate = null;
-        changes.theoryEndDate = null;
-    }
+    const changes = buildCoursePatchPayload(
+        current,
+        payload,
+        initialInstructorId.value,
+    );
 
     if (Object.keys(changes).length === 0) {
         isSaved.value = true;
