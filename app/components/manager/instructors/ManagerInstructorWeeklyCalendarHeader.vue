@@ -18,7 +18,6 @@ const emit = defineEmits<{
     calendarUpdate: [value: DateValue | DateValue[] | undefined];
     prevWeek: [];
     nextWeek: [];
-    keyDownWeekNav: [event: KeyboardEvent, direction: 'prev' | 'next'];
 }>();
 
 const calendarOpen = computed({
@@ -74,7 +73,6 @@ const calendarOpen = computed({
                 aria-label="Poprzedni tydzien"
                 :disabled="isLoading"
                 @click="emit('prevWeek')"
-                @keydown="emit('keyDownWeekNav', $event, 'prev')"
             >
                 <ChevronLeft class="mr-2 size-4" aria-hidden="true" />
                 Poprzedni
@@ -87,7 +85,6 @@ const calendarOpen = computed({
                 aria-label="Nastepny tydzien"
                 :disabled="isLoading"
                 @click="emit('nextWeek')"
-                @keydown="emit('keyDownWeekNav', $event, 'next')"
             >
                 Nastepny
                 <ChevronRight class="ml-2 size-4" aria-hidden="true" />

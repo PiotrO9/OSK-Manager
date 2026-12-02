@@ -90,7 +90,6 @@ const {
     displayItems,
     displayLoading,
     handleCalendarUpdate,
-    handleKeyDownWeekNav,
     handleNextWeek,
     handlePrevWeek,
     handleScheduleBlockClick,
@@ -173,8 +172,6 @@ defineExpose({
                 aria-label="Nawigacja tygodnia harmonogramu lekcji"
                 @previous="handlePrevWeek"
                 @next="handleNextWeek"
-                @previous-keydown="handleKeyDownWeekNav($event, 'prev')"
-                @next-keydown="handleKeyDownWeekNav($event, 'next')"
                 @calendar-update="handleCalendarUpdate"
             />
 

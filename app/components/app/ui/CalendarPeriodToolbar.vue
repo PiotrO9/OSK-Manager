@@ -27,10 +27,8 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-    previous: [event: MouseEvent];
-    next: [event: MouseEvent];
-    previousKeydown: [event: KeyboardEvent];
-    nextKeydown: [event: KeyboardEvent];
+    previous: [];
+    next: [];
     calendarUpdate: [value: DateValue[] | DateValue | undefined];
 }>();
 
@@ -56,10 +54,8 @@ const calendarOpen = defineModel<boolean>('calendarOpen', { required: true });
             :compact="props.compact"
             :previous-disabled="props.previousDisabled"
             :next-disabled="props.nextDisabled"
-            @previous="emit('previous', $event)"
-            @next="emit('next', $event)"
-            @previous-keydown="emit('previousKeydown', $event)"
-            @next-keydown="emit('nextKeydown', $event)"
+            @previous="emit('previous')"
+            @next="emit('next')"
         />
 
         <div

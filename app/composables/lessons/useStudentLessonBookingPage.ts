@@ -338,23 +338,6 @@ export function useStudentLessonBookingPage() {
         clearBookingFeedback();
     }
 
-    function handleKeyDownWeekNav(
-        event: KeyboardEvent,
-        direction: 'prev' | 'next',
-    ): void {
-        if (event.key !== 'Enter' && event.key !== ' ') {
-            return;
-        }
-
-        event.preventDefault();
-
-        if (direction === 'prev') {
-            handlePrevWeek();
-        } else {
-            handleNextWeek();
-        }
-    }
-
     watch(
         () => [selectedCourseId.value, weekRange.value.dateFrom] as const,
         () => {
@@ -415,7 +398,6 @@ export function useStudentLessonBookingPage() {
         handlePrevWeek,
         handleNextWeek,
         handleCalendarUpdate,
-        handleKeyDownWeekNav,
         handleRequestBookSlot,
         handleCloseConfirmDialog,
         handleConfirmBookSlot,

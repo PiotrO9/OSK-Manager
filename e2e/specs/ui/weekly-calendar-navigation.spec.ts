@@ -1,0 +1,120 @@
+import { expect, test } from '@playwright/test';
+import { authenticateMockUser } from '../../support/mockAuth';
+
+const instructor = '123e4567-e89b-12d3-a456-426614174001';
+const school = { id: 'school', name: 'OSK', isDefault: true };
+const envelope = (data: unknown) => ({ json: { success: true, data } });
+
+for (const calendar of [
+    {
+        name: 'school schedule',
+        url: '/menedzer/harmonogram?view=week&date=2026-12-07',
+        endpoint: '**/api/driving-schools/*/schedule?*',
+    },
+    {
+        name: 'school availability',
+        url: '/',
+        endpoint: '**/api/driving-schools/*/availability/slots?*',
+    },
+    {
+        name: 'instructor availability',
+        url: `/menedzer/instruktorzy/${instructor}/dostepnosc`,
+        endpoint: '**/api/instructors/*/availability/slots?*',
+    },
+    {
+        name: 'student booking',
+        url: '/rezerwuj-jazde',
+        endpoint: '**/api/driving-schools/*/availability/slots?*',
+    },
+]) {
+    test(`${calendar.name}: pointer, Enter and Space move exactly one week`, async ({
+        page,
+        context,
+        baseURL,
+    }) => {
+        const student = calendar.name === 'student booking';
+
+        await authenticateMockUser(
+            context,
+            baseURL!,
+            student ? 'STUDENT' : 'MANAGER',
+        );
+        await page.clock.setFixedTime(new Date('2026-12-07T12:00:00Z'));
+        await page.route('**/api/driving-schools', (route) =>
+            route.fulfill(envelope([school])),
+        );
+        await page.route('**/api/driving-schools/default', (route) =>
+            route.fulfill(envelope(school)),
+        );
+        await page.route('**/api/me/courses', (route) =>
+            route.fulfill(
+                envelope([
+                    {
+                        id: 'course',
+                        schoolId: school.id,
+                        name: 'Kurs B',
+                        type: 'PRACTICAL',
+                        status: 'ACTIVE',
+                        totalHours: 30,
+                        remainingBookableMinutes: 120,
+                    },
+                ]),
+            ),
+        );
+        const requested: string[] = [];
+
+        await page.route(calendar.endpoint, (route) => {
+            requested.push(
+                new URL(route.request().url()).searchParams.get('dateFrom')!,
+            );
+
+            return route.fulfill(
+                envelope({
+                    items: [],
+                    instructors: [],
+                    failedInstructorIds: [],
+                    slots: [],
+                    total: 0,
+                }),
+            );
+        });
+        await page.goto(calendar.url);
+        const toolbar = student
+            ? page.getByRole('group', { name: 'Przejdź między tygodniami' })
+            : page;
+        const previous = toolbar.getByRole('button', {
+            name: /^Poprzedni tydzie[ńn]$/,
+        });
+        const next = toolbar.getByRole('button', {
+            name: /^Nast[eę]pny tydzie[ńn]$/,
+        });
+
+        await expect(next).toBeEnabled();
+        await expect(previous).toBeVisible();
+        await expect.poll(() => requested.at(-1)).toBe('2026-12-07');
+
+        if (student) {
+            await expect(previous).toBeDisabled();
+            await previous.evaluate((element) =>
+                (element as HTMLButtonElement).click(),
+            );
+        }
+
+        const before = requested.length;
+
+        await next.click();
+        await expect
+            .poll(() => requested.slice(before))
+            .toEqual(['2026-12-14']);
+        await expect(previous).toBeEnabled();
+        await previous.press('Enter');
+        await expect
+            .poll(() => requested.slice(before))
+            .toEqual(['2026-12-14', '2026-12-07']);
+        await expect(next).toBeEnabled();
+        await next.press('Space');
+        await expect
+            .poll(() => requested.slice(before))
+            .toEqual(['2026-12-14', '2026-12-07', '2026-12-14']);
+    });
+}

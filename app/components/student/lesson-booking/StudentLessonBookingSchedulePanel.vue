@@ -41,7 +41,6 @@ const emit = defineEmits<{
     prevWeek: [];
     nextWeek: [];
     calendarUpdate: [value: DateValue | DateValue[] | undefined];
-    keyDownWeekNav: [event: KeyboardEvent, direction: 'prev' | 'next'];
     'update:calendarOpen': [value: boolean];
 }>();
 
@@ -206,8 +205,6 @@ watch(
                 aria-label="Nawigacja tygodnia rezerwacji jazdy"
                 @previous="emit('prevWeek')"
                 @next="emit('nextWeek')"
-                @previous-keydown="emit('keyDownWeekNav', $event, 'prev')"
-                @next-keydown="emit('keyDownWeekNav', $event, 'next')"
                 @calendar-update="emit('calendarUpdate', $event)"
             />
         </div>

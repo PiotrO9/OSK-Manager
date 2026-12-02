@@ -99,28 +99,10 @@ export function useManagerSchoolScheduleWeekPicker({
         isCalendarOpen.value = false;
     }
 
-    function handleKeyDownWeekNav(
-        event: KeyboardEvent,
-        direction: 'prev' | 'next',
-    ): void {
-        if (event.key !== 'Enter' && event.key !== ' ') {
-            return;
-        }
-
-        event.preventDefault();
-
-        if (direction === 'prev') {
-            handlePrevWeek();
-        } else {
-            handleNextWeek();
-        }
-    }
-
     return {
         activeWeekStart,
         calendarSelectedModel,
         handleCalendarUpdate,
-        handleKeyDownWeekNav,
         handleNextWeek,
         handlePrevWeek,
         isCalendarOpen,

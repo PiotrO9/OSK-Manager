@@ -48,7 +48,6 @@ const {
     handlePrevWeek,
     handleNextWeek,
     handleCalendarUpdate,
-    handleKeyDownWeekNav,
 } = useManagerInstructorWeeklyCalendar(() => props.instructorId);
 
 const displaySlotsByDate = computed(
@@ -122,7 +121,6 @@ watch(
                 @calendar-update="handleCalendarUpdate"
                 @prev-week="handlePrevWeek"
                 @next-week="handleNextWeek"
-                @key-down-week-nav="handleKeyDownWeekNav"
             />
         </template>
 
@@ -138,8 +136,6 @@ watch(
             aria-label="Nawigacja tygodnia wolnych slotów instruktora"
             @previous="handlePrevWeek"
             @next="handleNextWeek"
-            @previous-keydown="handleKeyDownWeekNav($event, 'prev')"
-            @next-keydown="handleKeyDownWeekNav($event, 'next')"
             @calendar-update="handleCalendarUpdate"
         />
 

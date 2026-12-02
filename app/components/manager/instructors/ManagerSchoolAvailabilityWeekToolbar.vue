@@ -13,7 +13,6 @@ const emit = defineEmits<{
     prevWeek: [];
     nextWeek: [];
     calendarUpdate: [value: DateValue | DateValue[] | undefined];
-    weekNavKeyDown: [event: KeyboardEvent, direction: 'prev' | 'next'];
 }>();
 
 const open = defineModel<boolean>('open', { required: true });
@@ -32,8 +31,6 @@ const open = defineModel<boolean>('open', { required: true });
             aria-label="Nawigacja tygodnia kalendarza slotów szkoły"
             @previous="emit('prevWeek')"
             @next="emit('nextWeek')"
-            @previous-keydown="emit('weekNavKeyDown', $event, 'prev')"
-            @next-keydown="emit('weekNavKeyDown', $event, 'next')"
             @calendar-update="emit('calendarUpdate', $event)"
         />
     </div>

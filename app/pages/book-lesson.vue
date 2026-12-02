@@ -95,7 +95,6 @@ const page = useStudentLessonBookingPage();
                     @prev-week="page.handlePrevWeek"
                     @next-week="page.handleNextWeek"
                     @calendar-update="page.handleCalendarUpdate"
-                    @key-down-week-nav="page.handleKeyDownWeekNav"
                     @update:calendar-open="
                         (value) => {
                             page.isCalendarOpen.value = value;

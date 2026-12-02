@@ -74,7 +74,6 @@ export function useManagerSchoolWeeklyAvailabilityCalendar(
         handlePrevWeek,
         handleNextWeek,
         handleCalendarUpdate,
-        handleKeyDownWeekNav,
     } = useManagerSchoolAvailabilityWeekPicker();
 
     let fetchSequence = 0;
@@ -310,6 +309,5 @@ export function useManagerSchoolWeeklyAvailabilityCalendar(
         handlePrevWeek,
         handleNextWeek,
         handleCalendarUpdate,
-        handleKeyDownWeekNav,
     };
 }

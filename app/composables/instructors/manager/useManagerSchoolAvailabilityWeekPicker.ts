@@ -51,23 +51,6 @@ export function useManagerSchoolAvailabilityWeekPicker() {
         isCalendarOpen.value = false;
     }
 
-    function handleKeyDownWeekNav(
-        event: KeyboardEvent,
-        direction: 'prev' | 'next',
-    ): void {
-        if (event.key !== 'Enter' && event.key !== ' ') {
-            return;
-        }
-
-        event.preventDefault();
-
-        if (direction === 'prev') {
-            handlePrevWeek();
-        } else {
-            handleNextWeek();
-        }
-    }
-
     return {
         weekStart,
         weekRangeLabel,
@@ -76,6 +59,5 @@ export function useManagerSchoolAvailabilityWeekPicker() {
         handlePrevWeek,
         handleNextWeek,
         handleCalendarUpdate,
-        handleKeyDownWeekNav,
     };
 }

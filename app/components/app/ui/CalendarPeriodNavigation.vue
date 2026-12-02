@@ -19,10 +19,8 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-    previous: [event: MouseEvent];
-    next: [event: MouseEvent];
-    previousKeydown: [event: KeyboardEvent];
-    nextKeydown: [event: KeyboardEvent];
+    previous: [];
+    next: [];
 }>();
 
 const displayLabel = computed(() =>
@@ -57,8 +55,7 @@ const navigationLabels = {
             class="border-border h-full shrink-0 rounded-none border-r px-2.5"
             :aria-label="navigationLabels[mode][1]"
             :disabled="props.isLoading || props.previousDisabled"
-            @click="emit('previous', $event)"
-            @keydown="emit('previousKeydown', $event)"
+            @click="emit('previous')"
         >
             <ChevronLeft class="size-4" aria-hidden="true" />
         </UiButton>
@@ -80,8 +77,7 @@ const navigationLabels = {
             class="border-border h-full shrink-0 rounded-none border-l px-2.5"
             :aria-label="navigationLabels[mode][2]"
             :disabled="props.isLoading || props.nextDisabled"
-            @click="emit('next', $event)"
-            @keydown="emit('nextKeydown', $event)"
+            @click="emit('next')"
         >
             <ChevronRight class="size-4" aria-hidden="true" />
         </UiButton>

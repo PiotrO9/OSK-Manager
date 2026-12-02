@@ -176,23 +176,6 @@ export function useManagerInstructorWeeklyCalendar(instructorId: () => string) {
         isCalendarOpen.value = false;
     }
 
-    function handleKeyDownWeekNav(
-        event: KeyboardEvent,
-        direction: 'prev' | 'next',
-    ): void {
-        if (event.key !== 'Enter' && event.key !== ' ') {
-            return;
-        }
-
-        event.preventDefault();
-
-        if (direction === 'prev') {
-            handlePrevWeek();
-        } else {
-            handleNextWeek();
-        }
-    }
-
     return {
         BASE_HOUR: baseHour,
         END_HOUR: endHour,
@@ -218,6 +201,5 @@ export function useManagerInstructorWeeklyCalendar(instructorId: () => string) {
         handlePrevWeek,
         handleNextWeek,
         handleCalendarUpdate,
-        handleKeyDownWeekNav,
     };
 }

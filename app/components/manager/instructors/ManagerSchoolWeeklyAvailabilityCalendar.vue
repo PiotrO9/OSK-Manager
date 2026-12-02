@@ -43,7 +43,6 @@ const {
     handlePrevWeek,
     handleNextWeek,
     handleCalendarUpdate,
-    handleKeyDownWeekNav,
 } = useManagerSchoolWeeklyAvailabilityCalendar(() => props.schoolId);
 
 function getInstructorCountLabel(instructorCount: number): string {
@@ -107,7 +106,6 @@ function handleBackToChoice(): void {
             @prev-week="handlePrevWeek"
             @next-week="handleNextWeek"
             @calendar-update="handleCalendarUpdate"
-            @week-nav-key-down="handleKeyDownWeekNav"
         />
 
         <div
