@@ -1327,3 +1327,62 @@ test('OSK-15: nieobecność zajmuje 90 minut pakietu bez zwiększania godzin wyj
         0,
     );
 });
+
+for (const width of [390, 1440]) {
+    test(`pierwsza strzałka w górę wybiera ostatniego kursanta przy ${width}px`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await mockDay(page);
+        const students = ['Anna', 'Beata', 'Celina'].map(
+            (firstName, index) => ({
+                ...student,
+                userId: `90000000-0000-4000-8000-00000000001${index}`,
+                firstName,
+                email: `kursant${index}@example.test`,
+                courses: [
+                    {
+                        id: courseId,
+                        name: 'Kurs praktyczny B',
+                        category: 'B',
+                        courseTypeId: courseType.id,
+                        status: 'ACTIVE',
+                        kind: 'PRACTICAL',
+                    },
+                ],
+            }),
+        );
+        await page.route('**/api/lessons/booking-options?*', (request) =>
+            request.fulfill({
+                json: {
+                    success: true,
+                    data: {
+                        items: students,
+                        totalPages: 1,
+                        page: 1,
+                        limit: 20,
+                        total: students.length,
+                    },
+                },
+            }),
+        );
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await page.locator('html[data-app-ready=true]').waitFor();
+        await page.getByRole('button', { name: slotName }).press('Enter');
+        const dialog = page.getByRole('dialog', { name: 'Rezerwuj lekcję' });
+        const picker = dialog.getByRole('combobox', {
+            name: 'Kursant',
+            exact: true,
+        });
+        await picker.focus();
+        const options = dialog.getByRole('option');
+        await expect(options).toHaveCount(3);
+        await expect(picker).not.toHaveAttribute('aria-activedescendant', /.+/);
+        await picker.press('ArrowUp');
+        const lastId = await options.last().getAttribute('id');
+        expect(lastId).toBeTruthy();
+        await expect(picker).toHaveAttribute('aria-activedescendant', lastId!);
+        await picker.press('Enter');
+        await expect(dialog.getByText(/Wybrano: Celina Kursant/)).toBeVisible();
+    });
+}

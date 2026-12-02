@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { handleTabListKeydown } from '~/utils/navigation/handleTabListKeydown';
 import type { MyLessonsScheduleView } from '~/composables/lessons/useMyLessonsPage';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import { formatManagerSchoolScheduleCompactWeekRangeLabel } from '~/utils/schedule/managerSchoolScheduleCalendarWeek';
@@ -39,6 +40,7 @@ const weekStart = defineModel<Date>('weekStart', {
                 class="flex shrink-0 flex-wrap items-center gap-2"
                 role="tablist"
                 aria-label="Widok terminarza"
+                @keydown="handleTabListKeydown"
             >
                 <UiButton
                     id="my-schedule-list-tab"
@@ -47,6 +49,7 @@ const weekStart = defineModel<Date>('weekStart', {
                     role="tab"
                     :variant="scheduleView === 'list' ? 'default' : 'outline'"
                     :aria-selected="scheduleView === 'list'"
+                    :tabindex="scheduleView === 'list' ? 0 : -1"
                     aria-controls="my-schedule-list-panel"
                     @click="scheduleView = 'list'"
                 >
@@ -61,6 +64,7 @@ const weekStart = defineModel<Date>('weekStart', {
                         scheduleView === 'calendar' ? 'default' : 'outline'
                     "
                     :aria-selected="scheduleView === 'calendar'"
+                    :tabindex="scheduleView === 'calendar' ? 0 : -1"
                     aria-controls="my-schedule-calendar-panel"
                     @click="scheduleView = 'calendar'"
                 >

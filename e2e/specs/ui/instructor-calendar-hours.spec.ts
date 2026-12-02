@@ -75,3 +75,34 @@ test('instruktor otwiera poranną i wieczorną jazdę z osi godzin kalendarza', 
         await expect(dialog).toBeHidden();
     }
 });
+
+for (const width of [390, 1440]) {
+    test(`strzałki zmieniają fokus i zakładkę moich lekcji przy ${width}px`, async ({
+        context,
+        baseURL,
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await authenticateMockUser(context, baseURL!, 'INSTRUCTOR');
+        await page.goto('/moje-lekcje', { waitUntil: 'domcontentloaded' });
+        await page.locator('html[data-app-ready=true]').waitFor();
+        const list = page.getByRole('tab', { name: 'Lista', exact: true });
+        const calendar = page.getByRole('tab', {
+            name: 'Kalendarz',
+            exact: true,
+        });
+        await list.click();
+        await list.press('ArrowRight');
+        await expect(calendar).toBeFocused();
+        await expect(calendar).toHaveAttribute('aria-selected', 'true');
+        await expect(
+            page.getByRole('tabpanel', { name: 'Kalendarz' }),
+        ).toBeVisible();
+        await calendar.press('ArrowLeft');
+        await expect(list).toBeFocused();
+        await expect(list).toHaveAttribute('aria-selected', 'true');
+        await expect(
+            page.getByRole('tabpanel', { name: 'Lista' }),
+        ).toBeVisible();
+    });
+}

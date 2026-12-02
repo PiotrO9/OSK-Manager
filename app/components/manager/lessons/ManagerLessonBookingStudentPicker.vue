@@ -46,11 +46,18 @@ function moveActive(direction: 1 | -1): void {
 
     if (!props.students.length) return;
 
-    activeIndex.value =
-        (activeIndex.value + direction + props.students.length) %
-        props.students.length;
-    document.getElementById(activeOptionId.value ?? '')?.scrollIntoView({
-        block: 'nearest',
+    const count = props.students.length;
+
+    if (activeIndex.value === -1) {
+        activeIndex.value = direction === 1 ? 0 : count - 1;
+    } else {
+        activeIndex.value = (activeIndex.value + direction + count) % count;
+    }
+
+    void nextTick(() => {
+        document.getElementById(activeOptionId.value ?? '')?.scrollIntoView({
+            block: 'nearest',
+        });
     });
 }
 
