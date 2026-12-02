@@ -5,17 +5,15 @@ import type { InstructorListItem } from '~/types/instructors/instructor';
 import type {
     LessonBookingPeriod,
     LessonBookingInstructorOption,
-    LessonBookingEligibleStudent,
     LessonBookingSlotContext,
-    StudentCourseWithKind,
 } from '~/types/lessons/lessonBooking';
 import type { Vehicle } from '~/types/vehicles/vehicle';
 import type { LessonCreateAvailabilityRequest } from '~/types/schedule/scheduleAvailability';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
+import { useManagerLessonBookingStudents } from './useManagerLessonBookingStudents';
 import { useManagerLessonBookingInstructors } from './useManagerLessonBookingInstructors';
 import {
     buildManagerLessonBookingSubmitBody,
-    filterManagerLessonBookingCourses,
     formatManagerLessonBookingSlotWhenLabel,
     readManagerLessonBookingFetchStatusCode,
 } from '~/utils/lessons/managerLessonBookingDialog';
@@ -45,15 +43,26 @@ export function useManagerLessonBookingDialog(
     const isCreating = computed(() => isSubmitting.value || isPosting.value);
     const { fetchList: fetchInstructorsList } = useInstructorsApi();
 
-    const students = ref<LessonBookingEligibleStudent[]>([]);
-    const studentSearch = ref('');
-    const studentPage = ref(1);
-    const studentTotalPages = ref(0);
-    const isLoadingStudents = ref(false);
-    const studentsError = ref<string | null>(null);
+    const studentSelection = useManagerLessonBookingStudents({
+        open: options.open,
+        slotCtx: options.slotCtx,
+        fetchBookingOptions,
+    });
+    const {
+        students,
+        studentSearch,
+        studentPage,
+        studentTotalPages,
+        isLoadingStudents,
+        studentsError,
+        selectedStudentUserId,
+        selectedCourseId,
+        filteredCourses,
+        selectedCourse,
+        loadMoreStudents,
+    } = studentSelection;
     const vehicles = ref<Vehicle[]>([]);
     const availableVehicleIds = ref<string[]>([]);
-    const studentCourses = ref<StudentCourseWithKind[]>([]);
     const schoolInstructors = ref<InstructorListItem[]>([]);
 
     const selectedInstructorId = ref('');
@@ -65,28 +74,8 @@ export function useManagerLessonBookingDialog(
             options.slotCtx.value?.fixedInstructor?.id ??
             selectedInstructorId.value.trim(),
     );
-    const selectedStudentUserId = ref('');
-    const selectedCourseId = ref('');
     const selectedVehicleId = ref('');
     const formError = ref<string | null>(null);
-    const loadCoursesError = ref<string | null>(null);
-
-    const filteredCourses = computed(() =>
-        filterManagerLessonBookingCourses(studentCourses.value),
-    );
-
-    const selectedCourse = computed((): StudentCourseWithKind | null => {
-        const courseId = selectedCourseId.value.trim();
-
-        if (!courseId) {
-            return null;
-        }
-
-        return (
-            filteredCourses.value.find((course) => course.id === courseId) ??
-            null
-        );
-    });
 
     const instructorOptions = useManagerLessonBookingInstructors({
         open: options.open,
@@ -199,42 +188,27 @@ export function useManagerLessonBookingDialog(
     });
 
     let loadSequence = 0;
-    let studentsLoadSequence = 0;
-    let resettingSearch = false;
 
     watch(
         [options.open, options.slotCtx],
         async ([isOpen, ctx]) => {
             if (!isOpen || !ctx) {
                 loadSequence += 1;
-                studentsLoadSequence += 1;
-                isLoadingStudents.value = false;
+                studentSelection.invalidateRequests();
 
                 return;
             }
 
             const requestSequence = ++loadSequence;
 
-            studentsLoadSequence += 1;
+            const initialStudentsSequence = studentSelection.reset();
 
-            students.value = [];
-            isLoadingStudents.value = false;
-            resettingSearch = true;
-            studentSearch.value = '';
-            resettingSearch = false;
-            studentPage.value = 1;
-            studentTotalPages.value = 0;
-            studentsError.value = null;
             vehicles.value = [];
             availableVehicleIds.value = [];
-            studentCourses.value = [];
             schoolInstructors.value = [];
             selectedInstructorId.value = '';
-            selectedStudentUserId.value = '';
-            selectedCourseId.value = '';
             selectedVehicleId.value = '';
             formError.value = null;
-            loadCoursesError.value = null;
 
             try {
                 const [data, instructorRows] = await Promise.all([
@@ -248,27 +222,14 @@ export function useManagerLessonBookingDialog(
                     return;
                 }
 
-                students.value = data.students;
-                studentTotalPages.value = data.totalPages ?? 0;
+                const targetError = studentSelection.applyInitialStudents(
+                    initialStudentsSequence,
+                    data.students,
+                    data.totalPages ?? 0,
+                    ctx.target,
+                );
 
-                if (ctx.target) {
-                    const target = ctx.target;
-                    const student = data.students.find(
-                        (row) => row.userId === target.studentUserId,
-                    );
-
-                    if (
-                        student?.courses.some(
-                            (course) => course.id === target.courseId,
-                        )
-                    ) {
-                        selectedStudentUserId.value = target.studentUserId;
-                        selectedCourseId.value = target.courseId;
-                    } else {
-                        formError.value =
-                            'Wybrany kurs nie jest dostępny u tego instruktora. Wybierz inny termin.';
-                    }
-                }
+                if (targetError) formError.value = targetError;
 
                 vehicles.value = data.vehicles;
                 availableVehicleIds.value = data.availableVehicleIds;
@@ -298,84 +259,6 @@ export function useManagerLessonBookingDialog(
         },
         { flush: 'sync' },
     );
-
-    watch(
-        selectedStudentUserId,
-        (userId) => {
-            selectedCourseId.value = '';
-            loadCoursesError.value = null;
-            studentCourses.value =
-                students.value.find((student) => student.userId === userId)
-                    ?.courses ?? [];
-        },
-        { flush: 'sync' },
-    );
-
-    async function loadStudentsPage(page: number): Promise<void> {
-        const ctx = options.slotCtx.value;
-
-        if (!options.open.value || !ctx) return;
-
-        const requestSequence = ++studentsLoadSequence;
-
-        isLoadingStudents.value = true;
-        studentsError.value = null;
-
-        try {
-            const result = await fetchBookingOptions(
-                ctx,
-                studentSearch.value,
-                page,
-            );
-
-            if (requestSequence !== studentsLoadSequence) return;
-
-            students.value =
-                page === 1
-                    ? result.items
-                    : [...students.value, ...result.items];
-            studentPage.value = page;
-            studentTotalPages.value = result.totalPages;
-        } catch (err: unknown) {
-            if (requestSequence !== studentsLoadSequence) return;
-
-            studentsError.value = getApiFetchErrorMessage(
-                err,
-                'Nie udało się pobrać kursantów do rezerwacji.',
-            );
-        } finally {
-            if (requestSequence === studentsLoadSequence)
-                isLoadingStudents.value = false;
-        }
-    }
-
-    watch(
-        studentSearch,
-        (_search, _old, onCleanup) => {
-            if (!options.open.value || resettingSearch) return;
-
-            selectedStudentUserId.value = '';
-            selectedCourseId.value = '';
-            studentCourses.value = [];
-            students.value = [];
-            isLoadingStudents.value = true;
-            studentPage.value = 1;
-            studentsLoadSequence += 1;
-            const timer = setTimeout(() => void loadStudentsPage(1), 250);
-
-            onCleanup(() => clearTimeout(timer));
-        },
-        { flush: 'sync' },
-    );
-
-    function loadMoreStudents(): void {
-        if (
-            !isLoadingStudents.value &&
-            studentPage.value < studentTotalPages.value
-        ) {
-            void loadStudentsPage(studentPage.value + 1);
-        }
-    }
 
     function handleClose(): void {
         options.open.value = false;
@@ -487,7 +370,6 @@ export function useManagerLessonBookingDialog(
         selectedCourseId,
         selectedVehicleId,
         formError,
-        loadCoursesError,
         isLoadingModalData,
         isCreating,
         loadModalError,

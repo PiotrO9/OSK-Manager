@@ -39,7 +39,6 @@ const {
     selectedCourseId,
     selectedVehicleId,
     formError,
-    loadCoursesError,
     isLoadingModalData,
     isCreating,
     loadModalError,
@@ -158,7 +157,6 @@ function handleBack(): void {
                     :students-error="studentsError"
                     :has-more-students="studentPage < studentTotalPages"
                     :filtered-courses="filteredCourses"
-                    :load-courses-error="loadCoursesError"
                     :disabled="isCreating || !!slotCtx.target"
                     @load-more="loadMoreStudents"
                 />

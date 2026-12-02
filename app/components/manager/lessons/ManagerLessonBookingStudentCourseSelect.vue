@@ -9,7 +9,6 @@ import { formatStudentCourseStatusLabel } from '~/types/students/student';
 defineProps<{
     students: readonly LessonBookingEligibleStudent[];
     filteredCourses: readonly StudentCourseWithKind[];
-    loadCoursesError: string | null;
     disabled: boolean;
     isLoadingStudents: boolean;
     studentsError: string | null;
@@ -38,10 +37,6 @@ const selectedCourseId = defineModel<string>('selectedCourseId', {
         :has-more="hasMoreStudents"
         @load-more="emit('loadMore')"
     />
-
-    <p v-if="loadCoursesError" class="text-destructive text-sm" role="alert">
-        {{ loadCoursesError }}
-    </p>
 
     <div v-if="selectedStudentUserId" class="space-y-2">
         <label
@@ -84,11 +79,7 @@ const selectedCourseId = defineModel<string>('selectedCourseId', {
             </UiSelectContent>
         </UiSelect>
         <p
-            v-if="
-                selectedStudentUserId &&
-                filteredCourses.length === 0 &&
-                !loadCoursesError
-            "
+            v-if="filteredCourses.length === 0"
             class="text-muted-foreground text-xs"
             role="status"
         >

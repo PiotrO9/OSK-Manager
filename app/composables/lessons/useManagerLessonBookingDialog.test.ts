@@ -154,6 +154,125 @@ describe('useManagerLessonBookingDialog', () => {
         },
     );
 
+    it('preserves the latest student selection when the opening request finishes late', async () => {
+        const opening = Promise.withResolvers<unknown>();
+        const open = ref(false);
+        const target = {
+            studentUserId: 'original',
+            courseId: 'original-course',
+        };
+        const match = {
+            userId: 'match',
+            courses: [studentCourse('new-course')],
+        };
+
+        loadModalData.mockReturnValue(opening.promise);
+        fetchBookingOptions.mockResolvedValue({
+            items: [match],
+            totalPages: 1,
+        });
+        const dialog = useManagerLessonBookingDialog({
+            open,
+            slotCtx: ref({ ...slotCtx(), target }),
+            schoolCourses: ref([]),
+            emitBooked: vi.fn(),
+        });
+
+        vi.useFakeTimers();
+
+        try {
+            open.value = true;
+            await nextTick();
+            expect(loadModalData).toHaveBeenCalledOnce();
+            dialog.studentSearch.value = 'Nowak';
+            await vi.advanceTimersByTimeAsync(250);
+            expect(dialog.students.value).toEqual([match]);
+            dialog.selectedStudentUserId.value = match.userId;
+            dialog.selectedCourseId.value = 'new-course';
+
+            opening.resolve({
+                students: [
+                    {
+                        userId: target.studentUserId,
+                        courses: [studentCourse(target.courseId)],
+                    },
+                ],
+                totalPages: 5,
+                vehicles: [],
+                availableVehicleIds: ['vehicle-1'],
+            });
+            await vi.advanceTimersByTimeAsync(0);
+            expect(dialog.availableVehicleIds.value).toEqual(['vehicle-1']);
+            expect(dialog.students.value).toEqual([match]);
+            expect(dialog.studentTotalPages.value).toBe(1);
+            expect(dialog.selectedStudentUserId.value).toBe(match.userId);
+            expect(dialog.selectedCourseId.value).toBe('new-course');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it.each(['success', 'failure'])(
+        'ignores a stale page %s while the next student search is loading',
+        async (outcome) => {
+            const previousPage = Promise.withResolvers<unknown>();
+            const latest = Promise.withResolvers<unknown>();
+            const oldStudent = { userId: 'old', courses: [] };
+            const newStudent = { userId: 'new', courses: [] };
+
+            fetchBookingOptions
+                .mockResolvedValueOnce({ items: [oldStudent], totalPages: 3 })
+                .mockReturnValueOnce(previousPage.promise)
+                .mockReturnValueOnce(latest.promise);
+            const dialog = useManagerLessonBookingDialog({
+                open: ref(true),
+                slotCtx: ref(slotCtx()),
+                schoolCourses: ref([]),
+                emitBooked: vi.fn(),
+            });
+
+            vi.useFakeTimers();
+
+            try {
+                dialog.studentSearch.value = 'Kowalski';
+                await vi.advanceTimersByTimeAsync(250);
+                dialog.loadMoreStudents();
+                expect(fetchBookingOptions).toHaveBeenLastCalledWith(
+                    expect.anything(),
+                    'Kowalski',
+                    2,
+                );
+                dialog.studentSearch.value = 'Nowak';
+                await vi.advanceTimersByTimeAsync(250);
+                expect(fetchBookingOptions).toHaveBeenLastCalledWith(
+                    expect.anything(),
+                    'Nowak',
+                    1,
+                );
+
+                if (outcome === 'success')
+                    previousPage.resolve({
+                        items: [oldStudent],
+                        totalPages: 3,
+                    });
+                else previousPage.reject(new Error('Previous search failed'));
+
+                await vi.advanceTimersByTimeAsync(0);
+                expect(dialog.isLoadingStudents.value).toBe(true);
+                expect(dialog.studentsError.value).toBeNull();
+                expect(dialog.students.value).toEqual([]);
+
+                latest.resolve({ items: [newStudent], totalPages: 1 });
+                await vi.advanceTimersByTimeAsync(0);
+                expect(dialog.isLoadingStudents.value).toBe(false);
+                expect(dialog.students.value).toEqual([newStudent]);
+                expect(dialog.studentTotalPages.value).toBe(1);
+            } finally {
+                vi.useRealTimers();
+            }
+        },
+    );
+
     it('filters vehicles by course and clears the stale selection immediately', async () => {
         const open = ref(false);
         const typeB = { id: 'type-b', code: 'B', name: 'B' };
