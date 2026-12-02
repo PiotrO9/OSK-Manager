@@ -163,14 +163,24 @@ describe('manager lesson reschedule', () => {
     });
 
     it.each([
-        { title: 'the original period', fresh: original },
+        {
+            title: 'the original period',
+            fresh: original,
+            message: 'Nadal ma poprzedni termin.',
+        },
         {
             title: 'the requested period on another vehicle',
             fresh: { ...original, ...target, vehicleId: 'different' },
+            message: 'Dane jazdy zmieniły się.',
+        },
+        {
+            title: 'the original period with a changed status',
+            fresh: { ...original, status: 'CANCELLED' },
+            message: 'Dane jazdy zmieniły się.',
         },
     ])(
         'checks the fresh snapshot after a lost response with $title',
-        async ({ fresh }) => {
+        async ({ fresh, message }) => {
             const { panel } = await selectTime();
 
             updateLesson.mockRejectedValue(new Error('network'));
@@ -179,6 +189,7 @@ describe('manager lesson reschedule', () => {
             expect(moved).not.toHaveBeenCalled();
             expect(updateLesson).toHaveBeenCalledOnce();
             expect(panel.lesson.value).toEqual(fresh);
+            expect(panel.message.value).toContain(message);
             expect(panel.selected.value).toBeUndefined();
             expect(reload).toHaveBeenCalledOnce();
         },
@@ -203,6 +214,11 @@ describe('manager lesson reschedule', () => {
             expect(fetchLesson).toHaveBeenCalledTimes(3);
             expect(panel.pendingRead.value).toBeNull();
             expect(moved).toHaveBeenCalledTimes(conflict ? 0 : 1);
+
+            if (conflict)
+                expect(panel.message.value).toContain(
+                    'Dane jazdy zmieniły się.',
+                );
         },
     );
 

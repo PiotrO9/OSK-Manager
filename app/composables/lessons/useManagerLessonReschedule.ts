@@ -3,6 +3,7 @@ import { useManagerLessonsApi } from './useManagerLessonsApi';
 import { useScheduleAvailabilityOptions } from '~/composables/schedule/useScheduleAvailabilityOptions';
 import { useScheduleAvailabilityCheck } from '~/composables/schedule/useScheduleAvailabilityCheck';
 import type { ManagerLessonDetail } from '~/types/lessons/managerLesson';
+import { classifyLessonRescheduleOutcome } from '~/utils/lessons/lessonRescheduleOutcome';
 import { getApiErrorStatusCode } from '~/utils/api/apiEnvelope';
 import { managerLessonEditErrorMessage } from '~/utils/lessons/managerLessonEditErrorMessage';
 import { managerLessonNoHoursMessage } from '~/utils/lessons/managerLessonAvailabilityMessage';
@@ -22,16 +23,6 @@ export interface RescheduledLesson {
     oldEndTime: string;
     startTime: string;
     endTime: string;
-}
-
-function samePeriod(
-    a: { startTime: string; endTime: string },
-    b: { startTime: string; endTime: string },
-) {
-    return (
-        Date.parse(a.startTime) === Date.parse(b.startTime) &&
-        Date.parse(a.endTime) === Date.parse(b.endTime)
-    );
 }
 
 function canMove(lesson: ManagerLessonDetail) {
@@ -203,41 +194,33 @@ export function useManagerLessonReschedule(
             if (current !== sequence) return;
 
             pendingRead.value = null;
-            const sameResources =
-                fresh.vehicleId === item.vehicleId &&
-                fresh.instructorId === item.instructorId &&
-                fresh.studentId === item.studentId &&
-                fresh.courseId === item.courseId;
+            const outcome = classifyLessonRescheduleOutcome({
+                original: item,
+                current: fresh,
+                requested: time,
+                conflict,
+            });
 
-            if (
-                !conflict &&
-                sameResources &&
-                fresh.status === 'SCHEDULED' &&
-                samePeriod(fresh, time)
-            ) {
+            if (outcome === 'moved') {
                 finish(item, time);
 
                 return;
             }
 
-            const changed =
-                !sameResources ||
-                !samePeriod(item, fresh) ||
-                fresh.status !== item.status;
-
             selectedStart.value = '';
 
-            if (changed)
+            if (outcome === 'changed')
                 day.value = getPolishScheduleDay(
                     new Date(fresh.startTime),
                 ).toString();
 
             lesson.value = fresh;
-            message.value = changed
-                ? 'Dane jazdy zmieniły się. Sprawdź aktualny termin i wybierz godzinę ponownie.'
-                : conflict
-                  ? 'Termin jest już niedostępny. Wybierz inną godzinę.'
-                  : 'Sprawdzono jazdę. Nadal ma poprzedni termin.';
+            message.value =
+                outcome === 'changed'
+                    ? 'Dane jazdy zmieniły się. Sprawdź aktualny termin i wybierz godzinę ponownie.'
+                    : outcome === 'conflict'
+                      ? 'Termin jest już niedostępny. Wybierz inną godzinę.'
+                      : 'Sprawdzono jazdę. Nadal ma poprzedni termin.';
             await options.reload();
         } catch {
             if (current !== sequence) return;
