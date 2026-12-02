@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StudentFilterButtonGroup from '~/components/student/StudentFilterButtonGroup.vue';
 import type {
     MyPaymentsToolbarSummary,
     MyPaymentsFilter,
@@ -27,32 +28,13 @@ const model = defineModel<MyPaymentsFilter>({ required: true });
         aria-label="Filtrowanie opłat"
     >
         <div class="flex min-w-0 flex-col gap-2">
-            <div
-                class="flex min-w-0 flex-wrap items-center gap-2"
-                role="group"
-                aria-label="Pokaż opłaty"
-            >
-                <span class="text-foreground mr-1 text-sm font-semibold">
-                    Płatności
-                </span>
-                <button
-                    v-for="option in props.options"
-                    :key="option.value"
-                    type="button"
-                    class="focus-visible:ring-ring min-h-9 cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                    :class="
-                        model === option.value
-                            ? 'border-primary-300 bg-primary-50 text-primary-800 dark:border-primary-500/50 dark:bg-primary-500/15 dark:text-primary-200'
-                            : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
-                    "
-                    :aria-pressed="model === option.value"
-                    :disabled="props.isLoading"
-                    @click="model = option.value"
-                >
-                    {{ option.label }}
-                    <span class="ml-1 tabular-nums">{{ option.count }}</span>
-                </button>
-            </div>
+            <StudentFilterButtonGroup
+                v-model="model"
+                :options="props.options"
+                :is-loading="props.isLoading"
+                group-label="Pokaż opłaty"
+                title="Płatności"
+            />
 
             <p
                 class="text-muted-foreground text-xs font-medium"
