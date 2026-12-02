@@ -1,4 +1,7 @@
-import type { InstructorListItem } from '~/types/instructors/instructor';
+import {
+    instructorHasCourseCategoryQualification,
+    type InstructorListItem,
+} from '~/types/instructors/instructor';
 import type {
     CreateLessonBody,
     LessonBookingInstructorOption,
@@ -6,21 +9,6 @@ import type {
     StudentCourseWithKind,
 } from '~/types/lessons/lessonBooking';
 import { buildSlotIsoUTC } from '~/utils/date/weeklyCalendarDates';
-
-function managerLessonBookingInstructorHasCategoryQualification(
-    instructor: InstructorListItem,
-    categoryCode: string,
-): boolean {
-    const code = categoryCode.trim();
-
-    if (!code) {
-        return false;
-    }
-
-    return (instructor.qualifiedCourseTypes ?? []).some(
-        (courseType) => courseType.code.trim() === code,
-    );
-}
 
 export function filterManagerLessonBookingCourses(
     courses: readonly StudentCourseWithKind[],
@@ -46,7 +34,7 @@ export function filterManagerLessonBookingQualifiedInstructors(params: {
 
     return schoolInstructors
         .filter((instructor) =>
-            managerLessonBookingInstructorHasCategoryQualification(
+            instructorHasCourseCategoryQualification(
                 instructor,
                 selectedCourse.category,
             ),

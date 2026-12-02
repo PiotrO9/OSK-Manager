@@ -47,33 +47,47 @@ describe('manager lesson booking dialog helpers', () => {
     });
 
     it('keeps only instructors qualified for the selected course category', () => {
-        const schoolInstructors: InstructorListItem[] = [
-            {
-                id: 'instructor-a',
-                firstName: 'Anna',
+        function instructor(
+            id: string,
+            firstName: string,
+            code?: string,
+        ): InstructorListItem {
+            return {
+                id,
+                firstName,
                 lastName: 'Nowak',
                 email: '',
                 avatarUrl: null,
-                qualifiedCourseTypes: [{ id: 'ct-b', code: 'B', name: 'B' }],
-            },
-            {
-                id: 'instructor-b',
-                firstName: 'Jan',
-                lastName: 'Kowalski',
-                email: '',
-                avatarUrl: null,
-                qualifiedCourseTypes: [{ id: 'ct-a', code: 'A', name: 'A' }],
-            },
-        ];
+                qualifiedCourseTypes:
+                    code === undefined
+                        ? undefined
+                        : [{ id: 'course-type', code, name: 'Kategoria' }],
+            };
+        }
 
-        expect(
+        const instructors = [
+            instructor('first', 'Anna', ' B '),
+            instructor('other-category', 'Adam', 'A'),
+            instructor('lowercase', 'Maria', 'b'),
+            instructor('no-qualifications', 'Ewa'),
+            instructor('empty-code', 'Ela', ' '),
+            instructor('substitute', 'Jan', 'B'),
+        ];
+        const filter = (selectedCourse: StudentCourseWithKind | null) =>
             filterManagerLessonBookingQualifiedInstructors({
-                selectedCourse: practicalCourse,
-                schoolInstructors,
-            }),
-        ).toEqual([
-            { id: 'instructor-a', firstName: 'Anna', lastName: 'Nowak' },
+                selectedCourse,
+                schoolInstructors: instructors,
+            });
+
+        expect(filter({ ...practicalCourse, category: ' B ' })).toEqual([
+            { id: 'first', firstName: 'Anna', lastName: 'Nowak' },
+            { id: 'substitute', firstName: 'Jan', lastName: 'Nowak' },
         ]);
+        expect(
+            filter({ ...practicalCourse, category: 'b' }).map(({ id }) => id),
+        ).toEqual(['lowercase']);
+        expect(filter({ ...practicalCourse, category: ' ' })).toEqual([]);
+        expect(filter(null)).toEqual([]);
     });
 
     it('builds the lesson create payload from selected ids and slot context', () => {
