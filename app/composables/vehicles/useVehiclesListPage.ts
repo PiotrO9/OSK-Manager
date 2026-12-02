@@ -13,6 +13,7 @@ export type VehiclesListPanelId = 'simple' | 'manager';
 
 export function useVehiclesListPage() {
     const route = useRoute();
+    const router = useRouter();
     const { session } = useAuthSession();
     const { addToast } = useAppToast();
     const {
@@ -123,10 +124,20 @@ export function useVehiclesListPage() {
         return trimmedSchoolId.length > 0 ? trimmedSchoolId : null;
     }
 
-    async function resolveSchoolId(): Promise<string | null> {
+    async function resolveSchoolId(
+        restoredSchoolId?: string,
+    ): Promise<string | null> {
         contextMessage.value = null;
 
         const fromQuery = readSchoolIdFromQuery();
+
+        if (
+            restoredSchoolId &&
+            isManager.value &&
+            schools.value.some((school) => school.id === restoredSchoolId)
+        ) {
+            return restoredSchoolId;
+        }
 
         if (fromQuery) {
             return fromQuery;
@@ -226,13 +237,16 @@ export function useVehiclesListPage() {
         }
     }
 
-    async function runPageLoad() {
+    async function runPageLoad(restoredSchoolId?: string) {
         const requestSequence = ++pageLoadSequence;
 
         isPageInitializing.value = true;
 
         await loadSchools();
-        const schoolId = await resolveSchoolId();
+
+        if (requestSequence !== pageLoadSequence) return;
+
+        const schoolId = await resolveSchoolId(restoredSchoolId);
 
         if (requestSequence !== pageLoadSequence) {
             return;
@@ -256,8 +270,51 @@ export function useVehiclesListPage() {
         }
     }
 
+    onBeforeRouteLeave((_to, from) => {
+        const history = router.options.history;
+        const userId = session.value?.userId;
+
+        // A popstate navigation has already moved the browser to the destination.
+        if (!userId || history.location !== from.fullPath) return;
+
+        history.replace(history.location, {
+            vehicleList: {
+                userId,
+                schoolId: resolvedSchoolId.value,
+                search: searchTerm.value,
+                status: statusFilter.value,
+                panel: activePanel.value,
+            },
+        });
+    });
+
     onMounted(() => {
-        void runPageLoad();
+        const saved = router.options.history.state.vehicleList;
+        const userId = session.value?.userId;
+
+        if (
+            userId &&
+            saved &&
+            typeof saved === 'object' &&
+            !Array.isArray(saved) &&
+            saved.userId === userId
+        ) {
+            searchTerm.value =
+                typeof saved.search === 'string' ? saved.search : '';
+            statusFilter.value =
+                saved.status === 'ACTIVE' || saved.status === 'UNAVAILABLE'
+                    ? saved.status
+                    : 'all';
+            activePanel.value =
+                isManager.value && saved.panel === 'manager'
+                    ? 'manager'
+                    : 'simple';
+            void runPageLoad(
+                typeof saved.schoolId === 'string' ? saved.schoolId : undefined,
+            );
+        } else {
+            void runPageLoad();
+        }
     });
 
     watch(
