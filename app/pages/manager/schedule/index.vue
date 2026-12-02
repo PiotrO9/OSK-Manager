@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { appPaths } from '~~/shared/routing/appPaths';
-import { toCalendarDate, type DateValue } from '@internationalized/date';
 import {
-    formatPolishScheduleTime,
-    getPolishScheduleDay,
-} from '~/utils/date/polishScheduleTime';
+    toCalendarDate,
+    type CalendarDate,
+    type DateValue,
+} from '@internationalized/date';
+import { getPolishScheduleDay } from '~/utils/date/polishScheduleTime';
 import {
     dateToCalendarDate,
     getMonday,
@@ -15,9 +16,7 @@ import type { LessonBookingPeriod } from '~/types/lessons/lessonBooking';
 import { useCoursePracticeBalance } from '~/composables/students/useStudentPracticeSummary';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 
-import type { RescheduledLesson } from '~/composables/lessons/useManagerLessonReschedule';
-import type { ScheduleLessonItem } from '~/types/schedule/schedule';
-import { getManagerScheduleLessonAction } from '~/utils/lessons/managerLessonEditability';
+import { useManagerScheduleLessonActions } from '~/composables/schedule/useManagerScheduleLessonActions';
 import { getPlanningDurationOptions } from '~/utils/schedule/planningDuration';
 
 definePageMeta({
@@ -126,61 +125,19 @@ function selectPeriod(view: 'day' | 'week', day = selectedDay.value) {
 
 const weekSchedule = useTemplateRef('weekSchedule');
 const confirmation = useTemplateRef('confirmation');
-const rescheduleOpen = ref(false);
-const noShowLesson = shallowRef<ScheduleLessonItem | null>(null);
-const noShowOpen = ref(false);
-const selectedLessonId = ref('');
-const scheduleMessage = ref('');
-let returnFocus: HTMLElement | null = null;
+const dayFormatter = new Intl.DateTimeFormat('pl-PL', {
+    dateStyle: 'long',
+    timeZone: 'Europe/Warsaw',
+});
 
-function openLessonAction(lesson: ScheduleLessonItem, trigger: HTMLElement) {
-    const action = getManagerScheduleLessonAction(lesson);
-
-    if (intent.value || !action) return;
-
-    scheduleMessage.value = '';
-    returnFocus = trigger;
-
-    if (action === 'no-show') {
-        noShowLesson.value = { ...lesson };
-        noShowOpen.value = true;
-    } else {
-        selectedLessonId.value = lesson.id;
-        rescheduleOpen.value = true;
-    }
-}
-
-function finishNoShow(outcome: 'confirmed' | 'conflict') {
-    scheduleMessage.value =
-        outcome === 'confirmed'
-            ? 'Potwierdzono nieobecność kursanta.'
-            : 'Dane jazdy uległy zmianie. Sprawdź jej aktualny stan w harmonogramie.';
-    noShowOpen.value = false;
-
+function reloadSchedule() {
     if (isDayView.value) void daySchedule.value?.reload();
     else void weekSchedule.value?.reloadWeek();
 }
 
-function restoreLessonFocus() {
-    if (scheduleMessage.value) confirmation.value?.focus();
-    else if (returnFocus?.isConnected) returnFocus.focus();
-
-    returnFocus = null;
-    selectedLessonId.value = '';
-    noShowLesson.value = null;
-}
-
-function recordReschedule(result: RescheduledLesson) {
-    const start = new Date(result.startTime);
-    const end = new Date(result.endTime);
-    const date = getPolishScheduleDay(start);
-
-    scheduleMessage.value = `Przeniesiono jazdę na ${dayFormatter.format(start)}, ${formatPolishScheduleTime(start)}–${formatPolishScheduleTime(end)}.`;
-    rescheduleOpen.value = false;
-
+function showScheduleDate(date: CalendarDate) {
     if (isDayView.value) {
-        if (date.compare(selectedDay.value) === 0)
-            void daySchedule.value?.reload();
+        if (date.compare(selectedDay.value) === 0) reloadSchedule();
         else selectPeriod('day', date);
     } else {
         const sameWeek =
@@ -189,14 +146,27 @@ function recordReschedule(result: RescheduledLesson) {
 
         selectPeriod('week', date);
 
-        if (sameWeek) void weekSchedule.value?.reloadWeek();
+        if (sameWeek) reloadSchedule();
     }
 }
 
-watch(schoolId, () => {
-    noShowOpen.value = false;
-    rescheduleOpen.value = false;
-    scheduleMessage.value = '';
+const {
+    rescheduleOpen,
+    noShowLesson,
+    noShowOpen,
+    selectedLessonId,
+    scheduleMessage,
+    openLessonAction,
+    finishNoShow,
+    restoreLessonFocus,
+    recordReschedule,
+} = useManagerScheduleLessonActions({
+    schoolId,
+    allowLessonActions: () => !intent.value,
+    formatDay: dayFormatter.format,
+    focusConfirmation: () => confirmation.value?.focus(),
+    reloadSchedule,
+    showScheduleDate,
 });
 
 function selectWeek(monday: Date) {
@@ -210,10 +180,6 @@ function selectWeek(monday: Date) {
 }
 
 const dayCalendarOpen = ref(false);
-const dayFormatter = new Intl.DateTimeFormat('pl-PL', {
-    dateStyle: 'long',
-    timeZone: 'Europe/Warsaw',
-});
 const dayLabel = computed(() =>
     dayFormatter.format(selectedDay.value.toDate('Europe/Warsaw')),
 );

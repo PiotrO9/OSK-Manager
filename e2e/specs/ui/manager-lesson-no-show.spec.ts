@@ -107,6 +107,7 @@ for (const scenario of [
         );
         await dialog.getByRole('button', { name: 'Wróć' }).click();
         await expect(dialog).toBeHidden();
+        await expect(action).toBeFocused();
         expect(requests).toBe(0);
         await action.click();
         await dialog
@@ -119,7 +120,7 @@ for (const scenario of [
                     ? /Dane jazdy uległy zmianie/
                     : 'Potwierdzono nieobecność kursanta.',
             ),
-        ).toBeVisible();
+        ).toBeFocused();
         await expect(action).toBeHidden();
         expect(requests).toBe(1);
 

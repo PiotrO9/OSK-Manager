@@ -263,6 +263,9 @@ test('OSK-9: the selected grouped weekly lesson moves to the following week', as
         .getByRole('button', { name: 'Potwierdź przeniesienie' })
         .click();
     await expect(sheet).toHaveCount(0);
+    await expect(
+        page.getByRole('status').filter({ hasText: 'Przeniesiono jazdę na' }),
+    ).toBeFocused();
     expect(state.lastPatch).toEqual({
         startTime: `${nextWeek}T13:00:00.000Z`,
         endTime: `${nextWeek}T14:30:00.000Z`,
