@@ -2,6 +2,7 @@
 import { appPaths } from '~~/shared/routing/appPaths';
 import { isAppRoute } from '~~/shared/routing/routePaths';
 const route = useRoute();
+const mainContent = useTemplateRef<HTMLElement>('mainContent');
 
 function resolveShellHeading(): string {
     if (route.path === appPaths.managerInstructorNew()) {
@@ -74,6 +75,12 @@ const heading = computed(() => resolveShellHeading());
             '--sidebar-width-icon': '3rem',
         }"
     >
+        <a
+            href="#app-content"
+            class="bg-card text-foreground focus-visible:ring-ring sr-only top-2 left-2 z-50 rounded-md px-4 py-2 focus:not-sr-only focus:fixed focus:ring-2"
+            @click.prevent="mainContent?.focus()"
+            >Przejdź do treści</a
+        >
         <AppShellSidebar />
         <UiSidebarInset>
             <header
@@ -97,7 +104,12 @@ const heading = computed(() => resolveShellHeading());
                     <ThemeToggle />
                 </div>
             </header>
-            <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 p-4 md:p-6">
+            <div
+                id="app-content"
+                ref="mainContent"
+                tabindex="-1"
+                class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 p-4 md:p-6"
+            >
                 <slot />
             </div>
         </UiSidebarInset>

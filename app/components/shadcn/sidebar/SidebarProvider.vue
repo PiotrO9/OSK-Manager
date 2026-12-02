@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes, Ref } from 'vue';
 import {
-    defaultDocument,
+    useMounted,
     useEventListener,
     useMediaQuery,
     useVModel,
@@ -25,9 +25,7 @@ const props = withDefaults(
         class?: HTMLAttributes['class'];
     }>(),
     {
-        defaultOpen: !defaultDocument?.cookie.includes(
-            `${SIDEBAR_COOKIE_NAME}=false`,
-        ),
+        defaultOpen: undefined,
         open: undefined,
         class: undefined,
     },
@@ -37,19 +35,25 @@ const emits = defineEmits<{
     'update:open': [open: boolean];
 }>();
 
-const isMobile = useMediaQuery('(max-width: 768px)');
+const mounted = useMounted();
+const mobileViewport = useMediaQuery('(max-width: 768px)');
+const isMobile = computed(() => mounted.value && mobileViewport.value);
+const savedOpen = useCookie<boolean>(SIDEBAR_COOKIE_NAME, {
+    default: () => true,
+    path: '/',
+    maxAge: SIDEBAR_COOKIE_MAX_AGE,
+});
 const openMobile = ref(false);
 
 const open = useVModel(props, 'open', emits, {
-    defaultValue: props.defaultOpen ?? false,
+    defaultValue: props.defaultOpen ?? savedOpen.value,
     passive: (props.open === undefined) as false,
 }) as Ref<boolean>;
 
 function setOpen(value: boolean) {
     open.value = value; // emits('update:open', value)
 
-    // This sets the cookie to keep the sidebar state.
-    document.cookie = `${SIDEBAR_COOKIE_NAME}=${open.value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+    savedOpen.value = value;
 }
 
 function setOpenMobile(value: boolean) {

@@ -32,6 +32,7 @@ const props = withDefaults(
     >(),
     {
         modelValue: undefined,
+        calendarLabel: 'Wybór daty',
         class: undefined,
         layout: undefined,
         yearRange: undefined,

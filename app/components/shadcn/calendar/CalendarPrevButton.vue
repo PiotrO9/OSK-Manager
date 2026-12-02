@@ -18,6 +18,7 @@ const forwardedProps = useForwardProps(delegatedProps);
 
 <template>
     <CalendarPrev
+        aria-label="Poprzedni miesiąc"
         data-slot="calendar-prev-button"
         :class="
             cn(

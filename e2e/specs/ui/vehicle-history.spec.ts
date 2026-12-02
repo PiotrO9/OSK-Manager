@@ -110,6 +110,11 @@ for (const width of [1440, 390]) {
         const addButton = page.getByRole('button', { name: 'Dodaj wpis' });
 
         await addButton.click();
+        await expect(
+            page
+                .getByRole('dialog')
+                .getByRole('button', { name: 'Zamknij', exact: true }),
+        ).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await expect(addButton).toBeFocused();
