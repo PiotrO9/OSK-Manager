@@ -64,4 +64,23 @@ test('editing a course skips an unchanged save and sends only the changed field'
     await save.click();
     await expect(page).toHaveURL(new URL(details, baseURL).href);
     expect(patches).toEqual([{ name: 'Nowa nazwa kursu' }]);
+    const parameters = page.locator('#course-details-panel-parameters');
+    const tab = page.getByRole('tab', { name: 'Parametry' });
+
+    await expect(tab).toBeVisible();
+    await expect(parameters).toHaveCount(0);
+    await tab.click();
+    await expect(parameters).toBeVisible();
+    const mountedPanel = await parameters.elementHandle();
+
+    await page.getByRole('tab', { name: 'Przegląd' }).click();
+    await expect(parameters).toBeHidden();
+    await tab.click();
+    await expect(parameters).toBeVisible();
+    expect(
+        await parameters.evaluate(
+            (current, original) => current === original,
+            mountedPanel,
+        ),
+    ).toBe(true);
 });

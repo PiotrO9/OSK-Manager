@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft } from '@lucide/vue';
 import { TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
+import { useVisitedTabs } from '~/composables/navigation/useVisitedTabs';
 import type { RouteLocationRaw } from 'vue-router';
 import type { VehicleDetail } from '~/types/vehicles/vehicle';
 
@@ -36,39 +37,12 @@ const tabs: Array<{ value: VehicleDetailsTab; label: string }> = [
     { value: 'details', label: 'Dane' },
 ];
 
-const activeTab = shallowRef<VehicleDetailsTab>('overview');
-const visitedTabs = reactive<Record<VehicleDetailsTab, boolean>>({
-    overview: true,
-    documents: false,
-    history: false,
-    details: false,
-});
-
-watch(
-    activeTab,
-    (tab) => {
-        visitedTabs[tab] = true;
-    },
-    { immediate: true },
-);
-
-watch(
-    () => props.vehicle.id,
-    () => {
-        activeTab.value = 'overview';
-        visitedTabs.overview = true;
-        visitedTabs.documents = false;
-        visitedTabs.details = false;
-        visitedTabs.history = false;
-    },
-);
-
-function normalizeTab(value: string): VehicleDetailsTab {
-    if (value === 'documents' || value === 'history' || value === 'details')
-        return value;
-
-    return 'overview';
-}
+const { activeTab, visitedTabs, isTabVisible, handleTabChange } =
+    useVisitedTabs({
+        tabs,
+        initialTab: 'overview',
+        entityId: () => props.vehicle.id,
+    });
 
 function getTabTriggerId(tab: VehicleDetailsTab): string {
     return `vehicle-details-tab-${tab}`;
@@ -76,14 +50,6 @@ function getTabTriggerId(tab: VehicleDetailsTab): string {
 
 function getTabPanelId(tab: VehicleDetailsTab): string {
     return `vehicle-details-panel-${tab}`;
-}
-
-function isTabVisible(tab: VehicleDetailsTab): boolean {
-    return activeTab.value === tab;
-}
-
-function handleTabChange(value: string | number): void {
-    activeTab.value = normalizeTab(String(value));
 }
 </script>
 
@@ -153,7 +119,7 @@ function handleTabChange(value: string | number): void {
                     </div>
 
                     <section
-                        v-if="visitedTabs.overview"
+                        v-if="visitedTabs.has('overview')"
                         :id="getTabPanelId('overview')"
                         role="tabpanel"
                         :aria-labelledby="getTabTriggerId('overview')"
@@ -163,7 +129,7 @@ function handleTabChange(value: string | number): void {
                     </section>
 
                     <section
-                        v-if="visitedTabs.documents"
+                        v-if="visitedTabs.has('documents')"
                         :id="getTabPanelId('documents')"
                         role="tabpanel"
                         :aria-labelledby="getTabTriggerId('documents')"
@@ -176,7 +142,7 @@ function handleTabChange(value: string | number): void {
                     </section>
 
                     <section
-                        v-if="visitedTabs.history"
+                        v-if="visitedTabs.has('history')"
                         :id="getTabPanelId('history')"
                         role="tabpanel"
                         :aria-labelledby="getTabTriggerId('history')"
@@ -192,7 +158,7 @@ function handleTabChange(value: string | number): void {
                     </section>
 
                     <section
-                        v-if="visitedTabs.details"
+                        v-if="visitedTabs.has('details')"
                         :id="getTabPanelId('details')"
                         role="tabpanel"
                         :aria-labelledby="getTabTriggerId('details')"

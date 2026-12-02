@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 import { TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
+import { useVisitedTabs } from '~/composables/navigation/useVisitedTabs';
 
 type ManagerCourseDetailsTab =
     'overview' | 'participants' | 'instructor' | 'parameters';
@@ -50,38 +51,12 @@ const tabs: Array<{ value: ManagerCourseDetailsTab; label: string }> = [
     { value: 'parameters', label: 'Parametry' },
 ];
 
-const activeTab = shallowRef<ManagerCourseDetailsTab>('overview');
-const visitedTabs = reactive<Record<ManagerCourseDetailsTab, boolean>>({
-    overview: true,
-    participants: false,
-    instructor: false,
-    parameters: false,
-});
-
-watch(
-    () => activeTab.value,
-    (tab) => {
-        visitedTabs[tab] = true;
-    },
-    { immediate: true },
-);
-
-watch(
-    () => course.value?.id,
-    () => {
-        activeTab.value = 'overview';
-
-        for (const tab of tabs) {
-            visitedTabs[tab.value] = tab.value === 'overview';
-        }
-    },
-);
-
-function normalizeTab(value: string): ManagerCourseDetailsTab {
-    return tabs.some((tab) => tab.value === value)
-        ? (value as ManagerCourseDetailsTab)
-        : 'overview';
-}
+const { activeTab, visitedTabs, isTabVisible, handleTabChange } =
+    useVisitedTabs({
+        tabs,
+        initialTab: 'overview',
+        entityId: () => course.value?.id,
+    });
 
 function getTabTriggerId(tab: ManagerCourseDetailsTab): string {
     return `course-details-tab-${tab}`;
@@ -89,14 +64,6 @@ function getTabTriggerId(tab: ManagerCourseDetailsTab): string {
 
 function getTabPanelId(tab: ManagerCourseDetailsTab): string {
     return `course-details-panel-${tab}`;
-}
-
-function isTabVisible(tab: ManagerCourseDetailsTab): boolean {
-    return activeTab.value === tab;
-}
-
-function handleTabChange(value: string | number): void {
-    activeTab.value = normalizeTab(String(value));
 }
 </script>
 
@@ -163,7 +130,7 @@ function handleTabChange(value: string | number): void {
                         </div>
 
                         <section
-                            v-if="visitedTabs.overview"
+                            v-if="visitedTabs.has('overview')"
                             :id="getTabPanelId('overview')"
                             role="tabpanel"
                             :aria-labelledby="getTabTriggerId('overview')"
@@ -178,7 +145,7 @@ function handleTabChange(value: string | number): void {
                         </section>
 
                         <section
-                            v-if="visitedTabs.participants"
+                            v-if="visitedTabs.has('participants')"
                             :id="getTabPanelId('participants')"
                             role="tabpanel"
                             :aria-labelledby="getTabTriggerId('participants')"
@@ -198,7 +165,7 @@ function handleTabChange(value: string | number): void {
                         </section>
 
                         <section
-                            v-if="visitedTabs.instructor"
+                            v-if="visitedTabs.has('instructor')"
                             :id="getTabPanelId('instructor')"
                             role="tabpanel"
                             :aria-labelledby="getTabTriggerId('instructor')"
@@ -239,7 +206,7 @@ function handleTabChange(value: string | number): void {
                         </section>
 
                         <section
-                            v-if="visitedTabs.parameters"
+                            v-if="visitedTabs.has('parameters')"
                             :id="getTabPanelId('parameters')"
                             role="tabpanel"
                             :aria-labelledby="getTabTriggerId('parameters')"

@@ -2,6 +2,7 @@
 import { appPaths } from '~~/shared/routing/appPaths';
 import { ArrowLeft, CalendarDays, MessageSquare, Star } from '@lucide/vue';
 import { TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
+import { useVisitedTabs } from '~/composables/navigation/useVisitedTabs';
 import type { RouteLocationRaw } from 'vue-router';
 import type { InstructorDetail } from '~/types/instructors/instructor';
 import type { LessonRatingsSummary } from '~/types/lessons/lessonRating';
@@ -42,13 +43,12 @@ const tabs: Array<{ value: ManagerInstructorDetailsTab; label: string }> = [
     { value: 'details', label: 'Dane' },
 ];
 
-const activeTab = shallowRef<ManagerInstructorDetailsTab>('overview');
-const visitedTabs = reactive<Record<ManagerInstructorDetailsTab, boolean>>({
-    overview: true,
-    availability: false,
-    related: false,
-    details: false,
-});
+const { activeTab, visitedTabs, isTabVisible, handleTabChange } =
+    useVisitedTabs({
+        tabs,
+        initialTab: 'overview',
+        entityId: () => props.instructor.id,
+    });
 
 const backToListTo = computed<RouteLocationRaw>(() => ({
     path: appPaths.managerInstructors(),
@@ -73,45 +73,12 @@ const reviewsTo = computed<RouteLocationRaw | null>(() => {
     };
 });
 
-watch(
-    () => activeTab.value,
-    (tab) => {
-        visitedTabs[tab] = true;
-    },
-    { immediate: true },
-);
-
-watch(
-    () => props.instructor.id,
-    () => {
-        activeTab.value = 'overview';
-
-        for (const tab of tabs) {
-            visitedTabs[tab.value] = tab.value === 'overview';
-        }
-    },
-);
-
-function normalizeTab(value: string): ManagerInstructorDetailsTab {
-    return tabs.some((tab) => tab.value === value)
-        ? (value as ManagerInstructorDetailsTab)
-        : 'overview';
-}
-
 function getTabTriggerId(tab: ManagerInstructorDetailsTab): string {
     return `instructor-details-tab-${tab}`;
 }
 
 function getTabPanelId(tab: ManagerInstructorDetailsTab): string {
     return `instructor-details-panel-${tab}`;
-}
-
-function isTabVisible(tab: ManagerInstructorDetailsTab): boolean {
-    return activeTab.value === tab;
-}
-
-function handleTabChange(value: string | number): void {
-    activeTab.value = normalizeTab(String(value));
 }
 </script>
 
@@ -208,7 +175,7 @@ function handleTabChange(value: string | number): void {
                     </div>
 
                     <section
-                        v-if="visitedTabs.overview"
+                        v-if="visitedTabs.has('overview')"
                         :id="getTabPanelId('overview')"
                         role="tabpanel"
                         :aria-labelledby="getTabTriggerId('overview')"
@@ -325,7 +292,7 @@ function handleTabChange(value: string | number): void {
                     </section>
 
                     <section
-                        v-if="visitedTabs.availability"
+                        v-if="visitedTabs.has('availability')"
                         :id="getTabPanelId('availability')"
                         role="tabpanel"
                         :aria-labelledby="getTabTriggerId('availability')"
@@ -370,7 +337,7 @@ function handleTabChange(value: string | number): void {
                     </section>
 
                     <section
-                        v-if="visitedTabs.related"
+                        v-if="visitedTabs.has('related')"
                         :id="getTabPanelId('related')"
                         role="tabpanel"
                         :aria-labelledby="getTabTriggerId('related')"
@@ -385,7 +352,7 @@ function handleTabChange(value: string | number): void {
                     </section>
 
                     <section
-                        v-if="visitedTabs.details"
+                        v-if="visitedTabs.has('details')"
                         :id="getTabPanelId('details')"
                         role="tabpanel"
                         :aria-labelledby="getTabTriggerId('details')"
