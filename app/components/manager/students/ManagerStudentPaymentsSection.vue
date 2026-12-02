@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import UiDatePicker from '~/components/shadcn/date-picker/DatePicker.vue';
-import { Check, CreditCard, Save, X } from '@lucide/vue';
+import { CreditCard } from '@lucide/vue';
 import type {
     CreateStudentPaymentPayload,
     StudentPaymentItem,
@@ -10,12 +9,8 @@ import type {
 } from '~/types/payments/payment';
 import {
     buildCreateStudentPaymentPayload,
-    buildStudentPaymentEditState,
     buildStudentPaymentPlanOptions,
-    buildUpdateStudentPaymentPayload,
     canCreateStudentPayment,
-    formatStudentPaymentAmount,
-    type StudentPaymentEditState,
 } from '~/utils/students/managerStudentPaymentsSection';
 
 const props = defineProps<{
@@ -73,8 +68,6 @@ watch(
     },
 );
 
-const editState = reactive<Record<string, StudentPaymentEditState>>({});
-
 const paymentPlanOptions = computed(() =>
     buildStudentPaymentPlanOptions(props.paymentPlans),
 );
@@ -86,16 +79,6 @@ watch(
             !options.some((option) => option.id === createPaymentPlanId.value)
         ) {
             createPaymentPlanId.value = options[0]?.id ?? '';
-        }
-    },
-    { immediate: true },
-);
-
-watch(
-    () => props.payments,
-    (payments) => {
-        for (const payment of payments) {
-            editState[payment.id] = buildStudentPaymentEditState(payment);
         }
     },
     { immediate: true },
@@ -116,13 +99,6 @@ const unassignedPayments = computed(() =>
     props.payments.filter((payment) => payment.unassigned),
 );
 
-const paymentEditRows = computed(() =>
-    assignedPayments.value.map((payment) => ({
-        payment,
-        state: editState[payment.id] ?? buildStudentPaymentEditState(payment),
-    })),
-);
-
 function handleCreate(): void {
     if (!canCreatePayment.value) {
         return;
@@ -137,16 +113,6 @@ function handleCreate(): void {
             method: createMethod.value,
         }),
     );
-}
-
-function handleUpdate(paymentId: string): void {
-    const state = editState[paymentId];
-
-    if (!state || props.isSaving) {
-        return;
-    }
-
-    emit('update', paymentId, buildUpdateStudentPaymentPayload(state));
 }
 </script>
 
@@ -231,80 +197,19 @@ function handleUpdate(paymentId: string): void {
                 </div>
 
                 <div v-if="assignedPayments.length > 0" class="mb-4 space-y-3">
-                    <article
-                        v-for="{ payment, state } in paymentEditRows"
-                        :id="`payment-${payment.id}`"
+                    <ManagerStudentPaymentEditRow
+                        v-for="payment in assignedPayments"
                         :key="payment.id"
-                        class="border-border rounded-lg border p-3"
-                        :class="
-                            payment.id === focusedPaymentId
-                                ? 'ring-primary ring-2'
-                                : ''
+                        :payment="payment"
+                        :is-saving="props.isSaving"
+                        :is-highlighted="payment.id === focusedPaymentId"
+                        @update="
+                            (paymentId, payload) =>
+                                emit('update', paymentId, payload)
                         "
-                    >
-                        <div
-                            class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_150px_150px_auto_auto]"
-                        >
-                            <div class="min-w-0">
-                                <p class="text-foreground font-semibold">
-                                    {{ payment.courseName }}
-                                </p>
-                                <p class="text-muted-foreground text-xs">
-                                    {{
-                                        formatStudentPaymentAmount(
-                                            payment.amount,
-                                            payment.currency,
-                                        )
-                                    }}
-                                </p>
-                            </div>
-                            <UiDatePicker
-                                v-model="state.dueDate"
-                                trigger-class="bg-background rounded-lg"
-                                clearable
-                                :disabled="props.isSaving"
-                                aria-label="Termin płatności"
-                            />
-                            <UiInput
-                                v-model="state.method"
-                                class="bg-background rounded-lg"
-                                placeholder="Metoda"
-                                aria-label="Metoda płatności"
-                                :disabled="props.isSaving"
-                            />
-                            <UiButton
-                                type="button"
-                                variant="outline"
-                                class="h-11 rounded-lg px-3 sm:h-10"
-                                :disabled="props.isSaving"
-                                @click="handleUpdate(payment.id)"
-                            >
-                                <Save class="mr-2 size-4" aria-hidden="true" />
-                                Zapisz
-                            </UiButton>
-                            <UiButton
-                                v-if="payment.status === 'UNPAID'"
-                                type="button"
-                                class="h-11 rounded-lg px-3 sm:h-10"
-                                :disabled="props.isSaving"
-                                @click="emit('markPaid', payment.id)"
-                            >
-                                <Check class="mr-2 size-4" aria-hidden="true" />
-                                Opłacona
-                            </UiButton>
-                            <UiButton
-                                v-else
-                                type="button"
-                                variant="outline"
-                                class="h-11 rounded-lg px-3 sm:h-10"
-                                :disabled="props.isSaving"
-                                @click="emit('markUnpaid', payment.id)"
-                            >
-                                <X class="mr-2 size-4" aria-hidden="true" />
-                                Cofnij
-                            </UiButton>
-                        </div>
-                    </article>
+                        @mark-paid="emit('markPaid', $event)"
+                        @mark-unpaid="emit('markUnpaid', $event)"
+                    />
                 </div>
 
                 <StudentPaymentsList

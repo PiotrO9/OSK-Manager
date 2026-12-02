@@ -124,6 +124,94 @@ for (const width of [1440, 390]) {
     });
 }
 
+test('a linked payment is highlighted and saving it preserves another payment draft', async ({
+    context,
+    page,
+    baseURL,
+}) => {
+    await authenticateMockUser(context, baseURL!, 'MANAGER');
+    await page.setViewportSize({ width: 390, height: 700 });
+    const payments = Array.from({ length: 8 }, (_, index) => ({
+        ...existingPayment,
+        id: `row-${index}`,
+        method: 'cash',
+        dueDate: '2026-10-31',
+    }));
+    const payload = {
+        payments,
+        summary,
+        paymentPlans: [
+            {
+                id: paymentPlanId,
+                courseId: 'course-1',
+                courseName: 'Kurs B',
+                currency: 'PLN',
+            },
+        ],
+    };
+    const writes: Array<{ id: string; method: string }> = [];
+
+    await page.route(`**/api/students/${studentUserId}`, (route) =>
+        route.fulfill({
+            json: {
+                success: true,
+                data: {
+                    id: 'profile',
+                    userId: studentUserId,
+                    schoolId,
+                    firstName: 'Anna',
+                    lastName: 'Kowalska',
+                    email: 'anna@example.com',
+                    courses: [],
+                },
+            },
+        }),
+    );
+    await page.route(`**/api/students/${studentUserId}/payments`, (route) =>
+        route.fulfill({ json: { success: true, data: payload } }),
+    );
+    await page.route(
+        `**/api/students/${studentUserId}/payments/*`,
+        async (route) => {
+            const id = new URL(route.request().url()).pathname
+                .split('/')
+                .pop()!;
+            const patch = route.request().postDataJSON();
+            const payment = payments.find((row) => row.id === id);
+
+            expect(route.request().method()).toBe('PATCH');
+            expect(payment).toBeDefined();
+            writes.push({ id, method: patch.method });
+            Object.assign(payment!, patch);
+            await route.fulfill({ json: { success: true, data: payload } });
+        },
+    );
+    await page.goto(
+        `/menedzer/kursanci/${studentUserId}?tab=payments&paymentId=row-7`,
+    );
+    const first = page.locator('#payment-row-0');
+    const linked = page.locator('#payment-row-7');
+    const method = { name: 'Metoda płatności', exact: true };
+    const save = { name: 'Zapisz', exact: true };
+
+    await expect(linked).toBeInViewport();
+    await expect(linked).toHaveClass(/ring-2/);
+    await expect(first).not.toHaveClass(/ring-2/);
+    await first.getByRole('textbox', method).fill('draft first');
+    await linked.getByRole('textbox', method).fill('draft linked');
+    await linked.getByRole('button', save).click();
+    await expect.poll(() => writes.length).toBe(1);
+    await expect(first.getByRole('button', save)).toBeEnabled();
+    await expect(first.getByRole('textbox', method)).toHaveValue('draft first');
+    await first.getByRole('button', save).click();
+    await expect
+        .poll(() => writes)
+        .toEqual([
+            { id: 'row-7', method: 'draft linked' },
+            { id: 'row-0', method: 'draft first' },
+        ]);
+});
+
 test('BUG-04 preserves a payment draft after failure and clears it after retry', async ({
     context,
     page,
