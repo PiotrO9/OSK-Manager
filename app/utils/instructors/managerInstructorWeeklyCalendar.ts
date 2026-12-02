@@ -86,9 +86,9 @@ export function getManagerInstructorSlotHeightPx(
     );
 }
 
-export function getManagerInstructorVisibleHourRange(
-    slots: readonly Pick<AvailabilitySlot, 'startTime' | 'endTime'>[],
-): { baseHour: number; endHour: number } {
+export function getManagerInstructorVisibleHourRange<
+    T extends Pick<AvailabilitySlot, 'startTime' | 'endTime'>,
+>(slots: readonly T[]): { baseHour: number; endHour: number } {
     const startMinutes = slots
         .map((slot) => parseTimeToMinutes(slot.startTime))
         .filter((value): value is number => value !== null);
