@@ -6,7 +6,8 @@ import {
     shallowRef,
     watch,
 } from 'vue';
-import { isNavigationFailure, onBeforeRouteLeave } from 'vue-router';
+import { isNavigationFailure } from 'vue-router';
+import { useUnsavedChangesGuard } from '~/composables/navigation/useUnsavedChangesGuard';
 import { appPaths } from '~~/shared/routing/appPaths';
 import { oskFormSchema } from '~/utils/forms/oskFormSchema';
 import {
@@ -32,7 +33,6 @@ export function useManagerOskCreatePage() {
     const isCreated = shallowRef(false);
     const isNavigating = shallowRef(false);
     const navigationError = shallowRef<string | null>(null);
-    const isLeaveDialogOpen = shallowRef(false);
     const initialSnapshot = shallowRef('');
     const defaultSwitchLocked = computed(
         () => hasLoadedSchools.value && schools.value.length === 0,
@@ -51,41 +51,10 @@ export function useManagerOskCreatePage() {
             !isCreated.value &&
             snapshot.value !== initialSnapshot.value,
     );
+    const { isLeaveDialogOpen, cancelLeave, confirmDiscard } =
+        useUnsavedChangesGuard({ isDirty, isSaving });
     let loadSequence = 0;
     let isDisposed = false;
-    let leaveDecision: Promise<boolean> | null = null;
-    let resolveLeave: ((allow: boolean) => void) | null = null;
-
-    function finishLeave(allow: boolean) {
-        const resolve = resolveLeave;
-
-        resolveLeave = null;
-        leaveDecision = null;
-        isLeaveDialogOpen.value = false;
-        resolve?.(allow);
-    }
-
-    onBeforeRouteLeave(() => {
-        if (isSaving.value) return false;
-
-        if (!isDirty.value) return true;
-
-        if (leaveDecision) return leaveDecision;
-
-        isLeaveDialogOpen.value = true;
-        leaveDecision = new Promise<boolean>((resolve) => {
-            resolveLeave = resolve;
-        });
-
-        return leaveDecision;
-    });
-
-    function handleBeforeUnload(event: BeforeUnloadEvent) {
-        if (!isDirty.value && !isSaving.value) return;
-
-        event.preventDefault();
-        event.returnValue = '';
-    }
 
     async function loadSchools() {
         if (isSaving.value || isCreated.value) return;
@@ -238,13 +207,10 @@ export function useManagerOskCreatePage() {
     );
     onMounted(() => {
         void loadSchools();
-        window.addEventListener('beforeunload', handleBeforeUnload);
     });
     onBeforeUnmount(() => {
         isDisposed = true;
         loadSequence++;
-        window.removeEventListener('beforeunload', handleBeforeUnload);
-        finishLeave(false);
     });
 
     return {
@@ -263,8 +229,8 @@ export function useManagerOskCreatePage() {
         navigationError,
         isDirty,
         isLeaveDialogOpen,
-        cancelLeave: () => finishLeave(false),
-        confirmDiscard: () => finishLeave(true),
+        cancelLeave,
+        confirmDiscard,
         loadSchools,
         returnToList,
         handleSubmit,

@@ -3,18 +3,18 @@ import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import { useManagerOskEditPage } from './useManagerOskEditPage';
 
 const hooks = vi.hoisted(() => ({
-    mount: () => {},
-    unmount: () => {},
+    mount: [] as Array<() => void>,
+    unmount: [] as Array<() => void>,
     leave: (() => true) as () => boolean | Promise<boolean>,
 }));
 
 vi.mock('vue', async (importOriginal) => ({
     ...(await importOriginal<typeof import('vue')>()),
     onMounted: (callback: () => void) => {
-        hooks.mount = callback;
+        hooks.mount.push(callback);
     },
     onBeforeUnmount: (callback: () => void) => {
-        hooks.unmount = callback;
+        hooks.unmount.push(callback);
     },
 }));
 vi.mock('vue-router', async (importOriginal) => ({
@@ -52,7 +52,7 @@ function deferred<T>() {
 async function setup() {
     const page = useManagerOskEditPage();
 
-    hooks.mount();
+    hooks.mount.splice(0).forEach((callback) => callback());
     await vi.waitFor(() => {
         expect(page.isSchoolLoading.value).toBe(false);
         expect(page.isCourseTypesLoading.value).toBe(false);
@@ -84,7 +84,7 @@ describe('useManagerOskEditPage', () => {
         });
     });
     afterEach(() => {
-        hooks.unmount();
+        hooks.unmount.splice(0).forEach((callback) => callback());
         vi.unstubAllGlobals();
     });
 
@@ -247,7 +247,7 @@ describe('useManagerOskEditPage', () => {
 
         page.confirmDiscard();
         expect(await discard).toBe(true);
-        hooks.unmount();
+        hooks.unmount.splice(0).forEach((callback) => callback());
         expect(removeWindowListener).toHaveBeenCalledWith(
             'beforeunload',
             listener,

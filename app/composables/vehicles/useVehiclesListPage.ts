@@ -144,6 +144,7 @@ export function useVehiclesListPage() {
             schools.value.every((school) => school.isDefault === false)
         ) {
             await navigateTo(appPaths.managerSchools());
+
             return null;
         }
 

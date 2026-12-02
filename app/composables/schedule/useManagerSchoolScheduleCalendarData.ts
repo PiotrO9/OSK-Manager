@@ -27,6 +27,7 @@ export function useManagerSchoolScheduleCalendarData(
         fetchAbortController = null;
 
         isPartial.value = false;
+
         if (options.disabled()) {
             return;
         }
