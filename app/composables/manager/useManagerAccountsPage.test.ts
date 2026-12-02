@@ -282,15 +282,58 @@ describe('account selection and actions', () => {
         await mounted;
         const body = { firstName: 'Jan', lastName: 'Nowy', phone: null };
 
-        await page.runAction('/profile', 'PATCH', body, 'Zapisano.');
+        request.mockClear();
+        await page.saveProfile(body);
         expect(request).toHaveBeenCalledWith(
             'PATCH',
             `/api/manager/accounts/${userId}/profile?schoolId=${schoolId}`,
             expect.objectContaining({ body }),
         );
         expect(page.selectedAccount.value?.id).toBe(userId);
-        expect(page.actionMessage.value).toBe('Zapisano.');
+        expect(request).toHaveBeenCalledWith(
+            'GET',
+            `/api/manager/accounts/${userId}?schoolId=${schoolId}`,
+            expect.anything(),
+        );
+        expect(request).toHaveBeenCalledWith(
+            'GET',
+            expect.stringContaining(
+                `/api/manager/accounts?schoolId=${schoolId}`,
+            ),
+            expect.anything(),
+        );
+        expect(page.actionMessage.value).toBe('Dane zapisano.');
         expect(page.busy.value).toBe(false);
+    });
+
+    it('keeps account writes single-flight while updating an email', async () => {
+        route.query.userId = userId;
+        const page = scope.run(() => useManagerAccountsPage())!;
+
+        await mounted;
+        const pending = deferred();
+        const body = { email: 'new@example.test' };
+
+        request.mockClear().mockReturnValueOnce(pending.promise);
+        const saving = page.changeEmail(body);
+
+        expect(page.busy.value).toBe(true);
+        await page.setAccountActive(false);
+        expect(request).toHaveBeenCalledExactlyOnceWith(
+            'PATCH',
+            `/api/manager/accounts/${userId}/email?schoolId=${schoolId}`,
+            expect.objectContaining({ body }),
+        );
+        pending.resolve(undefined);
+        await saving;
+        expect(page.busy.value).toBe(false);
+        await page.setAccountActive(false);
+        expect(request).toHaveBeenCalledWith(
+            'PATCH',
+            `/api/manager/accounts/${userId}/status?schoolId=${schoolId}`,
+            expect.objectContaining({ body: { isActive: false } }),
+        );
+        expect(page.actionMessage.value).toBe('Konto zablokowano.');
     });
 
     it('preserves unsaved form data and the obligations link after rejected archival', async () => {
@@ -303,7 +346,12 @@ describe('account selection and actions', () => {
         request.mockRejectedValueOnce({
             data: { code: 'ACCOUNT_ARCHIVE_OBLIGATIONS' },
         });
-        await page.runAction('/archive', 'POST');
+        await page.archiveAccount();
+        expect(request).toHaveBeenCalledWith(
+            'POST',
+            `/api/manager/accounts/${userId}/archive?schoolId=${schoolId}`,
+            expect.anything(),
+        );
         expect(page.selectedAccount.value).toBe(selected);
         expect(page.archiveObligationsUserId.value).toBe(userId);
         expect(addToast).toHaveBeenCalledOnce();

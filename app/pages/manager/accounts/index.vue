@@ -30,7 +30,12 @@ const {
     changePage,
     loadAccounts,
     handleSchoolChange,
-    runAction,
+    saveProfile,
+    changeEmail,
+    sendPasswordReset,
+    setAccountActive,
+    archiveAccount,
+    reconcileEmail,
 } = useManagerAccountsPage();
 
 function accountPath() {
@@ -104,59 +109,12 @@ function accountPath() {
                     :busy="busy"
                     :message="actionMessage"
                     :error="actionError"
-                    @profile="
-                        (body) =>
-                            runAction(
-                                '/profile',
-                                'PATCH',
-                                body,
-                                'Dane zapisano.',
-                            )
-                    "
-                    @email="
-                        (body) =>
-                            runAction(
-                                '/email',
-                                'PATCH',
-                                body,
-                                'Adres e-mail zmieniono. Możesz teraz wysłać reset hasła.',
-                            )
-                    "
-                    @reset="
-                        runAction(
-                            '/password-reset',
-                            'POST',
-                            undefined,
-                            'Link resetu został wysłany na zapisany e-mail.',
-                        )
-                    "
-                    @status="
-                        (isActive) =>
-                            runAction(
-                                '/status',
-                                'PATCH',
-                                { isActive },
-                                isActive
-                                    ? 'Konto odblokowano. Wymagane jest ponowne logowanie.'
-                                    : 'Konto zablokowano.',
-                            )
-                    "
-                    @archive="
-                        runAction(
-                            '/archive',
-                            'POST',
-                            undefined,
-                            'Konto zarchiwizowano.',
-                        )
-                    "
-                    @reconcile="
-                        runAction(
-                            '/email/reconcile',
-                            'POST',
-                            undefined,
-                            'Synchronizacja została sprawdzona.',
-                        )
-                    "
+                    @profile="saveProfile"
+                    @email="changeEmail"
+                    @reset="sendPasswordReset"
+                    @status="setAccountActive"
+                    @archive="archiveAccount"
+                    @reconcile="reconcileEmail"
                 />
                 <div
                     v-else

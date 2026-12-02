@@ -1,3 +1,4 @@
+import type { ManagerAccount } from '~/types/manager/account';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 import { useManagerAccountsList } from './useManagerAccountsList';
@@ -69,12 +70,19 @@ export function useManagerAccountsPage() {
         }
     }
 
-    async function runAction(
-        path: string,
-        method: 'PATCH' | 'POST',
-        body?: unknown,
-        successMessage?: string,
-    ) {
+    async function runAction({
+        path,
+        method,
+        body,
+        successMessage,
+        onError,
+    }: {
+        path: string;
+        method: 'PATCH' | 'POST';
+        body?: unknown;
+        successMessage: string;
+        onError?: (error: unknown, userId: string) => void;
+    }) {
         if (
             busy.value ||
             !schoolId.value ||
@@ -112,40 +120,12 @@ export function useManagerAccountsPage() {
                 list.loadAccounts(),
             ]);
 
-            if (isCurrent())
-                actionMessage.value = successMessage ?? 'Zmiany zapisano.';
+            if (isCurrent()) actionMessage.value = successMessage;
         } catch (error) {
             if (!isCurrent()) return;
 
-            if (path === '/archive') {
-                const message = getApiFetchErrorMessage(error, '');
-                const record =
-                    error && typeof error === 'object'
-                        ? (error as {
-                              data?: {
-                                  data?: { code?: unknown };
-                                  code?: unknown;
-                              };
-                          })
-                        : null;
-                const code = record?.data?.data?.code ?? record?.data?.code;
-                const hasObligations =
-                    code === 'ACCOUNT_ARCHIVE_OBLIGATIONS' ||
-                    /^(Student|Instructor) has active school obligations$/i.test(
-                        message,
-                    );
-
-                if (hasObligations)
-                    archiveObligationsUserId.value = selectedUserId.value;
-
-                toast.addToast({
-                    title: 'Nie udało się zarchiwizować konta',
-                    description: hasObligations
-                        ? 'Konto ma aktywne zobowiązania w szkole. Zakończ je przed archiwizacją.'
-                        : 'Spróbuj ponownie później.',
-                    variant: 'error',
-                    durationMs: 6000,
-                });
+            if (onError) {
+                onError(error, targetUserId);
             } else {
                 actionError.value = getApiFetchErrorMessage(
                     error,
@@ -155,6 +135,93 @@ export function useManagerAccountsPage() {
         } finally {
             busy.value = false;
         }
+    }
+
+    function handleArchiveError(error: unknown, userId: string) {
+        const message = getApiFetchErrorMessage(error, '');
+        const record =
+            error && typeof error === 'object'
+                ? (error as {
+                      data?: {
+                          data?: { code?: unknown };
+                          code?: unknown;
+                      };
+                  })
+                : null;
+        const code = record?.data?.data?.code ?? record?.data?.code;
+        const hasObligations =
+            code === 'ACCOUNT_ARCHIVE_OBLIGATIONS' ||
+            /^(Student|Instructor) has active school obligations$/i.test(
+                message,
+            );
+
+        if (hasObligations) archiveObligationsUserId.value = userId;
+
+        toast.addToast({
+            title: 'Nie udało się zarchiwizować konta',
+            description: hasObligations
+                ? 'Konto ma aktywne zobowiązania w szkole. Zakończ je przed archiwizacją.'
+                : 'Spróbuj ponownie później.',
+            variant: 'error',
+            durationMs: 6000,
+        });
+    }
+
+    function saveProfile(
+        body: Pick<ManagerAccount, 'firstName' | 'lastName' | 'phone'>,
+    ) {
+        return runAction({
+            path: '/profile',
+            method: 'PATCH',
+            body,
+            successMessage: 'Dane zapisano.',
+        });
+    }
+
+    function changeEmail(body: Pick<ManagerAccount, 'email'>) {
+        return runAction({
+            path: '/email',
+            method: 'PATCH',
+            body,
+            successMessage:
+                'Adres e-mail zmieniono. Możesz teraz wysłać reset hasła.',
+        });
+    }
+
+    function sendPasswordReset() {
+        return runAction({
+            path: '/password-reset',
+            method: 'POST',
+            successMessage: 'Link resetu został wysłany na zapisany e-mail.',
+        });
+    }
+
+    function setAccountActive(isActive: boolean) {
+        return runAction({
+            path: '/status',
+            method: 'PATCH',
+            body: { isActive },
+            successMessage: isActive
+                ? 'Konto odblokowano. Wymagane jest ponowne logowanie.'
+                : 'Konto zablokowano.',
+        });
+    }
+
+    function archiveAccount() {
+        return runAction({
+            path: '/archive',
+            method: 'POST',
+            successMessage: 'Konto zarchiwizowano.',
+            onError: handleArchiveError,
+        });
+    }
+
+    function reconcileEmail() {
+        return runAction({
+            path: '/email/reconcile',
+            method: 'POST',
+            successMessage: 'Synchronizacja została sprawdzona.',
+        });
     }
 
     function handleSchoolChange(value: string) {
@@ -204,6 +271,11 @@ export function useManagerAccountsPage() {
                 ? selection.selectAccount(selectedUserId.value)
                 : selectPreferredAccount(),
         handleSchoolChange,
-        runAction,
+        saveProfile,
+        changeEmail,
+        sendPasswordReset,
+        setAccountActive,
+        archiveAccount,
+        reconcileEmail,
     };
 }
