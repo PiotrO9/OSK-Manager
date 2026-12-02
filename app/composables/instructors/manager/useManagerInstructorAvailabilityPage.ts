@@ -31,7 +31,7 @@ export function useManagerInstructorAvailabilityPage(
     instructorId: () => string,
 ) {
     const { addToast } = useAppToast();
-    const { isLoading, isSaving, fetchWeekly, saveDay, deleteDay } =
+    const { isLoading, fetchWeekly, saveDay, deleteDay } =
         useInstructorAvailabilityApi(instructorId);
 
     const rows = ref<WeeklyDayFormRow[]>(buildEmptyWeekRows());
@@ -40,6 +40,7 @@ export function useManagerInstructorAvailabilityPage(
     const formError = ref<string | null>(null);
     const rowErrors = ref<Record<number, string | null>>({});
     const calendarRefreshKey = ref(0);
+    const isSaving = ref(false);
 
     let loadSequence = 0;
 
@@ -142,6 +143,31 @@ export function useManagerInstructorAvailabilityPage(
         }
     }
 
+    async function persistDay(
+        row: WeeklyDayFormRow,
+    ): Promise<WeeklyDayFormRow | null> {
+        if (row.enabled) {
+            const entry = await saveDay(
+                row.dayOfWeek,
+                row.startTime,
+                row.endTime,
+            );
+
+            return { ...row, entryId: entry.id };
+        }
+
+        if (row.entryId === null) return null;
+
+        await deleteDay(row.dayOfWeek);
+
+        return { ...row, entryId: null };
+    }
+
+    function applySavedDay(row: WeeklyDayFormRow): void {
+        savedRows.value = upsertSavedRow(savedRows.value, row);
+        rows.value = upsertSavedRow(rows.value, row);
+    }
+
     async function saveChanges(): Promise<void> {
         if (!canSave.value) {
             return;
@@ -157,37 +183,25 @@ export function useManagerInstructorAvailabilityPage(
             return;
         }
 
+        const savingInstructorId = instructorId().trim();
+        const savingLoadSequence = loadSequence;
+        const isCurrentWeek = () =>
+            savingInstructorId === instructorId().trim() &&
+            savingLoadSequence === loadSequence;
         let savedCount = 0;
+
+        isSaving.value = true;
 
         try {
             for (const row of rowsToSave) {
-                if (row.enabled) {
-                    const entry = await saveDay(
-                        row.dayOfWeek,
-                        row.startTime,
-                        row.endTime,
-                    );
-                    const savedRow = { ...row, entryId: entry.id };
+                const savedRow = await persistDay(row);
 
-                    savedRows.value = upsertSavedRow(savedRows.value, savedRow);
-                    rows.value = upsertSavedRow(rows.value, savedRow);
-                    savedCount += 1;
+                if (!isCurrentWeek()) return;
 
-                    continue;
-                }
+                applySavedDay(savedRow ?? row);
 
-                if (row.entryId !== null) {
-                    await deleteDay(row.dayOfWeek);
-
-                    const savedRow = { ...row, entryId: null };
-
-                    savedRows.value = upsertSavedRow(savedRows.value, savedRow);
-                    rows.value = upsertSavedRow(rows.value, savedRow);
-                    savedCount += 1;
-                }
+                if (savedRow) savedCount++;
             }
-
-            calendarRefreshKey.value += 1;
 
             addToast({
                 title: 'Zapisano dostępność',
@@ -195,14 +209,17 @@ export function useManagerInstructorAvailabilityPage(
                 variant: 'success',
             });
         } catch (err: unknown) {
-            formError.value = getApiFetchErrorMessage(
-                err,
-                'Nie udało się zapisać wszystkich zmian.',
-            );
-
-            if (savedCount > 0) {
-                calendarRefreshKey.value += 1;
+            if (isCurrentWeek()) {
+                formError.value = getApiFetchErrorMessage(
+                    err,
+                    'Nie udało się zapisać wszystkich zmian.',
+                );
             }
+        } finally {
+            isSaving.value = false;
+
+            if (savedCount > 0 && isCurrentWeek())
+                calendarRefreshKey.value += 1;
         }
     }
 
