@@ -473,7 +473,7 @@ function planningSlotMinutes(slot: PlanningSlot) {
     return (end - start) / 60_000;
 }
 
-async function mockPlanning(page: Page, defaultMinutes = 60) {
+async function mockPlanning(page: Page, defaultMinutes = 60, minMinutes = 60) {
     const day = await mockDay(page);
 
     await mockStudentCard(page, () => false);
@@ -538,7 +538,7 @@ async function mockPlanning(page: Page, defaultMinutes = 60) {
                         totalMinutes: 600,
                         planningDuration: {
                             defaultMinutes,
-                            minMinutes: 60,
+                            minMinutes,
                             maxMinutes: 120,
                         },
                         completedMinutes: 0,
@@ -936,6 +936,82 @@ test('OSK-8: szkielet grafiku czeka na dane szkoły i instruktorów', async ({
 
     await expect(page.getByRole('button', { name: slotName })).toBeVisible();
     await expect(loading).toHaveCount(0);
+});
+
+test('a failed column leaves other bookings available and a short vehicle conflict fully readable', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockPlanning(page, 15, 15);
+    await page.route('**/api/driving-schools/*/schedule?*', (request) =>
+        request.fulfill({
+            json: {
+                success: true,
+                data: {
+                    items: [],
+                    instructors: [anna, jan],
+                    failedInstructorIds: [anna.id],
+                },
+            },
+        }),
+    );
+    await page.route(
+        '**/api/driving-schools/*/availability/slots?*',
+        (request) => {
+            const common = {
+                instructorId: jan.id,
+                instructorFirstName: jan.firstName,
+                instructorLastName: jan.lastName,
+                date,
+            };
+            const slots = [
+                {
+                    ...common,
+                    availability: 'blocked',
+                    reasonCode: 'NO_VEHICLE_FOR_FULL_SLOT',
+                    startTime: '10:00',
+                    endTime: '10:15',
+                },
+                {
+                    ...common,
+                    availability: 'available',
+                    startTime: '11:00',
+                    endTime: '11:15',
+                },
+            ];
+
+            return request.fulfill({
+                json: { success: true, data: { slots, total: slots.length } },
+            });
+        },
+    );
+    await openPlanning(page);
+    await expect(
+        page.getByRole('region', { name: 'Grafik: Anna Nowak' }),
+    ).toContainText('Nie udało się pobrać grafiku.');
+    const healthy = page.getByRole('region', { name: 'Grafik: Jan Kowalski' });
+    const block = healthy.getByRole('group', {
+        name: /10:00–10:15.*Brak auta kat\. B/,
+    });
+    const reason = block.getByText('Brak auta kat. B na pełne 15 min');
+
+    await expect(reason).toBeVisible();
+    const reasonBox = (await reason.boundingBox())!;
+    const blockBox = (await block.boundingBox())!;
+
+    expect(reasonBox.y + reasonBox.height).toBeLessThanOrEqual(
+        blockBox.y + blockBox.height + 1,
+    );
+    expect(reasonBox.x + reasonBox.width).toBeLessThanOrEqual(
+        blockBox.x + blockBox.width + 1,
+    );
+    await healthy
+        .getByRole('button', { name: '11:00–11:15 · Jan Kowalski' })
+        .click();
+    const booking = page.getByRole('dialog', { name: 'Rezerwuj lekcję' });
+
+    await expect(booking).toContainText('Jan Kowalski');
+    await expect(booking).toContainText('11:00–11:15');
 });
 
 test('OSK-8: osobne kolumny i odświeżenie grafiku po zapisie jazdy', async ({

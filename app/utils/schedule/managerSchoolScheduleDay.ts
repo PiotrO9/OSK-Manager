@@ -22,6 +22,10 @@ export interface SchoolDaySchedule {
     failedInstructorIds: string[];
 }
 
+export function formatSchoolDaySlotLabel(slot: SchoolAvailabilitySlot) {
+    return `${slot.startTime}–${slot.endTime} · ${slot.instructorFirstName} ${slot.instructorLastName}`;
+}
+
 interface DayEntry {
     noShow?: boolean;
     actionLesson?: ScheduleLessonItem;
