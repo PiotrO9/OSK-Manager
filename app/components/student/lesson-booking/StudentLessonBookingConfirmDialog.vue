@@ -14,7 +14,7 @@ const props = defineProps<{
     feedbackMessage: string | null;
     course: CurrentUserCourseItem | null;
     isSubmitting: boolean;
-    isSlotUnavailable: boolean;
+    isSlotUnavailable?: boolean;
 }>();
 
 const emit = defineEmits<{
