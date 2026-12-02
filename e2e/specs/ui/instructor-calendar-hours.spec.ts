@@ -112,3 +112,26 @@ for (const width of [390, 1440]) {
         ).toBeVisible();
     });
 }
+
+test('pusty terminarz kursanta pokazuje polskie etykiety jazd i wykładów', async ({
+    page,
+    context,
+    baseURL,
+}) => {
+    await authenticateMockUser(context, baseURL!, 'STUDENT');
+    await page.route('**/api/schedule/me?*', (route) =>
+        route.fulfill({ json: { success: true, data: { items: [] } } }),
+    );
+    await page.goto('/moje-lekcje', { waitUntil: 'domcontentloaded' });
+    await page.locator('html[data-app-ready=true]').waitFor();
+    await expect(
+        page.getByRole('link', { name: 'Dodaj jazdę', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('tab', { name: 'Lista', exact: true }).click();
+    await page.getByRole('button', { name: 'Następny tydzień' }).click();
+    await expect(
+        page.getByText('Brak zaplanowanych jazd i wykładów w tym tygodniu.', {
+            exact: true,
+        }),
+    ).toBeVisible();
+});

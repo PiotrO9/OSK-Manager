@@ -53,7 +53,7 @@ const myLessons = useMyLessonsPage();
                     >
                         <NuxtLink :to="appPaths.bookLesson()">
                             <Plus class="size-4" aria-hidden="true" />
-                            Dodaj jazde
+                            Dodaj jazdę
                         </NuxtLink>
                     </UiButton>
                 </div>

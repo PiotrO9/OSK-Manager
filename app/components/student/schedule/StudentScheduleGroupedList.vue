@@ -29,7 +29,7 @@ const props = withDefaults(
     {
         isLoading: false,
         errorMessage: null,
-        emptyMessage: 'Brak zaplanowanych jazd i wykladow w tym tygodniu.',
+        emptyMessage: 'Brak zaplanowanych jazd i wykładów w tym tygodniu.',
         studentLessonCancelEnabled: false,
         cancellingLessonId: null,
     },

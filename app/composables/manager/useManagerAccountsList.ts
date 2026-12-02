@@ -1,9 +1,11 @@
 import type { ShallowRef } from 'vue';
 import type { ManagerAccountSummary } from '~/types/manager/account';
 import { parseManagerAccountsPage } from '~/utils/manager/managerAccounts';
+import { getApiErrorStatusCode } from '~/utils/api/apiEnvelope';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 
 const PAGE_LIMIT = 20;
+const ACCOUNTS_LOAD_ERROR = 'Nie udało się wczytać listy kont.';
 
 export function useManagerAccountsList(schoolId: ShallowRef<string>) {
     const accounts = shallowRef<ManagerAccountSummary[]>([]);
@@ -61,7 +63,7 @@ export function useManagerAccountsList(schoolId: ShallowRef<string>) {
                 `/api/manager/accounts?${query}`,
                 {
                     signal: controller.signal,
-                    fallbackMessage: 'Nie udało się pobrać kont.',
+                    fallbackMessage: ACCOUNTS_LOAD_ERROR,
                 },
             );
 
@@ -86,10 +88,10 @@ export function useManagerAccountsList(schoolId: ShallowRef<string>) {
             if (requestSequence !== fetchSequence) return;
 
             total.value = 0;
-            errorMessage.value = getApiFetchErrorMessage(
-                error,
-                'Nie udało się pobrać kont.',
-            );
+            errorMessage.value =
+                (getApiErrorStatusCode(error) ?? 0) >= 500
+                    ? ACCOUNTS_LOAD_ERROR
+                    : getApiFetchErrorMessage(error, ACCOUNTS_LOAD_ERROR);
         } finally {
             if (requestSequence === fetchSequence) loading.value = false;
         }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPolishCount } from '~/utils/text/polishPlural';
 import { appPaths } from '~~/shared/routing/appPaths';
 import { CalendarPlus, CreditCard, GraduationCap } from '@lucide/vue';
 import DashboardNextLessonCard from './DashboardNextLessonCard.vue';
@@ -208,7 +209,14 @@ const unpaidLabel = computed(() => {
                     >
                         {{
                             paymentSummary.overdueCount > 0
-                                ? `${paymentSummary.overdueCount} zaległych płatności`
+                                ? formatPolishCount(
+                                      paymentSummary.overdueCount,
+                                      [
+                                          'zaległa płatność',
+                                          'zaległe płatności',
+                                          'zaległych płatności',
+                                      ],
+                                  )
                                 : 'Brak zaległości'
                         }}
                     </p>

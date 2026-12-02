@@ -10,7 +10,10 @@ import DashboardNextLessonCard from './DashboardNextLessonCard.vue';
 import UserDrivingSchoolsSection from './UserDrivingSchoolsSection.vue';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
-import { formatLessonRatingValue } from '~/utils/lessons/myReviews';
+import {
+    formatLessonRatingCount,
+    formatLessonRatingValue,
+} from '~/utils/lessons/myReviews';
 
 const props = defineProps<{
     schools: readonly DrivingSchool[];
@@ -153,7 +156,11 @@ const studentPhoneHref = useInstructorLessonContact(() =>
                     }}
                 </p>
                 <p class="text-muted-foreground mt-1 text-xs">
-                    {{ ratingsCount === null ? '—' : ratingsCount }} opinii
+                    {{
+                        ratingsCount === null
+                            ? 'Liczba opinii niedostępna'
+                            : formatLessonRatingCount(ratingsCount)
+                    }}
                 </p>
             </NuxtLink>
         </div>

@@ -225,3 +225,33 @@ test('legacy instructor profile link opens account outside the first page', asyn
         ),
     ).toBe(true);
 });
+
+test('po błędzie 500 kierownik może ponowić wczytanie listy kont', async ({
+    page,
+}) => {
+    await prepare(page);
+    let unavailable = true;
+
+    await page.route('**/api/manager/accounts?*', (route) =>
+        unavailable
+            ? route.fulfill({
+                  status: 500,
+                  json: { success: false, message: 'Server Error' },
+              })
+            : route.fallback(),
+    );
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await page.locator('html[data-app-ready=true]').waitFor();
+    const error = page.getByText('Nie udało się wczytać listy kont.', {
+        exact: true,
+    });
+
+    await expect(error).toBeVisible();
+    await expect(page.getByText('Server Error', { exact: true })).toHaveCount(
+        0,
+    );
+    unavailable = false;
+    await page.getByRole('button', { name: 'Odśwież listę' }).click();
+    await expect(page.getByText('Strona 1 z 2 · Konta: 26')).toBeVisible();
+    await expect(error).toHaveCount(0);
+});

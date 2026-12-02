@@ -599,3 +599,80 @@ test('updates the theory availability alert and submit action for a different sl
         }),
     ).toBeVisible();
 });
+
+test('pulpit kursanta odmienia liczbę zaległych płatności', async ({
+    page,
+    context,
+    baseURL,
+}) => {
+    await authenticateMockUser(context, baseURL!, 'STUDENT');
+
+    for (const [count, label] of [
+        [1, '1 zaległa płatność'],
+        [2, '2 zaległe płatności'],
+        [5, '5 zaległych płatności'],
+    ] as const) {
+        await page.route(
+            '**/api/me/payments',
+            (route) =>
+                route.fulfill({
+                    json: {
+                        success: true,
+                        data: {
+                            payments: [],
+                            summary: {
+                                currency: 'PLN',
+                                unpaidAmount: '150.50',
+                                overdueCount: count,
+                            },
+                        },
+                    },
+                }),
+            { times: 1 },
+        );
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await waitForNuxtHydration(page);
+        await expect(
+            page
+                .getByRole('link', { name: /Do opłacenia/ })
+                .getByText(label, { exact: true }),
+        ).toBeVisible();
+    }
+});
+
+test('pulpit instruktora odmienia liczbę opinii', async ({
+    page,
+    context,
+    baseURL,
+}) => {
+    await authenticateMockUser(context, baseURL!, 'INSTRUCTOR');
+
+    for (const [count, label] of [
+        [1, '1 opinia'],
+        [2, '2 opinie'],
+        [5, '5 opinii'],
+    ] as const) {
+        await page.route(
+            '**/api/ratings/me?*',
+            (route) =>
+                route.fulfill({
+                    json: {
+                        success: true,
+                        data: {
+                            ratings: [],
+                            summary: { averageRating: 4, totalCount: count },
+                            pagination: { page: 1, limit: 20, totalPages: 1 },
+                        },
+                    },
+                }),
+            { times: 1 },
+        );
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await waitForNuxtHydration(page);
+        await expect(
+            page
+                .getByRole('link', { name: /Średnia ocen/ })
+                .getByText(label, { exact: true }),
+        ).toBeVisible();
+    }
+});

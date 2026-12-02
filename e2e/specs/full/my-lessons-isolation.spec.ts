@@ -125,7 +125,7 @@ async function cancelLesson(
     expect(
         reads.filter((url) => url.pathname.endsWith('/schedule/me')),
     ).toHaveLength(1);
-    await page.getByRole('link', { name: 'Dodaj jazde' }).click();
+    await page.getByRole('link', { name: 'Dodaj jazdę' }).click();
     await expect(page).toHaveURL(/rezerwuj-jazde/);
     reads.length = 0;
     await page.goBack();
