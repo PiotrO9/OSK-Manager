@@ -77,8 +77,8 @@ const emit = defineEmits<{
 }>();
 
 const {
-    BASE_HOUR,
-    GRID_HEIGHT_PX,
+    visibleHourRange,
+    gridHeightPx,
     WEEK_PICKER_CALENDAR_MAX,
     WEEK_PICKER_CALENDAR_MIN,
     blockAccessibilityLabel,
@@ -107,7 +107,7 @@ const {
 
 const calendarGridState = computed<ManagerSchoolScheduleCalendarGridState>(
     () => ({
-        baseHour: BASE_HOUR,
+        ...visibleHourRange.value,
         displayError: displayError.value,
         displayLoading: displayLoading.value,
         emptyDayMessage: props.emptyDayMessage,
@@ -125,7 +125,7 @@ const calendarGridState = computed<ManagerSchoolScheduleCalendarGridState>(
 
 const calendarGridLayout = computed<ManagerSchoolScheduleCalendarGridLayout>(
     () => ({
-        gridHeightPx: GRID_HEIGHT_PX,
+        gridHeightPx: gridHeightPx.value,
         hourLabels: hourLabels.value,
         lessonBlockHeightPx,
         lessonBlockTopPx,

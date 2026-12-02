@@ -1,9 +1,11 @@
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import { useManagerSchoolScheduleCalendarData } from '~/composables/schedule/useManagerSchoolScheduleCalendarData';
 import { useManagerSchoolScheduleWeekPicker } from '~/composables/schedule/useManagerSchoolScheduleWeekPicker';
+import { getManagerInstructorVisibleHourRange } from '~/utils/instructors/managerInstructorWeeklyCalendar';
 import {
-    BASE_HOUR,
-    GRID_HEIGHT_PX,
+    isoToDateStr,
+    isoToHm,
+    PX_PER_MINUTE,
 } from '~/utils/schedule/managerScheduleCalendarUtils';
 import {
     buildScheduleItemsByDate,
@@ -106,10 +108,6 @@ export function useManagerSchoolScheduleCalendar(
         props.parentSchedule ? props.parentError : errorMessage.value,
     );
 
-    const hourLabels = computed(() =>
-        Array.from({ length: 12 }, (_, i) => BASE_HOUR + i),
-    );
-
     const weekDays = computed(() =>
         buildManagerSchoolScheduleWeekDays(activeWeekStart.value),
     );
@@ -124,6 +122,31 @@ export function useManagerSchoolScheduleCalendar(
 
     const itemsByDate = computed(() =>
         buildScheduleItemsByDate(displayItems.value),
+    );
+
+    const visibleHourRange = computed(() =>
+        getManagerInstructorVisibleHourRange(
+            weekDays.value.flatMap(({ dateStr }) =>
+                lessonsForDate(dateStr).map((lesson) => ({
+                    startTime: isoToHm(lesson.startTime),
+                    endTime:
+                        isoToDateStr(lesson.endTime) > dateStr
+                            ? '24:00'
+                            : isoToHm(lesson.endTime),
+                })),
+            ),
+        ),
+    );
+    const hourLabels = computed(() => {
+        const { baseHour, endHour } = visibleHourRange.value;
+
+        return Array.from(
+            { length: endHour - baseHour },
+            (_, index) => baseHour + index,
+        );
+    });
+    const gridHeightPx = computed(
+        () => hourLabels.value.length * 60 * PX_PER_MINUTE,
     );
 
     const scheduleInstructorCount = computed(() =>
@@ -142,7 +165,11 @@ export function useManagerSchoolScheduleCalendar(
         lesson: ScheduleLessonItem,
         dateStr: string,
     ): number {
-        return calculateScheduleBlockTopPx(lesson, lessonsForDate(dateStr));
+        return calculateScheduleBlockTopPx(
+            lesson,
+            lessonsForDate(dateStr),
+            visibleHourRange.value.baseHour,
+        );
     }
 
     function lessonBlockHeightPx(
@@ -247,8 +274,8 @@ export function useManagerSchoolScheduleCalendar(
     }
 
     return {
-        BASE_HOUR,
-        GRID_HEIGHT_PX,
+        visibleHourRange,
+        gridHeightPx,
         WEEK_PICKER_CALENDAR_MAX,
         WEEK_PICKER_CALENDAR_MIN,
         blockAccessibilityLabel,

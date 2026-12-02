@@ -72,7 +72,9 @@ function emitBlockKeydown(
 <template>
     <div class="border-border relative overflow-x-auto rounded-2xl border">
         <div class="sr-only" role="status">
-            <span>Oś godzin: {{ state.baseHour }}:00–19:00</span>
+            <span
+                >Oś godzin: {{ state.baseHour }}:00–{{ state.endHour }}:00</span
+            >
             <span
                 v-if="state.eventEditEnabled"
                 class="text-foreground border-border border-l pl-2"
@@ -145,6 +147,7 @@ function emitBlockKeydown(
                         v-for="day in state.weekDays"
                         :key="day.dateStr"
                         :block-actions="blockActions"
+                        :base-hour="state.baseHour"
                         :day="day"
                         :display-error="state.displayError"
                         :display-loading="state.displayLoading"

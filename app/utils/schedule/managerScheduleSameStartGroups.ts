@@ -18,6 +18,7 @@ export interface ScheduleSameStartGroup {
 
 export function buildScheduleSameStartGroups(
     dayItems: readonly ScheduleLessonItem[],
+    baseHour?: number,
 ): ScheduleSameStartGroup[] {
     const byStart = new Map<string, ScheduleLessonItem[]>();
 
@@ -43,7 +44,7 @@ export function buildScheduleSameStartGroups(
                     ? firstEnd
                     : null,
                 items,
-                topPx: slotTopPx(startHm),
+                topPx: slotTopPx(startHm, baseHour),
                 heightPx: Math.max(
                     1,
                     Math.max(...items.map(lessonDurationMinutes)) -

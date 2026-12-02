@@ -3,6 +3,7 @@ import type { ManagerSchoolScheduleWeekDay } from './managerSchoolScheduleCalend
 
 export interface ManagerSchoolScheduleCalendarGridState {
     baseHour: number;
+    endHour: number;
     displayError: string | null;
     displayLoading: boolean;
     emptyDayMessage: string;

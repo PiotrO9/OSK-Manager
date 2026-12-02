@@ -132,13 +132,14 @@ export function calculateSameStartTileHeightPx(
 export function calculateScheduleBlockTopPx(
     item: ScheduleLessonItem,
     dayItems: readonly ScheduleLessonItem[],
+    baseHour?: number,
 ): number {
     const sameStartItems = getSameStartScheduleItems(item, dayItems);
     const tileHeightPx = calculateSameStartTileHeightPx(item, dayItems);
     const itemIndex = sameStartItems.findIndex(
         (candidate) => candidate.id === item.id,
     );
-    const baseTopPx = slotTopPx(isoToHm(item.startTime));
+    const baseTopPx = slotTopPx(isoToHm(item.startTime), baseHour);
 
     if (itemIndex < 0) {
         return baseTopPx;

@@ -10,6 +10,7 @@ import {
 const props = defineProps<{
     blockActions: ManagerSchoolScheduleCalendarBlockActions;
     day: ManagerSchoolScheduleWeekDay;
+    baseHour: number;
     displayError: string | null;
     displayLoading: boolean;
     emptyDayMessage: string;
@@ -32,7 +33,9 @@ const emit = defineEmits<{
 }>();
 
 const groups = computed(() =>
-    props.groupSameStart ? buildScheduleSameStartGroups(props.lessons) : [],
+    props.groupSameStart
+        ? buildScheduleSameStartGroups(props.lessons, props.baseHour)
+        : [],
 );
 
 function emitBlockKeydown(

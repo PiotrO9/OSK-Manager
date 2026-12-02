@@ -35,7 +35,7 @@ export function isoToDateStr(iso: string): string {
     return getPolishScheduleDay(date).toString();
 }
 
-export function slotTopPx(startTimeHm: string): number {
+export function slotTopPx(startTimeHm: string, baseHour = BASE_HOUR): number {
     const parts = startTimeHm.trim().split(':').map(Number);
 
     if (parts.length < 2) {
@@ -55,7 +55,7 @@ export function slotTopPx(startTimeHm: string): number {
     }
 
     const startMin = hours * 60 + minutes;
-    const baseMin = BASE_HOUR * 60;
+    const baseMin = baseHour * 60;
 
     return (startMin - baseMin) * PX_PER_MINUTE;
 }
