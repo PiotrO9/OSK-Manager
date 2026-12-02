@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue';
-import { isNavigationFailure, onBeforeRouteLeave } from 'vue-router';
+import { isNavigationFailure } from 'vue-router';
+import { useUnsavedChangesGuard } from '~/composables/navigation/useUnsavedChangesGuard';
 import { appPaths } from '~~/shared/routing/appPaths';
 import type { CourseKind } from '~~/shared/contracts/courses';
 import type { CourseTypeOption } from '~/types/courses/courseType';
@@ -50,7 +51,6 @@ export function useManagerOskEditPage() {
     const isSaving = shallowRef(false);
     const isSaved = shallowRef(false);
     const isNavigating = shallowRef(false);
-    const isLeaveDialogOpen = shallowRef(false);
     const initialSnapshot = shallowRef('');
     const snapshot = computed(() =>
         JSON.stringify([
@@ -78,42 +78,11 @@ export function useManagerOskEditPage() {
                 (snapshot.value === initialSnapshot.value &&
                     noticeChanged.value)),
     );
+    const { isLeaveDialogOpen, cancelLeave, confirmDiscard } =
+        useUnsavedChangesGuard({ isDirty, isSaving });
     let schoolLoadSequence = 0;
     let courseTypesLoadSequence = 0;
     let isDisposed = false;
-    let leaveDecision: Promise<boolean> | null = null;
-    let resolveLeave: ((allow: boolean) => void) | null = null;
-
-    function finishLeave(allow: boolean) {
-        const resolve = resolveLeave;
-
-        resolveLeave = null;
-        leaveDecision = null;
-        isLeaveDialogOpen.value = false;
-        resolve?.(allow);
-    }
-
-    onBeforeRouteLeave(() => {
-        if (isSaving.value) return false;
-
-        if (!isDirty.value) return true;
-
-        if (leaveDecision) return leaveDecision;
-
-        isLeaveDialogOpen.value = true;
-        leaveDecision = new Promise<boolean>((resolve) => {
-            resolveLeave = resolve;
-        });
-
-        return leaveDecision;
-    });
-
-    function handleBeforeUnload(event: BeforeUnloadEvent) {
-        if (!isDirty.value && !isSaving.value) return;
-
-        event.preventDefault();
-        event.returnValue = '';
-    }
 
     async function loadSchool() {
         const sequence = ++schoolLoadSequence;
@@ -306,14 +275,11 @@ export function useManagerOskEditPage() {
     onMounted(() => {
         void loadSchool();
         void loadCourseTypes();
-        window.addEventListener('beforeunload', handleBeforeUnload);
     });
     onBeforeUnmount(() => {
         isDisposed = true;
         schoolLoadSequence++;
         courseTypesLoadSequence++;
-        window.removeEventListener('beforeunload', handleBeforeUnload);
-        finishLeave(false);
     });
 
     return {
@@ -342,8 +308,8 @@ export function useManagerOskEditPage() {
         canSave,
         isDirty,
         isLeaveDialogOpen,
-        cancelLeave: () => finishLeave(false),
-        confirmDiscard: () => finishLeave(true),
+        cancelLeave,
+        confirmDiscard,
         returnToList,
         handleSubmit,
     };

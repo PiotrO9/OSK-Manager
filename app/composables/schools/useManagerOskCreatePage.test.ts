@@ -3,18 +3,18 @@ import type { DrivingSchool } from '~/types/schools/drivingSchool';
 import { useManagerOskCreatePage } from './useManagerOskCreatePage';
 
 const hooks = vi.hoisted(() => ({
-    mount: () => {},
-    unmount: () => {},
+    mount: [] as Array<() => void>,
+    unmount: [] as Array<() => void>,
     leave: (() => true) as () => boolean | Promise<boolean>,
 }));
 
 vi.mock('vue', async (importOriginal) => ({
     ...(await importOriginal<typeof import('vue')>()),
     onMounted: (callback: () => void) => {
-        hooks.mount = callback;
+        hooks.mount.push(callback);
     },
     onBeforeUnmount: (callback: () => void) => {
-        hooks.unmount = callback;
+        hooks.unmount.push(callback);
     },
 }));
 vi.mock('vue-router', async (importOriginal) => ({
@@ -55,7 +55,7 @@ async function setup(schools = [existing]) {
     fetchList.mockResolvedValue(schools);
     const page = useManagerOskCreatePage();
 
-    hooks.mount();
+    hooks.mount.splice(0).forEach((callback) => callback());
     await vi.waitFor(() => expect(page.isSchoolsLoading.value).toBe(false));
 
     return page;
@@ -80,7 +80,7 @@ describe('useManagerOskCreatePage', () => {
         setAsDefault.mockResolvedValue(undefined);
     });
     afterEach(() => {
-        hooks.unmount();
+        hooks.unmount.splice(0).forEach((callback) => callback());
         vi.unstubAllGlobals();
     });
 
@@ -119,7 +119,7 @@ describe('useManagerOskCreatePage', () => {
         fetchList.mockRejectedValueOnce(new Error('Lista niedostępna'));
         const page = useManagerOskCreatePage();
 
-        hooks.mount();
+        hooks.mount.splice(0).forEach((callback) => callback());
         await vi.waitFor(() =>
             expect(page.schoolsLoadError.value).toBe('Lista niedostępna'),
         );
@@ -231,7 +231,7 @@ describe('useManagerOskCreatePage', () => {
         expect(await discard).toBe(true);
         const leaving = hooks.leave();
 
-        hooks.unmount();
+        hooks.unmount.splice(0).forEach((callback) => callback());
         expect(await leaving).toBe(false);
     });
 
@@ -243,7 +243,7 @@ describe('useManagerOskCreatePage', () => {
             .mockResolvedValueOnce([existing]);
         const page = useManagerOskCreatePage();
 
-        hooks.mount();
+        hooks.mount.splice(0).forEach((callback) => callback());
         await page.loadSchools();
         first.resolve([]);
         await first.promise;
@@ -253,7 +253,7 @@ describe('useManagerOskCreatePage', () => {
         fetchList.mockReturnValueOnce(late.promise);
         const loading = page.loadSchools();
 
-        hooks.unmount();
+        hooks.unmount.splice(0).forEach((callback) => callback());
         late.resolve([]);
         await loading;
         expect(page.defaultSwitchLocked.value).toBe(false);
@@ -277,7 +277,7 @@ describe('useManagerOskCreatePage', () => {
         await page.handleSubmit();
         listener(event);
         expect(event.preventDefault).toHaveBeenCalledTimes(1);
-        hooks.unmount();
+        hooks.unmount.splice(0).forEach((callback) => callback());
         expect(removeWindowListener).toHaveBeenCalledWith(
             'beforeunload',
             listener,
