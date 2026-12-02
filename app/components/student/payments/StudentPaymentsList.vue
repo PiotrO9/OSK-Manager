@@ -16,12 +16,14 @@ interface Props {
     isLoading: boolean;
     error: string | null;
     emptyLabel?: string;
+    emptyDescription?: string;
     showOverview?: boolean;
     referenceDate?: Date;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     emptyLabel: 'Brak opłat',
+    emptyDescription: 'Nie znaleziono płatności przypisanych do Twoich kursów.',
     showOverview: true,
     referenceDate: undefined,
 });
@@ -117,13 +119,13 @@ function isOverdue(payment: StudentPaymentItem): boolean {
             :is-loading="props.isLoading"
             :error-message="props.error"
             :empty-title="props.emptyLabel"
-            empty-description="Nie znaleziono płatności przypisanych do Twoich kursów."
+            :empty-description="props.emptyDescription"
             @retry="emit('retry')"
         >
             <EmptyState
                 v-if="!hasPayments"
                 :title="props.emptyLabel"
-                description="Nie znaleziono płatności przypisanych do Twoich kursów."
+                :description="props.emptyDescription"
                 class="m-4"
             />
 

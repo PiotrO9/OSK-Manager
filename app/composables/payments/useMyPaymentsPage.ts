@@ -36,6 +36,35 @@ export function useMyPaymentsPage() {
     const visiblePayments = computed(() =>
         filterMyPayments(sortedPayments.value, activeFilter.value),
     );
+    const emptyState = computed(() => {
+        if (!payments.value.length || activeFilter.value === 'ALL') {
+            return {
+                title: 'Brak przypisanych opłat',
+                description:
+                    'Nie znaleziono płatności przypisanych do Twoich kursów.',
+            };
+        }
+
+        switch (activeFilter.value) {
+            case 'UNPAID':
+                return {
+                    title: 'Wszystkie raty są opłacone',
+                    description:
+                        'Historię płatności znajdziesz w zakładce „Opłacone”.',
+                };
+            case 'OVERDUE':
+                return {
+                    title: 'Brak zaległych opłat',
+                    description:
+                        'Żadna z Twoich rat nie jest po terminie płatności.',
+                };
+            case 'PAID':
+                return {
+                    title: 'Brak opłaconych rat',
+                    description: 'Rozliczone raty pojawią się w tym widoku.',
+                };
+        }
+    });
     const paidCount = computed(
         () =>
             payments.value.filter(
@@ -114,6 +143,7 @@ export function useMyPaymentsPage() {
     return {
         activeFilter,
         activeSummary,
+        emptyState,
         errorMessage,
         filterOptions,
         isLoading,

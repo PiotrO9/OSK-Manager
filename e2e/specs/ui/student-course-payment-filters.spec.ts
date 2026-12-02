@@ -157,3 +157,62 @@ test('selects a payment filter and displays totals for the selected status', asy
             .filter({ visible: true }),
     ).toBeVisible();
 });
+
+for (const hasPaidInstallment of [true, false]) {
+    test(`pusta lista rat do opłacenia: ${hasPaidInstallment ? 'wszystkie opłacone' : 'brak przypisanych rat'}`, async ({
+        page,
+    }) => {
+        const paid = {
+            id: 'paid',
+            courseId: 'course',
+            courseName: 'Kurs opłacony w całości',
+            paymentPlanId: 'plan',
+            amount: '150.50',
+            currency: 'PLN',
+            status: 'PAID',
+            dueDate: '2026-12-01',
+        };
+        const { group } = await openFilters(
+            page,
+            '/moje-oplaty',
+            '**/api/me/payments',
+            {
+                payments: hasPaidInstallment ? [paid] : [],
+                summary: {
+                    paidAmount: hasPaidInstallment ? '150.50' : '0',
+                    unpaidAmount: '0',
+                    overdueAmount: '0',
+                    overdueCount: 0,
+                    currency: 'PLN',
+                },
+            },
+            'Filtrowanie opłat',
+            'Pokaż opłaty',
+            4,
+        );
+        await expect(
+            group.getByRole('button', { name: 'Do opłacenia 0' }),
+        ).toHaveAttribute('aria-pressed', 'true');
+        const noAssigned = page.getByText(
+            'Nie znaleziono płatności przypisanych do Twoich kursów.',
+        );
+        const allPaid = page.getByText(/wszystkie raty są opłacone/i);
+        if (!hasPaidInstallment) {
+            await expect(noAssigned).toBeVisible();
+            await expect(allPaid).toHaveCount(0);
+            return;
+        }
+
+        await expect(allPaid).toBeVisible();
+        await expect(noAssigned).toHaveCount(0);
+        await group
+            .getByRole('button', { name: 'Opłacone 1', exact: true })
+            .click();
+        await expect(
+            page
+                .getByText(paid.courseName, { exact: true })
+                .filter({ visible: true }),
+        ).toBeVisible();
+        await expect(allPaid).toHaveCount(0);
+    });
+}

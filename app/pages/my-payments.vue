@@ -33,7 +33,8 @@ const page = useMyPaymentsPage();
             :is-loading="page.isLoading.value"
             :error="page.errorMessage.value"
             :show-overview="false"
-            empty-label="Brak opłat w tym widoku"
+            :empty-label="page.emptyState.value.title"
+            :empty-description="page.emptyState.value.description"
             @retry="page.loadPayments"
         />
     </div>
