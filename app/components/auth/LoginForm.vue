@@ -2,18 +2,16 @@
 import { appPaths } from '~~/shared/routing/appPaths';
 import {
     ArrowRight,
-    BriefcaseBusiness,
-    CarFront,
     CircleAlert,
     Eye,
     EyeOff,
-    GraduationCap,
     LoaderCircle,
     LockKeyhole,
     Mail,
 } from '@lucide/vue';
 import type { DemoMockLoginRole } from '~/composables/auth/useLoginPage';
 import { DEMO_MOCK_LOGIN_CREDENTIALS } from '~/composables/auth/useLoginPage';
+import LoginDemoRoleSelector from './LoginDemoRoleSelector.vue';
 
 defineProps<{
     emailError: string | null;
@@ -32,37 +30,17 @@ const formRef = useTemplateRef<HTMLFormElement>('loginForm');
 onMounted(() => {
     isHydrated.value = true;
 });
-const demoRoles = [
-    {
-        role: 'manager',
-        label: 'Manager',
-        accountLabel: 'managera',
-        icon: BriefcaseBusiness,
-    },
-    {
-        role: 'student',
-        label: 'Kursant',
-        accountLabel: 'kursanta',
-        icon: GraduationCap,
-    },
-    {
-        role: 'instructor',
-        label: 'Instruktor',
-        accountLabel: 'instruktora',
-        icon: CarFront,
-    },
-] as const;
-
-const selectedDemoRole = computed(
-    () =>
-        demoRoles.find(({ role }) => {
+const selectedDemoRole = computed(() =>
+    (Object.keys(DEMO_MOCK_LOGIN_CREDENTIALS) as DemoMockLoginRole[]).find(
+        (role) => {
             const credentials = DEMO_MOCK_LOGIN_CREDENTIALS[role];
 
             return (
                 email.value === credentials.email &&
                 password.value === credentials.password
             );
-        })?.role,
+        },
+    ),
 );
 
 function fillDemo(role: DemoMockLoginRole) {
@@ -197,35 +175,12 @@ async function handleSubmit() {
         >
             Nie pamiętasz hasła?
         </NuxtLink>
-        <section
+        <LoginDemoRoleSelector
             v-if="showDemo"
-            class="demo-section"
-            aria-label="Demo: szybkie uzupełnianie formularza logowania"
-        >
-            <div class="demo-divider" aria-hidden="true" />
-            <div class="demo-heading">
-                <h2 class="demo-title">Sprawdź, jak to działa</h2>
-                <span class="demo-badge">DEMO</span>
-            </div>
-            <p class="demo-description">
-                Wybierz rolę, a uzupełnimy dane logowania.
-            </p>
-            <div class="demo-roles">
-                <button
-                    v-for="item in demoRoles"
-                    :key="item.role"
-                    class="demo-role"
-                    type="button"
-                    :aria-label="`Demo: wstaw dane konta ${item.accountLabel} w formularz`"
-                    :disabled="isLoading"
-                    :aria-pressed="selectedDemoRole === item.role"
-                    @click="fillDemo(item.role)"
-                >
-                    <component :is="item.icon" :size="19" aria-hidden="true" />
-                    <span>{{ item.label }}</span>
-                </button>
-            </div>
-        </section>
+            :disabled="isLoading"
+            :selected-role="selectedDemoRole"
+            @select="fillDemo"
+        />
     </form>
 </template>
 
@@ -368,79 +323,7 @@ async function handleSubmit() {
     opacity: 1;
     box-shadow: none;
 }
-.demo-divider {
-    margin: 29px 0 24px;
-    height: 1px;
-    background: var(--login-border);
-}
-.demo-heading {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-}
-.demo-title {
-    font-size: 13px;
-    font-weight: 800;
-}
-.demo-badge {
-    padding: 3px 6px;
-    border: 1px solid var(--login-border);
-    border-radius: 4px;
-    background: var(--login-soft);
-    color: var(--login-muted);
-    font-size: 8px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-}
-.demo-description {
-    margin-top: 6px;
-    color: var(--login-muted);
-    font-size: 12px;
-    line-height: 1.65;
-}
-.demo-roles {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 16px;
-}
-.demo-role {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 75px;
-    padding: 12px 4px;
-    border: 1px solid var(--login-border);
-    border-radius: 8px;
-    background: var(--login-surface);
-    color: var(--login-muted);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition:
-        border-color 0.18s,
-        background 0.18s,
-        color 0.18s;
-}
-.demo-role:hover {
-    border-color: var(--login-accent);
-    background: var(--login-accent-soft);
-    color: var(--login-accent);
-}
-.demo-role[aria-pressed='true'] {
-    border-color: var(--primary);
-    background: var(--accent);
-    color: var(--primary);
-    box-shadow: inset 0 0 0 1px var(--primary);
-}
-.demo-role:disabled {
-    opacity: 0.5;
-    cursor: wait;
-}
-.password-toggle:focus-visible,
-.demo-role:focus-visible {
+.password-toggle:focus-visible {
     outline: 2px solid var(--login-accent);
     outline-offset: 3px;
 }
@@ -459,7 +342,6 @@ async function handleSubmit() {
 }
 @media (prefers-reduced-motion: reduce) {
     .login-submit,
-    .demo-role,
     .form-error {
         transition: none;
     }
