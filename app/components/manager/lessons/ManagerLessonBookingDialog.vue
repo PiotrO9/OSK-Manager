@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ManagerScheduleAvailabilityMessage from '~/components/manager/schedule/ManagerScheduleAvailabilityMessage.vue';
 import type { CourseListItem } from '~/types/courses/course';
 import type {
     LessonBookingPeriod,
@@ -201,22 +202,10 @@ function handleBack(): void {
                     Sprawdź instruktorów ponownie
                 </UiButton>
 
-                <p
-                    v-if="lessonAvailabilityStatus !== 'idle'"
-                    :class="[
-                        'text-sm',
-                        lessonAvailabilityStatus === 'unavailable'
-                            ? 'text-destructive'
-                            : 'text-muted-foreground',
-                    ]"
-                    :role="
-                        lessonAvailabilityStatus === 'unavailable'
-                            ? 'alert'
-                            : 'status'
-                    "
-                >
-                    {{ lessonAvailabilityMessage }}
-                </p>
+                <ManagerScheduleAvailabilityMessage
+                    :status="lessonAvailabilityStatus"
+                    :message="lessonAvailabilityMessage"
+                />
 
                 <p
                     v-if="formError"

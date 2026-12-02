@@ -91,20 +91,27 @@ for (const viewport of [
                 },
             });
         });
-        await page.route('**/api/schedule/availability-check', (route) =>
-            route.fulfill({
-                json: {
-                    success: true,
-                    data: {
-                        available: true,
-                        issues: [],
-                        policy: {
-                            minDurationMinutes: 60,
-                            maxDurationMinutes: 180,
+        const checking = Promise.withResolvers<undefined>();
+
+        await page.route(
+            '**/api/schedule/availability-check',
+            async (route) => {
+                await checking.promise;
+
+                return route.fulfill({
+                    json: {
+                        success: true,
+                        data: {
+                            available: true,
+                            issues: [],
+                            policy: {
+                                minDurationMinutes: 60,
+                                maxDurationMinutes: 180,
+                            },
                         },
                     },
-                },
-            }),
+                });
+            },
         );
 
         await page.goto(`/menedzer/wydarzenia/${eventId}/edytuj`);
@@ -131,6 +138,17 @@ for (const viewport of [
             .getByRole('group', { name: 'Akcje formularza' })
             .getByRole('button', { name: 'Zapisz zmiany' })
             .click();
+        await expect(
+            page
+                .getByRole('status')
+                .filter({ hasText: 'Sprawdzanie dostępności...' }),
+        ).toBeVisible();
+        await expect(
+            page
+                .getByRole('group', { name: 'Akcje formularza' })
+                .getByRole('button', { name: 'Zapisz zmiany' }),
+        ).toBeDisabled();
+        checking.resolve(undefined);
         await expect.poll(() => patchBody).not.toBeNull();
         expect(patchBody).toMatchObject({
             startTime: '2026-08-16T08:00:00.000Z',

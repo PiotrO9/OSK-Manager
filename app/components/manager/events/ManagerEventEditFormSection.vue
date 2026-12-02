@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ManagerScheduleAvailabilityMessage from '~/components/manager/schedule/ManagerScheduleAvailabilityMessage.vue';
 import { LoaderCircle } from '@lucide/vue';
 import type { InstructorListItem } from '~/types/instructors/instructor';
 import type { Vehicle } from '~/types/vehicles/vehicle';
@@ -130,22 +131,10 @@ const vehicleId = defineModel<string>('vehicleId', { required: true });
                 @end-time-change="$emit('endTimeChange', $event)"
             />
 
-            <p
-                v-if="eventAvailabilityStatus !== 'idle'"
-                :class="[
-                    'text-sm',
-                    eventAvailabilityStatus === 'unavailable'
-                        ? 'text-destructive'
-                        : 'text-muted-foreground',
-                ]"
-                :role="
-                    eventAvailabilityStatus === 'unavailable'
-                        ? 'alert'
-                        : 'status'
-                "
-            >
-                {{ eventAvailabilityMessage }}
-            </p>
+            <ManagerScheduleAvailabilityMessage
+                :status="eventAvailabilityStatus"
+                :message="eventAvailabilityMessage"
+            />
 
             <p v-if="formError" class="text-destructive text-sm" role="alert">
                 {{ formError }}

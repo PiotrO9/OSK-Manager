@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ManagerScheduleAvailabilityMessage from '~/components/manager/schedule/ManagerScheduleAvailabilityMessage.vue';
 import type { LessonBookingSlotContext } from '~/types/lessons/lessonBooking';
 
 const props = defineProps<{
@@ -195,22 +196,10 @@ function handleBack(): void {
                     </p>
                 </div>
 
-                <p
-                    v-if="eventAvailabilityStatus !== 'idle'"
-                    :class="[
-                        'text-sm',
-                        eventAvailabilityStatus === 'unavailable'
-                            ? 'text-destructive'
-                            : 'text-muted-foreground',
-                    ]"
-                    :role="
-                        eventAvailabilityStatus === 'unavailable'
-                            ? 'alert'
-                            : 'status'
-                    "
-                >
-                    {{ eventAvailabilityMessage }}
-                </p>
+                <ManagerScheduleAvailabilityMessage
+                    :status="eventAvailabilityStatus"
+                    :message="eventAvailabilityMessage"
+                />
 
                 <p
                     v-if="formError"

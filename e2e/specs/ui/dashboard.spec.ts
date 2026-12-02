@@ -480,3 +480,87 @@ test.describe('UI: pulpit zależny od roli', () => {
         });
     }
 });
+
+test('updates the theory availability alert and submit action for a different slot', async ({
+    page,
+    context,
+    baseURL,
+}) => {
+    await authenticateMockUser(context, baseURL!, 'MANAGER');
+    await page.clock.setFixedTime(new Date('2026-12-07T06:00:00Z'));
+    await mockManagerDashboard(page);
+    await page.route(
+        '**/api/driving-schools/school-1/availability/slots?*',
+        (route) => {
+            const date = new URL(route.request().url()).searchParams.get(
+                'dateFrom',
+            );
+            const slots = [
+                ['10:00', '11:00'],
+                ['12:00', '13:00'],
+            ].map(([startTime, endTime]) => ({
+                date,
+                startTime,
+                endTime,
+                instructorId: 'instructor-1',
+                instructorFirstName: 'Anna',
+                instructorLastName: 'Nowak',
+            }));
+
+            return route.fulfill({
+                json: { success: true, data: { total: slots.length, slots } },
+            });
+        },
+    );
+    await page.route('**/api/schedule/availability-check', (route) => {
+        const available = route.request().postDataJSON().startTime === '12:00';
+
+        return route.fulfill({
+            json: {
+                success: true,
+                data: {
+                    available,
+                    issues: available
+                        ? []
+                        : [{ code: 'INSTRUCTOR_BUSY', field: 'instructorId' }],
+                    policy: { minDurationMinutes: 60, maxDurationMinutes: 180 },
+                },
+            },
+        });
+    });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('/');
+    const openTheory = async (start: string) => {
+        await page
+            .getByRole('button', {
+                name: new RegExp(`Wybierz termin ${start}`),
+            })
+            .click();
+        await page
+            .getByRole('button', { name: 'Utwórz zajęcia teoretyczne' })
+            .click();
+    };
+
+    const dialog = page.getByRole('dialog', {
+        name: 'Nowe zajęcia teoretyczne',
+    });
+    const submit = dialog.getByRole('button', { name: 'Utwórz blok' });
+
+    await openTheory('10:00');
+    await expect(
+        dialog.getByRole('alert').filter({
+            hasText: 'Instruktor nie jest dostępny w tym terminie.',
+        }),
+    ).toBeVisible();
+    await expect(submit).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Wstecz' }).click();
+    await page.getByRole('button', { name: 'Anuluj', exact: true }).click();
+    await openTheory('12:00');
+    await expect(
+        dialog.getByRole('status').filter({ hasText: 'Termin jest dostępny.' }),
+    ).toBeVisible();
+    await expect(
+        dialog.getByText('Instruktor nie jest dostępny w tym terminie.'),
+    ).toHaveCount(0);
+    await expect(submit).toBeEnabled();
+});

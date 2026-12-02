@@ -239,6 +239,9 @@ async function submitBooking(page: Page) {
     await page.getByRole('option', { name: /Kurs praktyczny B/ }).click();
     await dialog.locator('#lesson-booking-vehicle').click();
     await page.getByRole('option', { name: /Toyota Yaris/ }).click();
+    await expect(
+        dialog.getByRole('status').filter({ hasText: 'Termin jest dostępny.' }),
+    ).toBeVisible();
     await dialog.getByRole('button', { name: 'Zarezerwuj lekcję' }).click();
 }
 
