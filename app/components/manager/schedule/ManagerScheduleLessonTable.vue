@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import type {
-    ScheduleLessonItem,
-    SchedulePersonRef,
-} from '~/types/schedule/schedule';
+import { getPersonInitials } from '~/utils/text/personInitials';
+import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import AppUserIdentity from '~/components/app/AppUserIdentity.vue';
 import ManagerScheduleVehicleIcon from './ManagerScheduleVehicleIcon.vue';
 import {
@@ -119,18 +117,6 @@ function rowTitle(item: ScheduleLessonItem): string | undefined {
 
     return undefined;
 }
-
-function schedulePersonInitials(person: SchedulePersonRef | undefined): string {
-    if (!person) {
-        return '?';
-    }
-
-    const first = person.firstName.trim().charAt(0);
-    const last = person.lastName.trim().charAt(0);
-    const initials = `${first}${last}`.trim();
-
-    return initials.length > 0 ? initials.toUpperCase() : '?';
-}
 </script>
 
 <template>
@@ -237,7 +223,7 @@ function schedulePersonInitials(person: SchedulePersonRef | undefined): string {
                         <AppUserIdentity
                             v-if="item.instructor"
                             :avatar-src="item.instructor.avatarUrl"
-                            :initials="schedulePersonInitials(item.instructor)"
+                            :initials="getPersonInitials(item.instructor, '?')"
                             :name="displaySchedulePerson(item.instructor)"
                             :avatar-size="24"
                             truncate
@@ -250,7 +236,7 @@ function schedulePersonInitials(person: SchedulePersonRef | undefined): string {
                         <AppUserIdentity
                             v-if="item.student"
                             :avatar-src="item.student.avatarUrl"
-                            :initials="schedulePersonInitials(item.student)"
+                            :initials="getPersonInitials(item.student, '?')"
                             :name="displaySchedulePerson(item.student)"
                             :avatar-size="24"
                             truncate

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getPersonInitials } from '~/utils/text/personInitials';
 import { parseEventCapacity } from '~/utils/events/eventCapacity';
 import { appPaths } from '~~/shared/routing/appPaths';
 import type {
@@ -46,14 +47,6 @@ const allEligibleStudentsSelected = computed(() => {
         ),
     );
 });
-
-function theoryStudentInitials(row: TheoryEventEligibleStudentRow): string {
-    const first = row.firstName.trim().charAt(0);
-    const last = row.lastName.trim().charAt(0);
-    const initials = `${first}${last}`.trim();
-
-    return initials.length > 0 ? initials.toUpperCase() : 'K';
-}
 </script>
 
 <template>
@@ -184,7 +177,7 @@ function theoryStudentInitials(row: TheoryEventEligibleStudentRow): string {
                                 >
                                     <AppUserIdentity
                                         :avatar-src="row.avatarUrl"
-                                        :initials="theoryStudentInitials(row)"
+                                        :initials="getPersonInitials(row, 'K')"
                                         :avatar-size="40"
                                     >
                                         <template #details>

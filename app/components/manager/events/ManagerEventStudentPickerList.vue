@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getPersonInitials } from '~/utils/text/personInitials';
 import type { StudentListItem } from '~/types/students/student';
 import { formatStudentDisplayName } from '~/types/students/student';
 import AppUserIdentity from '~/components/app/AppUserIdentity.vue';
@@ -28,14 +29,6 @@ function isRowSelectionBlocked(userId: string): boolean {
         selectedUserIds: props.selectedStudentUserIds,
         isCapacityReached: props.isCapacityReached,
     });
-}
-
-function studentInitials(student: StudentListItem): string {
-    const first = student.firstName.trim().charAt(0);
-    const last = student.lastName.trim().charAt(0);
-    const initials = `${first}${last}`.trim();
-
-    return initials.length > 0 ? initials.toUpperCase() : 'K';
 }
 </script>
 
@@ -82,7 +75,7 @@ function studentInitials(student: StudentListItem): string {
                 >
                     <AppUserIdentity
                         :avatar-src="student.avatarUrl"
-                        :initials="studentInitials(student)"
+                        :initials="getPersonInitials(student, 'K')"
                         :name="formatStudentDisplayName(student)"
                         :subtitle="student.email"
                         :avatar-size="24"
