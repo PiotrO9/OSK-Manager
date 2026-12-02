@@ -6,10 +6,10 @@ import { vehicleDeletionBlockMessage } from '~/utils/vehicles/deletion';
 import {
     displayVehicleText,
     formatVehicleMeta,
-    getVehicleDeadlinePresentation,
     vehicleStatusLabel,
     vehicleStatusTone,
 } from '~/utils/vehicles/display';
+import VehicleDeadlineBadge from './VehicleDeadlineBadge.vue';
 
 defineProps<{
     isManager: boolean;
@@ -78,35 +78,11 @@ defineEmits<{
             <div class="border-border mt-4 grid gap-2 border-t pt-3 text-xs">
                 <div class="flex min-w-0 items-center justify-between gap-3">
                     <span class="text-muted-foreground">Przegląd</span>
-                    <StatusBadge
-                        :label="
-                            getVehicleDeadlinePresentation(
-                                vehicle.inspectionDate,
-                            ).label
-                        "
-                        :tone="
-                            getVehicleDeadlinePresentation(
-                                vehicle.inspectionDate,
-                            ).tone
-                        "
-                        subtle
-                    />
+                    <VehicleDeadlineBadge :date="vehicle.inspectionDate" />
                 </div>
                 <div class="flex min-w-0 items-center justify-between gap-3">
                     <span class="text-muted-foreground">OC</span>
-                    <StatusBadge
-                        :label="
-                            getVehicleDeadlinePresentation(
-                                vehicle.insuranceDate,
-                            ).label
-                        "
-                        :tone="
-                            getVehicleDeadlinePresentation(
-                                vehicle.insuranceDate,
-                            ).tone
-                        "
-                        subtle
-                    />
+                    <VehicleDeadlineBadge :date="vehicle.insuranceDate" />
                 </div>
             </div>
 

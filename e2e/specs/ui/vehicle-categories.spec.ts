@@ -235,3 +235,73 @@ test('cancels deletion and removes the confirmed vehicle from the refreshed flee
     await expect(remove).toHaveCount(0);
     expect(methods).toEqual(['DELETE']);
 });
+
+test('shows inspection and insurance deadlines for each vehicle in the fleet table and cards', async ({
+    page,
+}) => {
+    const second = {
+        ...car,
+        id: '44444444-4444-4444-8444-444444444444',
+        name: 'Drugi pojazd',
+        insuranceDate: '2027-01-30',
+    };
+
+    await page.clock.setFixedTime(new Date('2026-09-27T12:00:00Z'));
+    await page.route('**/api/driving-schools', (route) =>
+        route.fulfill({
+            json: {
+                success: true,
+                data: { schools: [school], defaultOskId: school.id },
+            },
+        }),
+    );
+    await page.route('**/api/vehicles?*', (route) =>
+        route.fulfill({
+            json: {
+                success: true,
+                data: {
+                    vehicles: [
+                        {
+                            ...car,
+                            inspectionDate: '2026-09-20',
+                            insuranceDate: '2026-10-10',
+                        },
+                        second,
+                    ],
+                    defaultVehicleId: null,
+                },
+            },
+        }),
+    );
+    await page.goto('/pojazdy');
+
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+
+        for (const [vehicleName, field, value, tone] of [
+            [
+                car.name,
+                'Przegląd',
+                '20.09.2026 · po terminie',
+                'text-danger-700',
+            ],
+            [car.name, 'OC', '10.10.2026 · wkrótce', 'text-warning-800'],
+            [second.name, 'Przegląd', 'Brak terminu', 'text-muted-foreground'],
+            [second.name, 'OC', '30.01.2027', 'text-success-700'],
+        ] as const) {
+            const entry = page
+                .getByRole(width === 390 ? 'article' : 'row')
+                .filter({ hasText: vehicleName });
+            const badge =
+                width === 390
+                    ? entry
+                          .getByText(field, { exact: true })
+                          .locator('..')
+                          .getByText(value, { exact: true })
+                    : entry.getByText(`${field}: ${value}`, { exact: true });
+
+            await expect(badge).toBeVisible();
+            await expect(badge).toHaveClass(new RegExp(`\\b${tone}\\b`));
+        }
+    }
+});

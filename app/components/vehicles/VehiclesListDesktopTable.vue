@@ -6,10 +6,10 @@ import { vehicleDeletionBlockMessage } from '~/utils/vehicles/deletion';
 import {
     displayVehicleText,
     formatVehicleMeta,
-    getVehicleDeadlinePresentation,
     vehicleStatusLabel,
     vehicleStatusTone,
 } from '~/utils/vehicles/display';
+import VehicleDeadlineBadge from './VehicleDeadlineBadge.vue';
 
 defineProps<{
     isManager: boolean;
@@ -98,23 +98,13 @@ defineEmits<{
                 </td>
                 <td class="text-muted-foreground px-4 py-3">
                     <div class="flex flex-col items-start gap-1.5">
-                        <StatusBadge
-                            :label="`Przegląd: ${getVehicleDeadlinePresentation(vehicle.inspectionDate).label}`"
-                            :tone="
-                                getVehicleDeadlinePresentation(
-                                    vehicle.inspectionDate,
-                                ).tone
-                            "
-                            subtle
+                        <VehicleDeadlineBadge
+                            :date="vehicle.inspectionDate"
+                            prefix="Przegląd"
                         />
-                        <StatusBadge
-                            :label="`OC: ${getVehicleDeadlinePresentation(vehicle.insuranceDate).label}`"
-                            :tone="
-                                getVehicleDeadlinePresentation(
-                                    vehicle.insuranceDate,
-                                ).tone
-                            "
-                            subtle
+                        <VehicleDeadlineBadge
+                            :date="vehicle.insuranceDate"
+                            prefix="OC"
                         />
                     </div>
                 </td>
