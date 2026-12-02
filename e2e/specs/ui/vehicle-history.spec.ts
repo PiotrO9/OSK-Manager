@@ -107,6 +107,12 @@ for (const width of [1440, 390]) {
         });
         await page.goto(`/pojazdy/${vehicle.id}`);
         await page.getByRole('tab', { name: 'Historia' }).click();
+        const addButton = page.getByRole('button', { name: 'Dodaj wpis' });
+
+        await addButton.click();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(addButton).toBeFocused();
         const scenarios: [string, string, string, string, string][] =
             width === 390
                 ? [
@@ -136,7 +142,7 @@ for (const width of [1440, 390]) {
                   ];
 
         for (const [label, dateLabel, date, end, note] of scenarios) {
-            await page.getByRole('button', { name: 'Dodaj wpis' }).click();
+            await addButton.click();
             const drawer = page.getByRole('dialog');
 
             await drawer.getByLabel('Rodzaj wpisu').selectOption({ label });
@@ -153,6 +159,7 @@ for (const width of [1440, 390]) {
 
             await drawer.getByRole('button', { name: 'Zapisz wpis' }).click();
             await expect(drawer).toHaveCount(0);
+            await expect(addButton).toBeFocused();
             await expect(page.getByText(note, { exact: true })).toBeVisible();
         }
 

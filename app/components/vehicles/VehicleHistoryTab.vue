@@ -7,14 +7,11 @@ import {
     ShieldCheck,
     Wrench,
 } from '@lucide/vue';
-import {
-    vehicleHistoryPageSchema,
-    type VehicleHistoryDocuments,
-    type VehicleHistoryEntry,
-    type VehicleHistorySave,
+import type {
+    VehicleHistoryDocuments,
+    VehicleHistorySave,
 } from '~~/shared/contracts/vehicleHistory';
-import { requestBffData } from '~/composables/core/useApi';
-import { buildVehiclePath } from '~/utils/vehicles/vehicleApiRequests';
+import { useVehicleHistoryList } from '~/composables/vehicles/useVehicleHistoryList';
 import {
     historyTypeLabels,
     formatHistoryDate,
@@ -32,52 +29,12 @@ const icons = {
     INSPECTION: ClipboardCheck,
     INSURANCE_RENEWAL: ShieldCheck,
 };
-const entries = shallowRef<VehicleHistoryEntry[]>([]);
-const nextCursor = ref<string | null>(null);
-const loading = ref(false);
-const error = ref('');
-const failedCursor = ref<string | null>(null);
+const { entries, nextCursor, loading, error, reload, loadMore, retry } =
+    useVehicleHistoryList(props.vehicleId, (documents) =>
+        emit('documentsChanged', documents),
+    );
 const sheetOpen = ref(false);
 const addButton = useTemplateRef<HTMLButtonElement>('addButton');
-let ctrl: AbortController | undefined;
-
-async function load(cursor: string | null = null) {
-    ctrl?.abort();
-    const request = new AbortController();
-
-    ctrl = request;
-    loading.value = true;
-    error.value = '';
-
-    try {
-        const path = `${buildVehiclePath(props.vehicleId)}/history${
-            cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
-        }`;
-        const page = await requestBffData('GET', path, {
-            signal: request.signal,
-            normalize: (raw) => vehicleHistoryPageSchema.parse(raw),
-            fallbackMessage: 'Nie udało się wczytać historii pojazdu.',
-        });
-
-        if (request.signal.aborted) return;
-
-        entries.value = cursor
-            ? [...entries.value, ...page.entries]
-            : page.entries;
-        nextCursor.value = page.nextCursor;
-        emit('documentsChanged', page.documents);
-    } catch (err) {
-        if (!request.signal.aborted) {
-            failedCursor.value = cursor;
-            error.value =
-                err instanceof Error
-                    ? err.message
-                    : 'Nie udało się wczytać historii pojazdu.';
-        }
-    } finally {
-        if (!request.signal.aborted) loading.value = false;
-    }
-}
 
 function close() {
     sheetOpen.value = false;
@@ -88,11 +45,10 @@ function saved(result: VehicleHistorySave) {
     close();
     emit('documentsChanged', result.documents);
     addToast({ title: 'Dodano wpis do historii pojazdu', variant: 'success' });
-    void load();
+    void reload();
 }
 
-onMounted(() => void load());
-onScopeDispose(() => ctrl?.abort());
+onMounted(reload);
 </script>
 <template>
     <section
@@ -182,10 +138,7 @@ onScopeDispose(() => ctrl?.abort());
             </ol>
             <div v-if="error" role="alert" class="space-y-2 py-2 text-sm">
                 <p>{{ error }}</p>
-                <UiButton
-                    size="sm"
-                    variant="outline"
-                    @click="load(failedCursor)"
+                <UiButton size="sm" variant="outline" @click="retry"
                     >Spróbuj ponownie</UiButton
                 >
             </div>
@@ -195,7 +148,7 @@ onScopeDispose(() => ctrl?.abort());
                 size="sm"
                 class="mt-4"
                 :disabled="loading"
-                @click="load(nextCursor)"
+                @click="loadMore"
                 >{{
                     loading ? 'Wczytywanie…' : 'Pokaż starsze wpisy'
                 }}</UiButton
