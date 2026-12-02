@@ -144,14 +144,23 @@ describe('useManagerEventEditParticipantsSave', () => {
             }),
         });
 
-        await participantsSave.replaceDirtyParticipants('event-1', true);
+        refreshEligibleForCurrentTime.mockRejectedValueOnce(
+            new Error('Eligibility refresh failed'),
+        );
+        const saved = await participantsSave.replaceDirtyParticipants(
+            'event-1',
+            true,
+        );
 
+        expect(saved).toBe(false);
         expect(refreshEligibleForCurrentTime).toHaveBeenCalledOnce();
         expect(draftTheoryStudentUserIds.value).toEqual([
             'student-2',
             'student-1',
         ]);
-        expect(formError.value).toContain('Zmiany bloku zapisane');
+        expect(formError.value).toBe(
+            'Zmiany bloku zapisane, ale lista uczestników wymaga korekty — zdejmij lub zmień kursantów z kolizją grafiku i zapisz ponownie.',
+        );
     });
 
     it('sets error without reload for non-conflict failures', async () => {

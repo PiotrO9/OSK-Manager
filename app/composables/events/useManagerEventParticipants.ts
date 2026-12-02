@@ -47,6 +47,7 @@ export function useManagerEventParticipants(input: {
     const draftTheoryStudentUserIds = ref<string[]>([]);
     let eligibleDebounceTimer: ReturnType<typeof setTimeout> | null = null;
     let eligibleSequence = 0;
+    let isDisposed = false;
 
     function isTheoryRowChecked(s: StudentListItem): boolean {
         return isManagerEventTheoryRowChecked({
@@ -90,25 +91,35 @@ export function useManagerEventParticipants(input: {
         );
     });
 
+    function invalidateEligibleRequest(): void {
+        if (eligibleDebounceTimer !== null) {
+            clearTimeout(eligibleDebounceTimer);
+            eligibleDebounceTimer = null;
+        }
+
+        eligibleSequence++;
+        isTheoryEligibleLoading.value = false;
+    }
+
     async function loadTheoryEligibleStudents(options?: {
         startTime: string;
         endTime: string;
     }): Promise<void> {
-        const requestSequence = ++eligibleSequence;
+        if (isDisposed) return;
+
+        invalidateEligibleRequest();
+        const requestSequence = eligibleSequence;
+        const id = input.eventId.value.trim();
+        const event = input.loadedEvent.value;
 
         theoryEligibleError.value = null;
         theoryEligibleData.value = null;
         theoryEligibleNoCourse.value = false;
-        isTheoryEligibleLoading.value = false;
 
-        const id = input.eventId.value.trim();
-        const ev = input.loadedEvent.value;
-
-        if (!id || !ev || !isManagerEventTheoryEvent(ev)) {
+        if (!id || event?.id !== id || !isManagerEventTheoryEvent(event))
             return;
-        }
 
-        if (!ev.courseId?.trim()) {
+        if (!event.courseId?.trim()) {
             theoryEligibleNoCourse.value = true;
 
             return;
@@ -122,41 +133,49 @@ export function useManagerEventParticipants(input: {
                 options,
             );
 
-            if (requestSequence === eligibleSequence) {
+            if (requestSequence === eligibleSequence)
                 theoryEligibleData.value = data;
-            }
-        } catch (err: unknown) {
+        } catch (error) {
             if (requestSequence === eligibleSequence) {
-                theoryEligibleData.value = null;
                 theoryEligibleError.value = getApiFetchErrorMessage(
-                    err,
-                    'Nie udało się wczytać listy kursantów tego kursu.',
+                    error,
+                    options
+                        ? 'Nie udało się odświeżyć listy kursantów.'
+                        : 'Nie udało się wczytać listy kursantów tego kursu.',
                 );
             }
         } finally {
-            if (requestSequence === eligibleSequence) {
+            if (requestSequence === eligibleSequence)
                 isTheoryEligibleLoading.value = false;
-            }
         }
     }
 
-    async function reloadTheoryEligibleStudents(): Promise<void> {
-        if (eligibleDebounceTimer) {
-            clearTimeout(eligibleDebounceTimer);
-            eligibleDebounceTimer = null;
-        }
-
+    function getEligibleTimeRange() {
         const startTime = input.localDatetimeToIso(input.formStartLocal.value);
         const endTime = input.localDatetimeToIso(input.formEndLocal.value);
 
-        if (!startTime || !endTime) {
+        return startTime &&
+            endTime &&
+            Date.parse(startTime) < Date.parse(endTime)
+            ? { startTime, endTime }
+            : null;
+    }
+
+    async function reloadTheoryEligibleStudents(): Promise<void> {
+        if (isDisposed) return;
+
+        const range = getEligibleTimeRange();
+
+        if (!range) {
+            invalidateEligibleRequest();
+            theoryEligibleData.value = null;
             theoryEligibleError.value =
                 'Uzupełnij prawidłowy termin wydarzenia przed odświeżeniem listy.';
 
             return;
         }
 
-        await loadTheoryEligibleStudents({ startTime, endTime });
+        await loadTheoryEligibleStudents(range);
     }
 
     function resetStudentDraftFromEvent(ev: InstructorEvent | null): void {
@@ -171,25 +190,6 @@ export function useManagerEventParticipants(input: {
 
         theoryStudentsBaseline.value = draft.baselineIds;
         draftTheoryStudentUserIds.value = draft.draftIds;
-    }
-
-    async function refreshEligibleForCurrentTime(): Promise<void> {
-        const id = input.eventId.value.trim();
-        const startIso = input.localDatetimeToIso(input.formStartLocal.value);
-        const endIso = input.localDatetimeToIso(input.formEndLocal.value);
-
-        if (!id || !startIso || !endIso) {
-            return;
-        }
-
-        theoryEligibleData.value = await input.fetchTheoryEventEligibleStudents(
-            id,
-            {
-                startTime: startIso,
-                endTime: endIso,
-            },
-        );
-        theoryEligibleError.value = null;
     }
 
     function isTheoryEligibleRowInteractive(
@@ -234,20 +234,16 @@ export function useManagerEventParticipants(input: {
     }
 
     watch(
-        () =>
-            [
-                input.loadedEvent.value?.id ?? '',
-                isManagerEventTheoryEvent(input.loadedEvent.value)
-                    ? 'THEORY'
-                    : String(input.loadedEvent.value?.type ?? '')
-                          .trim()
-                          .toUpperCase(),
-                input.loadedEvent.value?.courseId?.trim() ?? '',
-            ] as const,
+        [
+            input.eventId,
+            () => input.loadedEvent.value?.id,
+            () => input.loadedEvent.value?.type,
+            () => input.loadedEvent.value?.courseId,
+        ],
         () => {
             void loadTheoryEligibleStudents();
         },
-        { immediate: true },
+        { immediate: true, flush: 'sync' },
     );
 
     watch(
@@ -271,61 +267,36 @@ export function useManagerEventParticipants(input: {
         { immediate: true },
     );
 
-    watch([input.formStartLocal, input.formEndLocal], () => {
-        const ev = input.loadedEvent.value;
-        const id = input.eventId.value.trim();
+    watch(
+        [input.formStartLocal, input.formEndLocal],
+        () => {
+            invalidateEligibleRequest();
+            theoryEligibleData.value = null;
+            theoryEligibleError.value = null;
 
-        if (!id || !ev?.courseId?.trim() || !isManagerEventTheoryEvent(ev)) {
-            return;
-        }
+            const event = input.loadedEvent.value;
+            const range = getEligibleTimeRange();
 
-        const startIso = input.localDatetimeToIso(input.formStartLocal.value);
-        const endIso = input.localDatetimeToIso(input.formEndLocal.value);
+            if (
+                !range ||
+                event?.id !== input.eventId.value.trim() ||
+                !event?.courseId?.trim() ||
+                !isManagerEventTheoryEvent(event)
+            )
+                return;
 
-        if (!startIso || !endIso) {
-            return;
-        }
-
-        if (eligibleDebounceTimer) {
-            clearTimeout(eligibleDebounceTimer);
-        }
-
-        eligibleDebounceTimer = setTimeout(async () => {
-            const requestSequence = ++eligibleSequence;
-
-            try {
-                const data = await input.fetchTheoryEventEligibleStudents(id, {
-                    startTime: startIso,
-                    endTime: endIso,
-                });
-
-                if (requestSequence !== eligibleSequence) {
-                    return;
-                }
-
-                theoryEligibleData.value = data;
-                theoryEligibleError.value = null;
-            } catch (err: unknown) {
-                if (requestSequence !== eligibleSequence) {
-                    return;
-                }
-
-                theoryEligibleError.value = getApiFetchErrorMessage(
-                    err,
-                    'Nie udało się odświeżyć listy kursantów.',
-                );
-            } finally {
-                if (requestSequence === eligibleSequence) {
-                    isTheoryEligibleLoading.value = false;
-                }
-            }
-        }, 400);
-    });
+            isTheoryEligibleLoading.value = true;
+            eligibleDebounceTimer = setTimeout(() => {
+                eligibleDebounceTimer = null;
+                void loadTheoryEligibleStudents(range);
+            }, 400);
+        },
+        { flush: 'sync' },
+    );
 
     onBeforeUnmount(() => {
-        if (eligibleDebounceTimer) {
-            clearTimeout(eligibleDebounceTimer);
-        }
+        isDisposed = true;
+        invalidateEligibleRequest();
     });
 
     return {
@@ -347,6 +318,6 @@ export function useManagerEventParticipants(input: {
         loadTheoryEligibleStudents,
         reloadTheoryEligibleStudents,
         resetStudentDraftFromEvent,
-        refreshEligibleForCurrentTime,
+        refreshEligibleForCurrentTime: reloadTheoryEligibleStudents,
     };
 }
