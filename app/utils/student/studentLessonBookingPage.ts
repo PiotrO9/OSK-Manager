@@ -1,7 +1,10 @@
+import {
+    connectAdjacentSlots,
+    type ConnectedSlot,
+} from '~/utils/schedule/connectAdjacentSlots';
 import type { CurrentUserCourseItem } from '~/types/courses/course';
 import type { SchoolAvailabilitySlot } from '~/types/schools/schoolAvailabilitySlots';
 import { formatDateOnly, getMonday } from '~/utils/date/weeklyCalendarDates';
-import type { ConnectedInstructorSlot } from '~/utils/instructors/managerInstructorWeeklyCalendar';
 import { formatPolishCount } from '~/utils/text/polishPlural';
 
 /** Domyślne okno rezerwacji OSK — zgodne z backendem, gdy brak ustawień szkoły. */
@@ -281,31 +284,8 @@ export function formatStudentLessonBookingRemainingHoursLabel(
 
 export function connectStudentLessonBookingAdjacentSlots(
     slots: readonly SchoolAvailabilitySlot[],
-): ConnectedInstructorSlot[] {
-    const sorted = [...slots].sort(
-        (a, b) =>
-            a.date.localeCompare(b.date) ||
-            a.instructorId.localeCompare(b.instructorId) ||
-            a.startTime.localeCompare(b.startTime) ||
-            a.endTime.localeCompare(b.endTime),
-    );
-
-    return sorted.map((slot, index) => {
-        const previous = sorted[index - 1];
-        const next = sorted[index + 1];
-
-        return {
-            slot,
-            joinsPrevious:
-                previous?.date === slot.date &&
-                previous.instructorId === slot.instructorId &&
-                previous.endTime === slot.startTime,
-            joinsNext:
-                next?.date === slot.date &&
-                next.instructorId === slot.instructorId &&
-                slot.endTime === next.startTime,
-        };
-    });
+): ConnectedSlot<SchoolAvailabilitySlot>[] {
+    return connectAdjacentSlots(slots, (slot) => slot.instructorId);
 }
 
 export function getStudentLessonBookingInstructorName(

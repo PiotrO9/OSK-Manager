@@ -1,3 +1,7 @@
+import {
+    connectAdjacentSlots,
+    type ConnectedSlot,
+} from '~/utils/schedule/connectAdjacentSlots';
 import type { AvailabilitySlot } from '~/types/instructors/instructorSlots';
 import { formatDateOnly } from '~/utils/date/weeklyCalendarDates';
 
@@ -20,11 +24,7 @@ export interface ManagerInstructorBusiestDay {
     count: number;
 }
 
-export interface ConnectedInstructorSlot {
-    slot: AvailabilitySlot;
-    joinsPrevious: boolean;
-    joinsNext: boolean;
-}
+export type ConnectedInstructorSlot = ConnectedSlot<AvailabilitySlot>;
 
 export interface ManagerInstructorSlotRun {
     date: string;
@@ -210,26 +210,7 @@ export function groupManagerInstructorSlotsByDate(
 export function connectManagerInstructorAdjacentSlots(
     slots: readonly AvailabilitySlot[],
 ): ConnectedInstructorSlot[] {
-    const sorted = [...slots].sort(
-        (a, b) =>
-            a.date.localeCompare(b.date) ||
-            a.startTime.localeCompare(b.startTime) ||
-            a.endTime.localeCompare(b.endTime),
-    );
-
-    return sorted.map((slot, index) => {
-        const previous = sorted[index - 1];
-        const next = sorted[index + 1];
-
-        return {
-            slot,
-            joinsPrevious:
-                previous?.date === slot.date &&
-                previous.endTime === slot.startTime,
-            joinsNext:
-                next?.date === slot.date && slot.endTime === next.startTime,
-        };
-    });
+    return connectAdjacentSlots(slots);
 }
 
 /** Grupuje stykające się terminy wizualnie, bez zmiany pojedynczych slotów do rezerwacji. */

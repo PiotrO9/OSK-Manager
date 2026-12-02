@@ -118,3 +118,100 @@ for (const calendar of [
             .toEqual(['2026-12-14', '2026-12-07', '2026-12-14']);
     });
 }
+
+for (const role of ['STUDENT', 'MANAGER'] as const) {
+    test(`${role} can select either of two touching lesson slots`, async ({
+        page,
+        context,
+        baseURL,
+    }) => {
+        await authenticateMockUser(context, baseURL!, role);
+        await page.clock.setFixedTime(new Date('2026-12-07T06:00:00Z'));
+        await page.route('**/api/me/courses', (route) =>
+            route.fulfill(
+                envelope([
+                    {
+                        id: 'course',
+                        schoolId: school.id,
+                        name: 'Kurs B',
+                        type: 'PRACTICAL',
+                        status: 'ACTIVE',
+                        totalHours: 30,
+                        remainingBookableMinutes: 120,
+                    },
+                ]),
+            ),
+        );
+        await page.route(`**/api/instructors/${instructor}`, (route) =>
+            route.fulfill(
+                envelope({
+                    id: instructor,
+                    schoolId: school.id,
+                    firstName: 'Anna',
+                    lastName: 'Nowak',
+                }),
+            ),
+        );
+        await page.route('**/api/courses?*', (route) =>
+            route.fulfill(envelope([])),
+        );
+        await page.route('**/api/vehicles?*', (route) =>
+            route.fulfill(envelope([])),
+        );
+        await page.route('**/api/lessons/booking-options?*', (route) =>
+            route.fulfill(
+                envelope({
+                    items: [],
+                    total: 0,
+                    page: 1,
+                    limit: 20,
+                    totalPages: 0,
+                }),
+            ),
+        );
+        const slots = [
+            ['10:00', '11:00'],
+            ['11:00', '12:00'],
+        ].map(([startTime, endTime]) => ({
+            date: '2026-12-08',
+            startTime,
+            endTime,
+            instructorId: instructor,
+            instructorFirstName: 'Anna',
+            instructorLastName: 'Nowak',
+        }));
+
+        await page.route('**/availability/slots?*', (route) =>
+            route.fulfill(envelope({ slots, total: slots.length })),
+        );
+        const student = role === 'STUDENT';
+
+        await page.goto(
+            student
+                ? '/rezerwuj-jazde'
+                : `/menedzer/instruktorzy/${instructor}/wolne-terminy`,
+        );
+
+        for (const slot of slots) {
+            const name = student
+                ? new RegExp(
+                      `Zarezerwuj termin .* ${slot.startTime}–${slot.endTime}, instruktor Anna Nowak`,
+                  )
+                : `Zarezerwuj jazdę ${slot.date}, ${slot.startTime} do ${slot.endTime}`;
+
+            await page.getByRole('button', { name }).click();
+            const dialog = page.getByRole('dialog', {
+                name: student
+                    ? 'Potwierdź rezerwację jazdy'
+                    : 'Rezerwuj lekcję',
+            });
+
+            await expect(dialog).toContainText(
+                new RegExp(`${slot.startTime}\\s*–\\s*${slot.endTime}`),
+            );
+            await dialog
+                .getByRole('button', { name: 'Anuluj', exact: true })
+                .click();
+        }
+    });
+}

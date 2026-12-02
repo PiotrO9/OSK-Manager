@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SchoolAvailabilitySlot } from '~/types/schools/schoolAvailabilitySlots';
 import {
     canStudentBookSlotWithCourseHours,
+    connectStudentLessonBookingAdjacentSlots,
     filterStudentLessonBookableSlots,
     formatStudentLessonBookingWeekRangeCompactLabel,
     isStudentLessonBookingNextWeekDisabled,
@@ -20,6 +21,38 @@ const slot: SchoolAvailabilitySlot = {
 };
 
 describe('studentLessonBookingPage utils', () => {
+    it('connects only touching slots for the same instructor on the same day', () => {
+        const second = { ...slot, startTime: '11:00', endTime: '12:00' };
+        const gap = { ...slot, startTime: '13:00', endTime: '14:00' };
+        const nextInstructor = {
+            ...slot,
+            instructorId: 'other',
+            startTime: '14:00',
+            endTime: '15:00',
+        };
+        const nextDay = {
+            ...nextInstructor,
+            date: '2026-10-01',
+            startTime: '15:00',
+            endTime: '16:00',
+        };
+        const connected = connectStudentLessonBookingAdjacentSlots([
+            nextDay,
+            second,
+            nextInstructor,
+            slot,
+            gap,
+        ]);
+
+        expect(connected).toEqual([
+            { slot, joinsPrevious: false, joinsNext: true },
+            { slot: second, joinsPrevious: true, joinsNext: false },
+            { slot: gap, joinsPrevious: false, joinsNext: false },
+            { slot: nextInstructor, joinsPrevious: false, joinsNext: false },
+            { slot: nextDay, joinsPrevious: false, joinsNext: false },
+        ]);
+    });
+
     it('filters out past slots on the current day', () => {
         const now = new Date('2026-09-30T12:30:00');
         const filtered = filterStudentLessonBookableSlots(
