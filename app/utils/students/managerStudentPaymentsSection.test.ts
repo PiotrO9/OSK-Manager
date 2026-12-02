@@ -37,6 +37,9 @@ describe('manager student payments section utilities', () => {
             /^1000,50\s*zł$/,
         );
         expect(formatStudentPaymentAmount('brak', 'PLN')).toBe('brak PLN');
+        expect(formatStudentPaymentAmount('100', '')).toMatch(/^100\s*zł$/);
+        expect(formatStudentPaymentAmount('12,50', '')).toMatch(/^12,50\s*zł$/);
+        expect(formatStudentPaymentAmount('brak', '')).toBe('brak');
     });
 
     it('formats payment dates and date inputs', () => {

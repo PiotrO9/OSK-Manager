@@ -42,7 +42,13 @@ for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 1000 });
         const payload = {
             payments: [
-                { ...existingPayment, dueDate: '2026-10-31', method: 'cash' },
+                {
+                    ...existingPayment,
+                    amount: '12,50',
+                    currency: '',
+                    dueDate: '2026-10-31',
+                    method: 'cash',
+                },
             ],
             paymentPlans: [
                 {
@@ -88,6 +94,20 @@ for (const width of [1440, 390]) {
         await page.goto(`/menedzer/kursanci/${studentUserId}`);
         await page.getByRole('tab', { name: 'Płatności', exact: true }).click();
         const row = page.locator('#payment-existing-payment');
+        const amountLabel = /^12,50\s*zł$/;
+
+        await expect(row.getByText(amountLabel)).toBeVisible();
+        const listedPayment =
+            width < 640
+                ? page.getByRole('article').filter({
+                      has: page.getByRole('heading', {
+                          name: 'Kurs B',
+                          exact: true,
+                      }),
+                  })
+                : page.getByRole('row').filter({ hasText: 'Kurs B' });
+
+        await expect(listedPayment.getByText(amountLabel)).toBeVisible();
         const date = row.getByRole('button', {
             name: 'Termin płatności',
             exact: true,

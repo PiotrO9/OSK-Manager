@@ -8,6 +8,7 @@ import {
     getMyPaymentPaidDate,
     type MyPaymentDisplayStatus,
 } from '~/utils/payments/myPaymentsPage';
+import { formatStudentPaymentAmount } from '~/utils/students/managerStudentPaymentsSection';
 import { formatPolishCount } from '~/utils/text/polishPlural';
 
 interface Props {
@@ -49,20 +50,6 @@ const resultLabel = computed(() => {
         'wyników',
     ]);
 });
-
-function formatAmount(payment: StudentPaymentItem): string {
-    const numeric = Number.parseFloat(payment.amount.replace(',', '.'));
-
-    if (!Number.isFinite(numeric)) {
-        return `${payment.amount} ${payment.currency}`.trim();
-    }
-
-    return new Intl.NumberFormat('pl-PL', {
-        style: 'currency',
-        currency: payment.currency || 'PLN',
-        maximumFractionDigits: numeric % 1 === 0 ? 0 : 2,
-    }).format(numeric);
-}
 
 function formatDate(value: string | null): string {
     if (!value) {
@@ -216,7 +203,12 @@ function isOverdue(payment: StudentPaymentItem): boolean {
                         <td
                             class="text-foreground px-4 py-4 align-top font-semibold tabular-nums"
                         >
-                            {{ formatAmount(payment) }}
+                            {{
+                                formatStudentPaymentAmount(
+                                    payment.amount,
+                                    payment.currency,
+                                )
+                            }}
                         </td>
                         <td class="px-4 py-4 align-top">
                             <StatusBadge
@@ -305,7 +297,12 @@ function isOverdue(payment: StudentPaymentItem): boolean {
                                 <p
                                     class="text-foreground mt-1 text-sm font-semibold tabular-nums"
                                 >
-                                    {{ formatAmount(payment) }}
+                                    {{
+                                        formatStudentPaymentAmount(
+                                            payment.amount,
+                                            payment.currency,
+                                        )
+                                    }}
                                 </p>
                             </div>
                             <div class="bg-muted/30 rounded-lg px-3 py-2">

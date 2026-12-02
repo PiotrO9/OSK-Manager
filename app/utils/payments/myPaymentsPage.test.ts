@@ -5,9 +5,27 @@ import {
     formatPaymentMethod,
     getMyPaymentDisplayStatus,
     getMyPaymentPaidDate,
+    getMyPaymentsToolbarSummary,
     sortMyPayments,
 } from './myPaymentsPage';
 import { formatPolishCount } from '~/utils/text/polishPlural';
+
+it('shows zero in the toolbar when the amount is not numeric', () => {
+    const summary = getMyPaymentsToolbarSummary(
+        [],
+        {
+            currency: '',
+            paidAmount: 'brak',
+            unpaidAmount: '0',
+            overdueAmount: '0',
+            overdueCount: 0,
+            nextDueDate: null,
+        },
+        'PAID',
+    );
+
+    expect(summary.primary).toMatch(/^0\s*zł opłacono$/);
+});
 
 function payment(
     overrides: Partial<StudentPaymentItem> = {},
