@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
+import { useManagerInstructorEventTimeFields } from './useManagerInstructorEventTimeFields';
 
 const addToast = vi.fn();
 const createInstructorEvent = vi.fn();
@@ -277,6 +278,77 @@ describe('useManagerInstructorScheduleEventForm', () => {
 
         data.eventEndLocal.value = '2026-09-26T13:00';
         expect(data.isEventSubmitReady.value).toBe(false);
+    });
+
+    it('clears both pickers on a day change and displays the current availability selection', async () => {
+        const { useManagerInstructorScheduleEventForm } =
+            await import('./useManagerInstructorScheduleEventForm');
+        const form = useManagerInstructorScheduleEventForm({
+            instructorId: ref('instructor-1'),
+            reloadSchedule,
+        });
+        const fields = useManagerInstructorEventTimeFields({
+            eventDateLocal: form.eventDateLocal,
+            eventStartLocal: form.eventStartLocal,
+            eventEndLocal: form.eventEndLocal,
+            minDurationMinutes: form.eventMinDurationMinutes,
+        });
+
+        fields.eventDate.value = '2026-09-25';
+        fields.startTime.value = '10:00';
+        fields.endTime.value = '11:00';
+        fields.eventDate.value = '2026-09-26';
+        expect(form.eventStartLocal.value).toBe('');
+        expect(form.eventEndLocal.value).toBe('');
+        expect(fields.startTime.value).toBe('');
+        expect(fields.endTime.value).toBe('');
+        expect(fields.endMinExclusive.value).toBeUndefined();
+
+        const options = {
+            stepMinutes: 15,
+            options: [{ startTime: '15:00', endTimes: ['15:45', '16:00'] }],
+            policy: { minDurationMinutes: 45, maxDurationMinutes: 120 },
+        };
+
+        availabilityOptionsStatus.value = 'success';
+        availabilityOptionsResult.value = options;
+        await nextTick();
+        expect(fields.startTime.value).toBe('15:00');
+        expect(fields.endTime.value).toBe('15:45');
+        expect(fields.endMinExclusive.value).toBe('15:44');
+        expect(form.eventStartLocal.value).toBe('2026-09-26T15:00');
+
+        fields.endTime.value = '16:00';
+        availabilityOptionsResult.value = { ...options };
+        await nextTick();
+        expect(fields.endTime.value).toBe('16:00');
+        availabilityOptionsResult.value = {
+            ...options,
+            options: [{ startTime: '15:00', endTimes: ['16:15'] }],
+        };
+        await nextTick();
+        expect(fields.startTime.value).toBe('15:00');
+        expect(fields.endTime.value).toBe('16:15');
+        expect(form.eventEndLocal.value).toBe('2026-09-26T16:15');
+    });
+
+    it('adjusts a short end time when the start changes and keeps a longer range', () => {
+        const eventEndLocal = ref('2026-09-26T10:00');
+        const minDurationMinutes = ref(45);
+        const fields = useManagerInstructorEventTimeFields({
+            eventDateLocal: ref('2026-09-26'),
+            eventStartLocal: ref('2026-09-26T09:00'),
+            eventEndLocal,
+            minDurationMinutes,
+        });
+
+        fields.startTime.value = '09:15';
+        expect(eventEndLocal.value).toBe('2026-09-26T10:00');
+        fields.startTime.value = '09:45';
+        expect(eventEndLocal.value).toBe('2026-09-26T10:30');
+        expect(fields.endMinExclusive.value).toBe('10:29');
+        minDurationMinutes.value = 60;
+        expect(fields.endMinExclusive.value).toBe('10:44');
     });
 
     it('blocks submission when the selected day has no free slot', async () => {

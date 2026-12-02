@@ -1,18 +1,9 @@
 <script setup lang="ts">
 import { LoaderCircle, Plus } from '@lucide/vue';
-import { computed, shallowRef, watch } from 'vue';
-import UiDatePicker from '~/components/shadcn/date-picker/DatePicker.vue';
-import UiTimePicker from '~/components/shadcn/time-picker/TimePicker.vue';
 import type { CourseListItem } from '~/types/courses/course';
 import type { Vehicle } from '~/types/vehicles/vehicle';
 import type { ManagerInstructorEventType } from '~/composables/instructors/manager/useManagerInstructorSchedulePage';
 import type { ScheduleAvailabilityStatus } from '~/types/schedule/scheduleAvailability';
-import {
-    buildDatetimeLocal,
-    dateValueToIsoDateString,
-    isoDateStringToCalendarDate,
-    parseDatetimeLocalParts,
-} from '~/utils/date/weeklyCalendarDates';
 
 const props = defineProps<{
     schoolId: string;
@@ -53,101 +44,6 @@ const eventVehicleId = defineModel<string>('eventVehicleId', {
 });
 const eventCourseId = defineModel<string>('eventCourseId', { required: true });
 
-const LATEST_START_TIME = '23:00';
-
-const startTime = shallowRef('');
-const endTime = shallowRef('');
-
-const eventDate = computed({
-    get: () => eventDateLocal.value,
-    set: (value: string) => {
-        setEventDate(value);
-    },
-});
-
-const areTimePrerequisitesComplete = computed(
-    () =>
-        Boolean(eventDate.value) &&
-        (eventType.value !== 'DRIVE' || Boolean(eventVehicleId.value.trim())),
-);
-
-function setEventDate(value: string): void {
-    const date = isoDateStringToCalendarDate(value);
-
-    if (!date) {
-        eventDateLocal.value = '';
-        eventStartLocal.value = '';
-        eventEndLocal.value = '';
-
-        return;
-    }
-
-    const nextDate = dateValueToIsoDateString(date);
-
-    eventDateLocal.value = nextDate;
-    eventStartLocal.value = '';
-    eventEndLocal.value = '';
-}
-
-function updateEventDatetime(
-    target: 'start' | 'end',
-    dateValue: string,
-    timeValue: string,
-): void {
-    const date = isoDateStringToCalendarDate(dateValue);
-
-    if (!date) {
-        return;
-    }
-
-    const [hourRaw = '9', minuteRaw = '0'] = timeValue.split(':');
-    const hour = Number.parseInt(hourRaw, 10);
-    const minute = Number.parseInt(minuteRaw, 10);
-    const nextValue = buildDatetimeLocal(
-        date,
-        Number.isFinite(hour) ? hour : 9,
-        Number.isFinite(minute) ? minute : 0,
-    );
-
-    if (target === 'start') {
-        eventStartLocal.value = nextValue;
-
-        return;
-    }
-
-    eventEndLocal.value = nextValue;
-}
-
-function timeToMinutes(value: string): number | null {
-    const [hourRaw = '', minuteRaw = ''] = value.split(':');
-    const hour = Number.parseInt(hourRaw, 10);
-    const minute = Number.parseInt(minuteRaw, 10);
-
-    if (
-        !Number.isFinite(hour) ||
-        !Number.isFinite(minute) ||
-        hour < 0 ||
-        hour > 23 ||
-        minute < 0 ||
-        minute > 59
-    ) {
-        return null;
-    }
-
-    return hour * 60 + minute;
-}
-
-function minutesToTime(value: number): string {
-    const normalized = Math.max(0, Math.min(value, 23 * 60 + 59));
-    const hour = Math.floor(normalized / 60);
-    const minute = normalized % 60;
-
-    return `${String(hour).padStart(2, '0')}:${String(minute).padStart(
-        2,
-        '0',
-    )}`;
-}
-
 function formatVehicleOptionLabel(vehicle: Vehicle): string {
     const model = vehicle.name
         .trim()
@@ -170,7 +66,7 @@ function isVehicleUnavailableForDate(vehicle: Vehicle): boolean {
     if (vehicle.status === 'UNAVAILABLE') return true;
 
     return (
-        Boolean(eventDate.value) &&
+        Boolean(eventDateLocal.value) &&
         props.availableVehicleIds !== undefined &&
         !props.availableVehicleIds.includes(vehicle.id)
     );
@@ -183,80 +79,6 @@ function vehicleAvailabilitySuffix(vehicle: Vehicle): string {
         ? ' - brak wolnych terminów'
         : '';
 }
-
-const endMinExclusive = computed(() => {
-    const startMinutes = timeToMinutes(startTime.value);
-
-    if (startMinutes === null) {
-        return undefined;
-    }
-
-    return minutesToTime(startMinutes + props.minDurationMinutes - 1);
-});
-
-function handleStartTimeChanged(value: string): void {
-    startTime.value = value;
-
-    const startMinutes = timeToMinutes(value);
-    const endMinutes = timeToMinutes(endTime.value);
-
-    if (
-        startMinutes !== null &&
-        endMinutes !== null &&
-        endMinutes - startMinutes < props.minDurationMinutes
-    ) {
-        endTime.value = minutesToTime(startMinutes + props.minDurationMinutes);
-    }
-
-    if (eventDate.value) {
-        updateEventDatetime('start', eventDate.value, value);
-        updateEventDatetime('end', eventDate.value, endTime.value);
-    }
-}
-
-function handleEndTimeChanged(value: string): void {
-    endTime.value = value;
-
-    if (eventDate.value) {
-        updateEventDatetime('end', eventDate.value, value);
-    }
-}
-
-watch(
-    eventStartLocal,
-    (value) => {
-        const parsed = parseDatetimeLocalParts(value);
-
-        if (!parsed) {
-            startTime.value = '';
-
-            return;
-        }
-
-        startTime.value = `${String(parsed.hour).padStart(2, '0')}:${String(
-            parsed.minute,
-        ).padStart(2, '0')}`;
-    },
-    { immediate: true },
-);
-
-watch(
-    eventEndLocal,
-    (value) => {
-        const parsed = parseDatetimeLocalParts(value);
-
-        if (!parsed) {
-            endTime.value = '';
-
-            return;
-        }
-
-        endTime.value = `${String(parsed.hour).padStart(2, '0')}:${String(
-            parsed.minute,
-        ).padStart(2, '0')}`;
-    },
-    { immediate: true },
-);
 </script>
 
 <template>
@@ -372,82 +194,19 @@ watch(
                 </UiSelect>
             </div>
 
-            <div class="space-y-2">
-                <UiLabel for="event-date">Data</UiLabel>
-                <UiDatePicker
-                    id="event-date"
-                    v-model="eventDate"
-                    placeholder="Wybierz dzień bloku"
-                    :aria-required="true"
-                />
-            </div>
-
-            <div class="grid gap-3 sm:grid-cols-2">
-                <div class="space-y-2">
-                    <UiLabel for="event-start-time">Początek</UiLabel>
-                    <UiTimePicker
-                        id="event-start-time"
-                        :model-value="startTime"
-                        label="Godzina początku bloku"
-                        context-label="Początek"
-                        placeholder="Wybierz godzinę"
-                        trigger-class="max-w-none"
-                        :max-exclusive="LATEST_START_TIME"
-                        :allowed-times="availableStartTimes"
-                        :disabled="
-                            !areTimePrerequisitesComplete ||
-                            isAvailabilityOptionsLoading
-                        "
-                        @update:model-value="handleStartTimeChanged"
-                    />
-                </div>
-
-                <div class="space-y-2">
-                    <UiLabel for="event-end-time">Koniec</UiLabel>
-                    <UiTimePicker
-                        id="event-end-time"
-                        :model-value="endTime"
-                        label="Godzina końca bloku"
-                        context-label="Koniec"
-                        placeholder="Wybierz godzinę"
-                        trigger-class="max-w-none"
-                        :min-exclusive="endMinExclusive"
-                        :allowed-times="availableEndTimes"
-                        :disabled="
-                            !areTimePrerequisitesComplete ||
-                            isAvailabilityOptionsLoading
-                        "
-                        @update:model-value="handleEndTimeChanged"
-                    />
-                </div>
-            </div>
-
-            <p
-                v-if="isAvailabilityOptionsLoading"
-                class="text-muted-foreground text-xs"
-                role="status"
-            >
-                Pobieranie dostępnych godzin...
-            </p>
-
-            <p
-                v-else-if="availabilityOptionsError"
-                class="text-muted-foreground text-xs"
-                role="status"
-            >
-                {{ availabilityOptionsError }}
-            </p>
-
-            <p
-                v-else-if="
-                    areTimePrerequisitesComplete &&
-                    availableStartTimes?.length === 0
+            <ManagerInstructorEventTimeFields
+                v-model:event-date-local="eventDateLocal"
+                v-model:event-start-local="eventStartLocal"
+                v-model:event-end-local="eventEndLocal"
+                :allow-time-selection="
+                    eventType !== 'DRIVE' || Boolean(eventVehicleId.trim())
                 "
-                class="text-destructive text-sm"
-                role="alert"
-            >
-                Brak dostępnych godzin w wybranym dniu.
-            </p>
+                :min-duration-minutes="minDurationMinutes"
+                :available-start-times="availableStartTimes"
+                :available-end-times="availableEndTimes"
+                :is-availability-options-loading="isAvailabilityOptionsLoading"
+                :availability-options-error="availabilityOptionsError"
+            />
 
             <div
                 v-if="eventAvailabilityStatus === 'checking'"
