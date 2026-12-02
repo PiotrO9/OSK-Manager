@@ -25,6 +25,34 @@ export function getMonday(d: Date): Date {
     return new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
 }
 
+const weekRangeFormat = new Intl.DateTimeFormat('pl-PL', {
+    day: 'numeric',
+    month: 'long',
+});
+const weekRangeFormatWithYear = new Intl.DateTimeFormat('pl-PL', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+});
+
+export function formatCalendarWeekRange(
+    weekStart: Date,
+    includeYear = false,
+): string {
+    const start = getMonday(weekStart);
+    const end = new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate() + 6,
+    );
+    const formatter =
+        includeYear || start.getFullYear() !== end.getFullYear()
+            ? weekRangeFormatWithYear
+            : weekRangeFormat;
+
+    return formatter.formatRange(start, end).replace(/\s/g, ' ');
+}
+
 export function dateToCalendarDate(d: Date): CalendarDate {
     return new CalendarDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
 }

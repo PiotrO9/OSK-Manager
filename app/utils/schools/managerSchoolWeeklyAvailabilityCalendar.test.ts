@@ -76,7 +76,7 @@ describe('manager school weekly availability calendar utilities', () => {
     it('formats the selected week range label', () => {
         expect(
             formatSchoolAvailabilityWeekRangeLabel(new Date(2026, 8, 7)),
-        ).toBe('7 września 2026 – 13 września 2026');
+        ).toBe('7–13 września');
     });
 
     it('picks the monday for the latest selected calendar date', () => {

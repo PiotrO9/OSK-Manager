@@ -93,6 +93,20 @@ for (const calendar of [
         await expect(previous).toBeVisible();
         await expect.poll(() => requested.at(-1)).toBe('2026-12-07');
 
+        if (
+            calendar.name === 'school schedule' ||
+            calendar.name === 'instructor availability'
+        ) {
+            await expect(page.getByText(/^7\s*–\s*13 grudnia$/)).toBeVisible();
+            await previous.click();
+            await expect(
+                page.getByText('30 listopada – 6 grudnia', { exact: true }),
+            ).toBeVisible();
+            await expect.poll(() => requested.at(-1)).toBe('2026-11-30');
+            await next.click();
+            await expect.poll(() => requested.at(-1)).toBe('2026-12-07');
+        }
+
         if (student) {
             await expect(previous).toBeDisabled();
             await previous.evaluate((element) =>

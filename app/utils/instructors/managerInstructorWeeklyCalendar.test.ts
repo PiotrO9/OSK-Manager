@@ -63,10 +63,10 @@ describe('manager instructor weekly calendar model', () => {
         const weekStart = new Date(2026, 8, 7);
 
         expect(formatManagerInstructorWeekRangeLabel(weekStart)).toContain(
-            '7 września 2026',
+            '7–13 września 2026',
         );
         expect(formatManagerInstructorWeekRangeCompactLabel(weekStart)).toBe(
-            '07-13 września',
+            '7–13 września',
         );
     });
 

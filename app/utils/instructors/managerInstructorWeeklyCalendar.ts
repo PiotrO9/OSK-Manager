@@ -3,7 +3,10 @@ import {
     type ConnectedSlot,
 } from '~/utils/schedule/connectAdjacentSlots';
 import type { AvailabilitySlot } from '~/types/instructors/instructorSlots';
-import { formatDateOnly } from '~/utils/date/weeklyCalendarDates';
+import {
+    formatDateOnly,
+    formatCalendarWeekRange,
+} from '~/utils/date/weeklyCalendarDates';
 
 export const MANAGER_INSTRUCTOR_WEEK_BASE_HOUR = 7;
 export const MANAGER_INSTRUCTOR_WEEK_END_HOUR = 19;
@@ -151,39 +154,13 @@ export function buildManagerInstructorWeekDays(
 }
 
 export function formatManagerInstructorWeekRangeLabel(weekStart: Date): string {
-    const end = new Date(
-        weekStart.getFullYear(),
-        weekStart.getMonth(),
-        weekStart.getDate() + 6,
-    );
-
-    const opts: Intl.DateTimeFormatOptions = {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    };
-
-    return `${weekStart.toLocaleDateString('pl-PL', opts)} - ${end.toLocaleDateString('pl-PL', opts)}`;
+    return formatCalendarWeekRange(weekStart, true);
 }
 
 export function formatManagerInstructorWeekRangeCompactLabel(
     weekStart: Date,
 ): string {
-    const end = new Date(
-        weekStart.getFullYear(),
-        weekStart.getMonth(),
-        weekStart.getDate() + 6,
-    );
-
-    const startDay = weekStart.toLocaleDateString('pl-PL', {
-        day: '2-digit',
-    });
-    const endLabel = end.toLocaleDateString('pl-PL', {
-        day: '2-digit',
-        month: 'long',
-    });
-
-    return `${startDay}-${endLabel}`;
+    return formatCalendarWeekRange(weekStart);
 }
 
 export function groupManagerInstructorSlotsByDate(

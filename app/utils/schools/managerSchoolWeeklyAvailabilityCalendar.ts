@@ -1,3 +1,8 @@
+import {
+    formatCalendarWeekRange,
+    formatDateOnly,
+    getMonday,
+} from '~/utils/date/weeklyCalendarDates';
 import type { DateValue } from '@internationalized/date';
 import { toDate } from 'reka-ui/date';
 import type {
@@ -6,7 +11,6 @@ import type {
 } from '~/types/lessons/lessonBooking';
 import type { SchoolAvailabilitySlotsQueryFilters } from '~/types/schools/schoolAvailabilityFilters';
 import type { SchoolAvailabilitySlot } from '~/types/schools/schoolAvailabilitySlots';
-import { formatDateOnly, getMonday } from '~/utils/date/weeklyCalendarDates';
 import { polishSlotToIso } from '~/utils/date/polishScheduleTime';
 
 export interface ManagerSchoolAvailabilityWeekDay {
@@ -75,18 +79,7 @@ export function buildSchoolAvailabilityWeekDays(
 export function formatSchoolAvailabilityWeekRangeLabel(
     weekStart: Date,
 ): string {
-    const end = new Date(
-        weekStart.getFullYear(),
-        weekStart.getMonth(),
-        weekStart.getDate() + 6,
-    );
-    const opts: Intl.DateTimeFormatOptions = {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    };
-
-    return `${weekStart.toLocaleDateString('pl-PL', opts)} – ${end.toLocaleDateString('pl-PL', opts)}`;
+    return formatCalendarWeekRange(weekStart);
 }
 
 export function getSchoolAvailabilitySelectedWeekMonday(

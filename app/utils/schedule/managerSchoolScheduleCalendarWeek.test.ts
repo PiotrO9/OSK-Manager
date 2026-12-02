@@ -50,14 +50,19 @@ describe('manager school schedule calendar week helpers', () => {
         const crossMonthWeek = new Date(2026, 7, 31);
 
         expect(formatManagerSchoolScheduleWeekRangeLabel(sameMonthWeek)).toBe(
-            '10 sierpnia 2026 - 16 sierpnia 2026',
+            '10–16 sierpnia 2026',
         );
         expect(
             formatManagerSchoolScheduleCompactWeekRangeLabel(sameMonthWeek),
-        ).toBe('10-16 sierpień');
+        ).toBe('10–16 sierpnia');
         expect(
             formatManagerSchoolScheduleCompactWeekRangeLabel(crossMonthWeek),
-        ).toBe('31 sierpień - 6 wrzesień');
+        ).toBe('31 sierpnia – 6 września');
+        expect(
+            formatManagerSchoolScheduleCompactWeekRangeLabel(
+                new Date(2026, 11, 28),
+            ),
+        ).toBe('28 grudnia 2026 – 3 stycznia 2027');
     });
 
     it('shifts week start by full calendar weeks', () => {

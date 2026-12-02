@@ -5,18 +5,16 @@ import type {
     ManagerSchoolScheduleWeekDay,
     ManagerSchoolScheduleWeekDirection,
 } from '~/types/schedule/managerSchoolScheduleCalendarWeek';
-import { formatDateOnly, getMonday } from '~/utils/date/weeklyCalendarDates';
+import {
+    formatDateOnly,
+    formatCalendarWeekRange,
+    getMonday,
+} from '~/utils/date/weeklyCalendarDates';
 
 export type {
     ManagerSchoolScheduleWeekDay,
     ManagerSchoolScheduleWeekDirection,
 } from '~/types/schedule/managerSchoolScheduleCalendarWeek';
-
-const WEEK_RANGE_LABEL_OPTIONS: Intl.DateTimeFormatOptions = {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-};
 
 export function buildManagerSchoolScheduleWeekDays(
     weekStart: Date,
@@ -52,30 +50,13 @@ export function buildManagerSchoolScheduleWeekDays(
 export function formatManagerSchoolScheduleWeekRangeLabel(
     weekStart: Date,
 ): string {
-    const ws = getMonday(weekStart);
-    const end = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 6);
-
-    return `${ws.toLocaleDateString('pl-PL', WEEK_RANGE_LABEL_OPTIONS)} - ${end.toLocaleDateString('pl-PL', WEEK_RANGE_LABEL_OPTIONS)}`;
+    return formatCalendarWeekRange(weekStart, true);
 }
 
 export function formatManagerSchoolScheduleCompactWeekRangeLabel(
     weekStart: Date,
 ): string {
-    const ws = getMonday(weekStart);
-    const end = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 6);
-    const startDay = ws.toLocaleDateString('pl-PL', { day: 'numeric' });
-    const endDay = end.toLocaleDateString('pl-PL', { day: 'numeric' });
-    const startMonth = ws.toLocaleDateString('pl-PL', { month: 'long' });
-    const endMonth = end.toLocaleDateString('pl-PL', { month: 'long' });
-
-    if (
-        ws.getMonth() === end.getMonth() &&
-        ws.getFullYear() === end.getFullYear()
-    ) {
-        return `${startDay}-${endDay} ${endMonth}`;
-    }
-
-    return `${startDay} ${startMonth} - ${endDay} ${endMonth}`;
+    return formatCalendarWeekRange(weekStart);
 }
 
 export function shiftManagerSchoolScheduleWeek(
