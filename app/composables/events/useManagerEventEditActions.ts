@@ -24,7 +24,6 @@ export function useManagerEventEditActions(input: {
     studentAttendanceKnown: ComputedRef<boolean>;
     capacityForStudentPicker: ComputedRef<number | null>;
     draftTheoryStudentUserIds: Ref<string[]>;
-    parseCapacity: (raw: unknown) => number | null | false;
     localDatetimeToIso: (local: string) => string | null;
     refreshEligibleForCurrentTime: () => Promise<void>;
     sortedStudentIds: (ids: string[]) => string[];
@@ -107,7 +106,6 @@ export function useManagerEventEditActions(input: {
         formCapacityInput: input.formCapacityInput,
         formError: input.formError,
         updateInstructorEvent,
-        parseCapacity: input.parseCapacity,
         localDatetimeToIso: input.localDatetimeToIso,
         eventAvailabilityMessage: input.eventAvailabilityMessage,
         recheckEventAvailability: input.recheckEventAvailability,

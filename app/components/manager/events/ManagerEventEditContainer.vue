@@ -41,7 +41,6 @@ const {
     availableStartTimes,
     availableEndTimes,
     applyPrefill,
-    parseCapacity,
     localDatetimeToIso,
     eventAvailabilityStatus,
     eventAvailabilityMessage,
@@ -102,7 +101,6 @@ const {
     formStartLocal,
     formEndLocal,
     formCapacityInput,
-    parseCapacity,
     localDatetimeToIso,
     fetchTheoryEventEligibleStudents,
 });
@@ -137,7 +135,6 @@ const {
     studentAttendanceKnown,
     capacityForStudentPicker,
     draftTheoryStudentUserIds,
-    parseCapacity,
     localDatetimeToIso,
     refreshEligibleForCurrentTime,
     sortedStudentIds,
@@ -239,7 +236,6 @@ const {
                 :linked-course-label="linkedCourseLabel"
                 :theory-capacity-summary="theoryCapacitySummary"
                 :form-capacity-input="formCapacityInput"
-                :parse-capacity="parseCapacity"
                 :student-attendance-known="studentAttendanceKnown"
                 :theory-eligible-no-course="theoryEligibleNoCourse"
                 :is-theory-eligible-loading="isTheoryEligibleLoading"

@@ -4,19 +4,9 @@ import {
     buildManagerEventCurrentSnapshot,
     isManagerEventEditFormDirty,
     needsManagerEventSlotValidation,
-    parseManagerEventCapacity,
 } from './managerEventEditForm';
 
 describe('manager event edit form helpers', () => {
-    it('parses capacity input for edit form payloads and comparisons', () => {
-        expect(parseManagerEventCapacity(null)).toBeNull();
-        expect(parseManagerEventCapacity('')).toBeNull();
-        expect(parseManagerEventCapacity(' 3 ')).toBe(3);
-        expect(parseManagerEventCapacity(2.9)).toBe(2);
-        expect(parseManagerEventCapacity(-1)).toBe(false);
-        expect(parseManagerEventCapacity('abc')).toBe(false);
-    });
-
     it('builds matching baseline and current snapshots for an unchanged event', () => {
         const baseline = buildManagerEventBaselineSnapshot({
             id: 'event-1',

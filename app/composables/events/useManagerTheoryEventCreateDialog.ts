@@ -1,3 +1,4 @@
+import { parseEventCapacity } from '~/utils/events/eventCapacity';
 import type { Ref } from 'vue';
 import type { CourseListItem } from '~/types/courses/course';
 import {
@@ -241,7 +242,7 @@ export function useManagerTheoryEventCreateDialog({
             return;
         }
 
-        const capParsed = parseTheoryEventCapacity(capacityInput.value);
+        const capParsed = parseEventCapacity(capacityInput.value);
 
         if (capParsed === false) {
             formError.value = INVALID_CAPACITY_ERROR;
@@ -306,36 +307,4 @@ export function useManagerTheoryEventCreateDialog({
         slotWhenLabel,
         theoryCourses,
     };
-}
-
-export function parseTheoryEventCapacity(raw: unknown): number | null | false {
-    if (raw === null || raw === undefined) {
-        return null;
-    }
-
-    if (typeof raw === 'number') {
-        if (!Number.isFinite(raw)) {
-            return null;
-        }
-
-        if (raw < 0) {
-            return false;
-        }
-
-        return Math.trunc(raw);
-    }
-
-    const t = String(raw).trim();
-
-    if (t === '') {
-        return null;
-    }
-
-    const n = Number.parseInt(t, 10);
-
-    if (!Number.isFinite(n) || n < 0) {
-        return false;
-    }
-
-    return n;
 }

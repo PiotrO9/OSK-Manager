@@ -49,7 +49,6 @@ function setupFieldSave(
             id: string,
             payload: PatchInstructorEventPayload,
         ) => Promise<InstructorEvent>;
-        parseCapacity?: (raw: unknown) => number | null | false;
         localDatetimeToIso?: (local: string) => string | null;
         recheckEventAvailability?: () => Promise<
             'idle' | 'checking' | 'available' | 'unavailable' | 'error'
@@ -72,7 +71,6 @@ function setupFieldSave(
                 capacity: 3,
             }),
         );
-    const parseCapacity = options.parseCapacity ?? vi.fn(() => 3);
     const localDatetimeToIso =
         options.localDatetimeToIso ??
         vi.fn((local: string) => `${local}:00.000Z`);
@@ -90,7 +88,6 @@ function setupFieldSave(
         formCapacityInput: ref(options.formCapacityInput ?? '3'),
         formError,
         updateInstructorEvent,
-        parseCapacity,
         localDatetimeToIso,
         eventAvailabilityMessage: ref(options.eventAvailabilityMessage ?? ''),
         recheckEventAvailability,
@@ -101,7 +98,6 @@ function setupFieldSave(
         loadedEvent,
         formError,
         updateInstructorEvent,
-        parseCapacity,
         localDatetimeToIso,
         recheckEventAvailability,
     };
@@ -174,7 +170,7 @@ describe('useManagerEventEditFieldSave', () => {
         expect(missingInstructor.formError.value).toBe('Wybierz instruktora.');
 
         const invalidCapacity = setupFieldSave({
-            parseCapacity: vi.fn(() => false as const),
+            formCapacityInput: '-1',
         });
 
         expect(

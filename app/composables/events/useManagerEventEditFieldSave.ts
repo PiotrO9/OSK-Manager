@@ -1,3 +1,4 @@
+import { parseEventCapacity } from '~/utils/events/eventCapacity';
 import type { Ref } from 'vue';
 import type {
     InstructorEvent,
@@ -19,7 +20,6 @@ interface UseManagerEventEditFieldSaveInput {
         id: string,
         payload: PatchInstructorEventPayload,
     ) => Promise<InstructorEvent>;
-    parseCapacity: (raw: unknown) => number | null | false;
     localDatetimeToIso: (local: string) => string | null;
     eventAvailabilityMessage: Ref<string>;
     recheckEventAvailability: () => Promise<ScheduleAvailabilityStatus>;
@@ -75,7 +75,7 @@ export function useManagerEventEditFieldSave(
             return false;
         }
 
-        const capacity = input.parseCapacity(input.formCapacityInput.value);
+        const capacity = parseEventCapacity(input.formCapacityInput.value);
 
         if (capacity === false) {
             input.formError.value =

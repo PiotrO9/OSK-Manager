@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { parseEventCapacity } from '~/utils/events/eventCapacity';
 import { appPaths } from '~~/shared/routing/appPaths';
 import type {
     InstructorEvent,
@@ -14,7 +15,6 @@ const props = defineProps<{
     linkedCourseLabel: string | null;
     theoryCapacitySummary: string | null;
     formCapacityInput: string | number;
-    parseCapacity: (value: unknown) => number | null | false;
     studentAttendanceKnown: boolean;
     theoryEligibleNoCourse: boolean;
     isTheoryEligibleLoading: boolean;
@@ -80,7 +80,7 @@ function theoryStudentInitials(row: TheoryEventEligibleStudentRow): string {
             </p>
 
             <p
-                v-if="parseCapacity(formCapacityInput) === 0"
+                v-if="parseEventCapacity(formCapacityInput) === 0"
                 class="border-border rounded-md border border-dashed px-3 py-2 text-sm text-amber-700 dark:text-amber-500"
                 role="status"
             >

@@ -1,3 +1,4 @@
+import { parseEventCapacity } from '~/utils/events/eventCapacity';
 import type { Ref } from 'vue';
 import type {
     InstructorEvent,
@@ -32,7 +33,6 @@ export function useManagerEventParticipants(input: {
     formStartLocal: Ref<string>;
     formEndLocal: Ref<string>;
     formCapacityInput: Ref<string | number>;
-    parseCapacity: (raw: unknown) => number | null | false;
     localDatetimeToIso: (local: string) => string | null;
     fetchTheoryEventEligibleStudents: FetchTheoryEligibleStudents;
 }) {
@@ -71,7 +71,7 @@ export function useManagerEventParticipants(input: {
     });
 
     const capacityForStudentPicker = computed((): number | null => {
-        const parsed = input.parseCapacity(input.formCapacityInput.value);
+        const parsed = parseEventCapacity(input.formCapacityInput.value);
 
         return resolveManagerEventCapacityForStudentPicker({
             parsedCapacity: parsed,

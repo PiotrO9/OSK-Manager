@@ -1,3 +1,4 @@
+import { parseEventCapacity } from '~/utils/events/eventCapacity';
 import type { InstructorEvent } from '~/types/events/instructorEvent';
 import {
     isoInstantToDatetimeLocalString,
@@ -44,38 +45,6 @@ export function suggestManagerEventEndLocal(startLocal: string): string | null {
     return `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}T${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`;
 }
 
-export function parseManagerEventCapacity(raw: unknown): number | null | false {
-    if (raw === null || raw === undefined) {
-        return null;
-    }
-
-    if (typeof raw === 'number') {
-        if (!Number.isFinite(raw)) {
-            return null;
-        }
-
-        if (raw < 0) {
-            return false;
-        }
-
-        return Math.trunc(raw);
-    }
-
-    const t = String(raw).trim();
-
-    if (t === '') {
-        return null;
-    }
-
-    const n = Number.parseInt(t, 10);
-
-    if (!Number.isFinite(n) || n < 0) {
-        return false;
-    }
-
-    return n;
-}
-
 export function normalizeManagerEventCapacityForCompare(
     cap: number | null | undefined,
 ): string {
@@ -102,7 +71,7 @@ export function buildManagerEventBaselineSnapshot(
 export function buildManagerEventCurrentSnapshot(
     input: ManagerEventEditCurrentSnapshotInput,
 ): ManagerEventEditFormSnapshot {
-    const capParsed = parseManagerEventCapacity(input.capacityInput);
+    const capParsed = parseEventCapacity(input.capacityInput);
     const cap = capParsed === false ? null : capParsed;
 
     return {

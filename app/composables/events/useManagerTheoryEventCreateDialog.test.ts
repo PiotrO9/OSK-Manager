@@ -3,10 +3,7 @@ import { computed, nextTick, ref, watch, type Ref } from 'vue';
 import type { CourseListItem } from '~/types/courses/course';
 import type { InstructorListItem } from '~/types/instructors/instructor';
 import type { LessonBookingSlotContext } from '~/types/lessons/lessonBooking';
-import {
-    parseTheoryEventCapacity,
-    useManagerTheoryEventCreateDialog,
-} from './useManagerTheoryEventCreateDialog';
+import { useManagerTheoryEventCreateDialog } from './useManagerTheoryEventCreateDialog';
 
 const createInstructorEvent = vi.fn();
 const fetchCoursesList = vi.fn();
@@ -103,20 +100,6 @@ function instructor(
         avatarUrl: overrides.avatarUrl ?? null,
     };
 }
-
-describe('parseTheoryEventCapacity', () => {
-    it('normalizes optional non-negative integer capacity', () => {
-        expect(parseTheoryEventCapacity('')).toBeNull();
-        expect(parseTheoryEventCapacity(null)).toBeNull();
-        expect(parseTheoryEventCapacity('20')).toBe(20);
-        expect(parseTheoryEventCapacity(12.9)).toBe(12);
-    });
-
-    it('rejects negative or non-numeric capacity', () => {
-        expect(parseTheoryEventCapacity('-1')).toBe(false);
-        expect(parseTheoryEventCapacity('abc')).toBe(false);
-    });
-});
 
 describe('useManagerTheoryEventCreateDialog', () => {
     beforeEach(() => {

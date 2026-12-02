@@ -74,7 +74,6 @@ function createInput() {
         studentAttendanceKnown: computed(() => true),
         capacityForStudentPicker: computed(() => 2),
         draftTheoryStudentUserIds: ref<string[]>([]),
-        parseCapacity: vi.fn(() => 2),
         localDatetimeToIso: vi.fn((local: string) => `${local}:00.000Z`),
         needsTimeOrInstructorSlotValidation: vi.fn(() => false),
         refreshFreeWindowsFromSlots: vi.fn().mockResolvedValue(undefined),

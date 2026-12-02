@@ -563,4 +563,29 @@ test('updates the theory availability alert and submit action for a different sl
         dialog.getByText('Instruktor nie jest dostępny w tym terminie.'),
     ).toHaveCount(0);
     await expect(submit).toBeEnabled();
+    const eventId = '123e4567-e89b-12d3-a456-426614174099';
+    let event: Record<string, unknown> = {};
+
+    await page.route('**/api/events', (route) => {
+        expect(route.request().method()).toBe('POST');
+        event = { ...route.request().postDataJSON(), id: eventId };
+
+        return route.fulfill({ json: { success: true, data: { event } } });
+    });
+    await page.route(`**/api/events/${eventId}`, (route) =>
+        route.fulfill({ json: { success: true, data: { event } } }),
+    );
+    await page.route(`**/api/events/${eventId}/students`, (route) =>
+        route.fulfill({ json: { success: true, data: [] } }),
+    );
+    await dialog.getByLabel('Limit miejsc (opcjonalnie)').fill('0');
+    await submit.click();
+    await expect.poll(() => event.capacity).toBe(0);
+    await page.goto(`/menedzer/wydarzenia/${eventId}/edytuj`);
+    await expect(
+        page.getByRole('status').filter({
+            hasText:
+                'Limit miejsc wynosi 0 — żaden kursant nie może zostać przypisany',
+        }),
+    ).toBeVisible();
 });

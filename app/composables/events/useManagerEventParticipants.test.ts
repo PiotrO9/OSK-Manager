@@ -50,7 +50,6 @@ function setup() {
             formStartLocal,
             formEndLocal,
             formCapacityInput: ref('10'),
-            parseCapacity: Number,
             localDatetimeToIso: (value) => (value ? `${value}:00Z` : null),
             fetchTheoryEventEligibleStudents: fetch,
         }),

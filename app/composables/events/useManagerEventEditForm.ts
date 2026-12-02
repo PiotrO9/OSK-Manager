@@ -6,7 +6,6 @@ import {
     buildManagerEventCurrentSnapshot,
     isManagerEventEditFormDirty,
     localDatetimeToIso,
-    parseManagerEventCapacity,
     type ManagerEventEditFormSnapshot,
 } from '~/utils/events/managerEventEditForm';
 import { isoInstantToDatetimeLocalString } from '~/utils/date/weeklyCalendarDates';
@@ -81,10 +80,6 @@ export function useManagerEventEditForm(input: {
                 ? ev.capacity
                 : '';
         formError.value = null;
-    }
-
-    function parseCapacity(raw: unknown): number | null | false {
-        return parseManagerEventCapacity(raw);
     }
 
     const baselineSnapshot = computed(
@@ -324,7 +319,6 @@ export function useManagerEventEditForm(input: {
         availableStartTimes,
         availableEndTimes,
         applyPrefill,
-        parseCapacity,
         localDatetimeToIso,
         eventAvailabilityStatus: availability.status,
         eventAvailabilityMessage: availability.message,
