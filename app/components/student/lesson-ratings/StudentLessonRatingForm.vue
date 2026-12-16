@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { buttonVariants } from '@/components/shadcn/button';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 
 const props = defineProps<{
@@ -46,21 +47,33 @@ function handleSubmit(): void {
             <legend class="text-foreground text-sm font-medium">
                 Ocena lekcji
             </legend>
-            <div class="flex flex-wrap gap-2" role="radiogroup">
-                <UiButton
+            <div class="flex flex-wrap gap-2">
+                <label
                     v-for="value in [1, 2, 3, 4, 5]"
                     :key="value"
-                    type="button"
-                    size="sm"
-                    role="radio"
-                    :variant="rating === value ? 'default' : 'outline'"
-                    :aria-checked="rating === value"
-                    :disabled="isSubmitting"
-                    :aria-label="`Ocena ${value} z 5`"
-                    @click="rating = value"
+                    class="relative"
                 >
-                    {{ value }}
-                </UiButton>
+                    <input
+                        v-model="rating"
+                        type="radio"
+                        name="lesson-rating"
+                        :value="value"
+                        :disabled="isSubmitting"
+                        :aria-label="'Ocena ' + value + ' z 5'"
+                        class="peer absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                    />
+                    <span
+                        :class="
+                            buttonVariants({
+                                size: 'sm',
+                                variant:
+                                    rating === value ? 'default' : 'outline',
+                            })
+                        "
+                        class="peer-focus-visible:ring-ring peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
+                        >{{ value }}</span
+                    >
+                </label>
             </div>
         </fieldset>
 
