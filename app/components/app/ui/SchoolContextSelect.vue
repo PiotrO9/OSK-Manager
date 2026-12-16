@@ -51,16 +51,19 @@ function handleSchoolChange(value: unknown): void {
                 <Building2 class="size-5" />
             </span>
             <span class="flex min-w-0 flex-1 flex-col text-left">
-                <span class="text-muted-foreground text-xs">{{ label }}</span>
-                <UiSelectValue placeholder="Wybierz ośrodek" />
+                <span class="text-muted-foreground truncate text-xs">{{
+                    label
+                }}</span>
+                <UiSelectValue class="truncate" placeholder="Wybierz ośrodek" />
             </span>
         </UiSelectTrigger>
-        <UiSelectContent>
+        <UiSelectContent class="max-w-[calc(100vw-1rem)]">
             <UiSelectGroup>
                 <UiSelectItem
                     v-for="school in schools"
                     :key="school.id"
                     :value="school.id"
+                    class="wrap-anywhere whitespace-normal"
                 >
                     {{ school.name
                     }}{{ school.city ? ` (${school.city})` : '' }}

@@ -47,8 +47,10 @@ const emit = defineEmits<{
             </p>
         </div>
 
-        <div class="grid gap-4 p-4 sm:p-5 md:grid-cols-3 xl:grid-cols-1">
-            <div class="min-w-0 space-y-2">
+        <div
+            class="grid gap-4 p-4 sm:p-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1"
+        >
+            <div class="min-w-0 space-y-2 md:col-span-2 lg:col-span-1">
                 <SchoolContextSelect
                     id="ratings-school-filter"
                     :schools="props.schools"

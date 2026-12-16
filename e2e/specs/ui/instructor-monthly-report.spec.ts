@@ -106,7 +106,14 @@ for (const role of ['MANAGER', 'INSTRUCTOR'] as const) {
                 lastName: 'Instruktor',
                 email: 'instructor@example.test',
                 role,
-                drivingSchools: [school],
+                drivingSchools: [
+                    { ...school, name: 'OSK Warszawa Demo 1' },
+                    {
+                        ...school,
+                        id: '123e4567-e89b-12d3-a456-426614174002',
+                        name: 'OSK Kraków',
+                    },
+                ],
                 defaultOskId: null,
             };
 
@@ -127,6 +134,18 @@ for (const role of ['MANAGER', 'INSTRUCTOR'] as const) {
         await expect(
             page.getByText('45 min', { exact: true }).first(),
         ).toBeVisible();
+
+        if (role === 'INSTRUCTOR') {
+            const selector = page.locator('#report-school');
+
+            await expect(selector).toContainText('OSK Warszawa Demo 1');
+            expect(
+                await selector.evaluate(
+                    (el) => el.scrollWidth <= el.clientWidth,
+                ),
+            ).toBeTruthy();
+        }
+
         const downloadPromise = page.waitForEvent('download');
 
         await page.getByRole('button', { name: 'Pobierz CSV' }).click();
