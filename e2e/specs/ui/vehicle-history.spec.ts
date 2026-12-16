@@ -1,3 +1,4 @@
+import { expectDetailLandmarks } from '../../support/detailLandmarks';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { authenticateMockUser } from '../../support/mockAuth';
@@ -106,6 +107,7 @@ for (const width of [1440, 390]) {
             await r.fulfill(envelope({ entry, effect, documents }));
         });
         await page.goto(`/pojazdy/${vehicle.id}`);
+        await expectDetailLandmarks(page);
         await page.getByRole('tab', { name: 'Historia' }).click();
         const addButton = page.getByRole('button', { name: 'Dodaj wpis' });
 

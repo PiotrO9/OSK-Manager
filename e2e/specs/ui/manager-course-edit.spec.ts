@@ -1,3 +1,4 @@
+import { expectDetailLandmarks } from '../../support/detailLandmarks';
 import { expect, test } from '@playwright/test';
 import { authenticateMockUser } from '../../support/mockAuth';
 
@@ -68,6 +69,10 @@ test('editing a course skips an unchanged save and sends only the changed field'
     const tab = page.getByRole('tab', { name: 'Parametry' });
 
     await expect(tab).toBeVisible();
+    await expectDetailLandmarks(page);
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expectDetailLandmarks(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
     await expect(parameters).toHaveCount(0);
     await tab.click();
     await expect(parameters).toBeVisible();

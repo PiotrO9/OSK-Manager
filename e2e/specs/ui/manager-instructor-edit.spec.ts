@@ -1,3 +1,4 @@
+import { expectDetailLandmarks } from '../../support/detailLandmarks';
 import { expect, test } from '@playwright/test';
 import { authenticateMockUser } from '../../support/mockAuth';
 
@@ -93,6 +94,7 @@ for (const viewport of [
         await expect(
             page.getByRole('heading', { name: 'Anna Nowak' }),
         ).toBeVisible({ timeout: 30_000 });
+        await expectDetailLandmarks(page);
         await page.getByRole('tab', { name: 'Dane' }).click();
         await page
             .getByRole('group', { name: 'Akcje instruktora' })

@@ -94,7 +94,7 @@ function getTabPanelId(tab: VehicleDetailsTab): string {
                 />
             </aside>
 
-            <main class="min-w-0">
+            <div class="min-w-0">
                 <TabsRoot
                     :model-value="activeTab"
                     class="min-w-0 space-y-5"
@@ -170,7 +170,7 @@ function getTabPanelId(tab: VehicleDetailsTab): string {
                         />
                     </section>
                 </TabsRoot>
-            </main>
+            </div>
         </div>
     </div>
 </template>
