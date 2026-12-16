@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vehicle } from '~/types/vehicles/vehicle';
 import {
+    formatVehicleChoice,
     displayVehicleText,
     formatVehicleMeta,
     formatVehicleOptionalDate,
@@ -85,4 +86,13 @@ describe('vehicle display helpers', () => {
             'warning',
         );
     });
+});
+
+it.each([
+    ['Pojazd 2 - Toyota', 'WA12345', 'Toyota (WA12345)'],
+    [' Pojazd 2 - Toyota ', ' ', 'Toyota'],
+    ['', ' WA12345 ', 'WA12345'],
+    ['Pojazd 2 - ', '', '-'],
+])('formats vehicle choice %s / %s', (name, registrationNumber, expected) => {
+    expect(formatVehicleChoice({ name, registrationNumber })).toBe(expected);
 });

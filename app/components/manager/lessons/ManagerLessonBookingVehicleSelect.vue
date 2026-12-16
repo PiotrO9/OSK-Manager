@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatVehicleChoice } from '~/utils/vehicles/display';
 import type { Vehicle } from '~/types/vehicles/vehicle';
 
 const props = defineProps<{
@@ -17,11 +18,7 @@ function isVehicleDisabled(vehicle: Vehicle): boolean {
 }
 
 function formatVehicleLabel(vehicle: Vehicle): string {
-    const model = vehicle.name
-        .trim()
-        .replace(/^pojazd\s+\d+\s*-\s*/i, '')
-        .trim();
-    const label = `${model || '-'} (${vehicle.registrationNumber.trim()})`;
+    const label = formatVehicleChoice(vehicle);
 
     return isVehicleDisabled(vehicle)
         ? `${label} - niedostępny w tym terminie`

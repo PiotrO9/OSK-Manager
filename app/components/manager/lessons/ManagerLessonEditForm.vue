@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatVehicleChoice } from '~/utils/vehicles/display';
 import { computed, ref, watch } from 'vue';
 import { isoInstantToDatetimeLocalString } from '~/utils/date/weeklyCalendarDates';
 import {
@@ -102,11 +103,7 @@ function selectPeriod(startLocal: string, endLocal: string) {
 }
 
 function formatVehicleOptionLabel(vehicle: Vehicle): string {
-    const model = vehicle.name
-        .trim()
-        .replace(/^pojazd\s+\d+\s*-\s*/i, '')
-        .trim();
-    const base = `${model || '-'} (${vehicle.registrationNumber.trim()})`;
+    const base = formatVehicleChoice(vehicle);
 
     return isVehicleDisabled(vehicle)
         ? `${base} - niedostępny w tym dniu`

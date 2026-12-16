@@ -5,6 +5,20 @@ import {
     vehicleAvailabilityTone,
 } from '~/utils/vehicles/availability';
 
+export function formatVehicleChoice(
+    vehicle: Pick<Vehicle, 'name' | 'registrationNumber'>,
+): string {
+    const model = vehicle.name
+        .trim()
+        .replace(/^pojazd\s+\d+\s*-\s*/i, '')
+        .trim();
+    const registration = vehicle.registrationNumber.trim();
+
+    return model && registration
+        ? `${model} (${registration})`
+        : model || registration || '-';
+}
+
 export function displayVehicleText(value: string): string {
     const t = value.trim();
 

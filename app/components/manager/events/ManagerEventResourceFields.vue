@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatVehicleChoice } from '~/utils/vehicles/display';
 import {
     formatInstructorDisplayName,
     type InstructorListItem,
@@ -22,11 +23,7 @@ const instructorId = defineModel<string>('instructorId', { required: true });
 const vehicleId = defineModel<string>('vehicleId', { required: true });
 
 function formatVehicleOptionLabel(vehicle: Vehicle): string {
-    const model = vehicle.name
-        .trim()
-        .replace(/^pojazd\s+\d+\s*-\s*/i, '')
-        .trim();
-    const base = `${model || '-'} (${vehicle.registrationNumber.trim()})`;
+    const base = formatVehicleChoice(vehicle);
 
     return isVehicleDisabled(vehicle)
         ? `${base} - niedostępny w tym dniu`

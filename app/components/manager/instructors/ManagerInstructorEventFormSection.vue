@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatVehicleChoice } from '~/utils/vehicles/display';
 import { LoaderCircle, Plus } from '@lucide/vue';
 import type { CourseListItem } from '~/types/courses/course';
 import type { Vehicle } from '~/types/vehicles/vehicle';
@@ -45,19 +46,7 @@ const eventVehicleId = defineModel<string>('eventVehicleId', {
 const eventCourseId = defineModel<string>('eventCourseId', { required: true });
 
 function formatVehicleOptionLabel(vehicle: Vehicle): string {
-    const model = vehicle.name
-        .trim()
-        .replace(/^pojazd\s+\d+\s*-\s*/i, '')
-        .trim();
-    const registrationNumber = vehicle.registrationNumber.trim();
-
-    if (model && registrationNumber) {
-        return `${model} (${registrationNumber})${vehicleAvailabilitySuffix(
-            vehicle,
-        )}`;
-    }
-
-    const label = model || registrationNumber || '-';
+    const label = formatVehicleChoice(vehicle);
 
     return `${label}${vehicleAvailabilitySuffix(vehicle)}`;
 }
