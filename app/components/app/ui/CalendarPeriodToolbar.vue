@@ -86,7 +86,7 @@ const calendarOpen = defineModel<boolean>('calendarOpen', { required: true });
                         :multiple="mode === 'week'"
                         :default-placeholder="
                             Array.isArray(calendarSelectedModel)
-                                ? undefined
+                                ? calendarSelectedModel[0]
                                 : calendarSelectedModel
                         "
                         fixed-weeks

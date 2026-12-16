@@ -111,6 +111,7 @@ function selectCurrentWeek(): void {
                     :min-value="minValue"
                     :max-value="maxValue"
                     :disable-days-outside-current-view="false"
+                    :default-placeholder="modelValue[0]"
                     :model-value="modelValue"
                     locale="pl-PL"
                     class="week-picker-calendar"

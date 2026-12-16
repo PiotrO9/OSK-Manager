@@ -316,3 +316,94 @@ test('po konflikcie 409 kursant wraca do wyboru bez ponowienia rezerwacji zajęt
     await expect(availableSlot).toHaveCount(0);
     expect(bookings).toBe(1);
 });
+
+for (const role of ['MANAGER', 'STUDENT', 'INSTRUCTOR'] as const) {
+    for (const width of [390, 1366]) {
+        test(`week picker ${role} ${width}`, async ({
+            page,
+            context,
+            baseURL,
+        }) => {
+            await page.setViewportSize({ width, height: 900 });
+            await authenticateMockUser(context, baseURL!, role);
+            await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
+            await page.route('**/api/driving-schools', (route) =>
+                route.fulfill(envelope([school])),
+            );
+            await page.route('**/api/driving-schools/default', (route) =>
+                route.fulfill(envelope(school)),
+            );
+            await page.route('**/api/me/courses', (route) =>
+                route.fulfill(
+                    envelope([
+                        {
+                            id: 'course',
+                            schoolId: school.id,
+                            name: 'Kurs B',
+                            type: 'PRACTICAL',
+                            status: 'ACTIVE',
+                            totalHours: 30,
+                            remainingBookableMinutes: 120,
+                        },
+                    ]),
+                ),
+            );
+            await page.route(
+                /\/api\/.*(schedule|availability\/slots)/,
+                (route) =>
+                    route.fulfill(
+                        envelope({
+                            items: [],
+                            instructors: [],
+                            failedInstructorIds: [],
+                            slots: [],
+                            total: 0,
+                        }),
+                    ),
+            );
+            await page.goto(
+                role === 'MANAGER'
+                    ? '/menedzer/harmonogram?view=week&date=2026-12-14'
+                    : role === 'STUDENT'
+                      ? '/rezerwuj-jazde'
+                      : '/moje-lekcje',
+            );
+            await page.locator('html[data-app-ready=true]').waitFor();
+
+            if (role === 'INSTRUCTOR')
+                await page.locator('#my-schedule-calendar-tab').click();
+
+            const move = async (name: string) =>
+                page
+                    .getByRole('toolbar')
+                    .getByRole('button', { name, exact: true })
+                    .click({ timeout: 5000 });
+            const check = async (month: string, monday: string) => {
+                const open = page.getByRole('button', {
+                    name: /Wybierz tydzień/,
+                });
+
+                await open.click({ timeout: 5000 });
+                await expect(
+                    page.locator('[data-slot=calendar-heading]'),
+                ).toHaveText(month);
+                const selected = page.locator(
+                    '[data-slot=calendar-cell-trigger][data-selected]',
+                );
+
+                await expect(selected).toHaveCount(7);
+                await expect(selected.first()).toHaveText(monday);
+                await page.keyboard.press('Escape');
+                await expect(selected).toHaveCount(0);
+            };
+
+            for (let i = 0; i < 4; i++) await move('Następny tydzień');
+
+            await check('styczeń 2027', '11');
+            await check('styczeń 2027', '11');
+            await move('Poprzedni tydzień');
+            await move('Poprzedni tydzień');
+            await check('grudzień 2026', '28');
+        });
+    }
+}
