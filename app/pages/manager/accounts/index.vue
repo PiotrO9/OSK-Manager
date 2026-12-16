@@ -53,7 +53,7 @@ function accountPath() {
     <div class="space-y-6">
         <PageHeader title="Konta użytkowników" eyebrow="Manager" />
         <section
-            class="grid gap-5 lg:grid-cols-[minmax(260px,360px)_minmax(0,1fr)]"
+            class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(260px,360px)_minmax(0,1fr)]"
         >
             <aside
                 class="border-border bg-card space-y-4 rounded-xl border p-5 shadow-xs"

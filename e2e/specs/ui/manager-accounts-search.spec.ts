@@ -11,7 +11,7 @@ function uuid(index: number) {
     return `33333333-3333-4333-8333-${String(index).padStart(12, '0')}`;
 }
 
-async function prepare(page: Page) {
+async function prepare(page: Page, name = 'OSK Test', city = 'Gdańsk') {
     const accounts = Array.from({ length: 26 }, (_, index) => ({
         id: uuid(index),
         schoolId,
@@ -35,8 +35,8 @@ async function prepare(page: Page) {
                 data: [
                     {
                         id: schoolId,
-                        name: 'OSK Test',
-                        city: 'Gdańsk',
+                        name,
+                        city,
                         address: null,
                         isDefault: true,
                     },
@@ -48,7 +48,7 @@ async function prepare(page: Page) {
         route.fulfill({
             json: {
                 success: true,
-                data: { id: schoolId, name: 'OSK Test', isDefault: true },
+                data: { id: schoolId, name, isDefault: true },
             },
         }),
     );
@@ -129,6 +129,75 @@ async function prepare(page: Page) {
 test.beforeEach(async ({ context, baseURL }) => {
     await authenticateMockUser(context, baseURL!, 'MANAGER');
 });
+
+for (const [name, city] of [
+    ['OSK Warszawa Demo 1', 'Warszawa'],
+    ['OSK Krakow Demo 2', 'Krakow'],
+] as const) {
+    test(`account panel fits ${city}`, async ({ page }) => {
+        await prepare(page, name, city);
+        await page.setViewportSize({ width: 320, height: 900 });
+        await page.goto(`${path}?schoolId=${schoolId}`);
+        const list = page.getByLabel('Osoby z wybranego ośrodka');
+
+        await expect(list.getByRole('button')).toHaveCount(20);
+        const checkWidths = async () => {
+            for (const width of [
+                320, 360, 375, 390, 400, 414, 430, 768, 1024, 1366,
+            ]) {
+                await page.setViewportSize({ width, height: 900 });
+                expect(
+                    await page.evaluate(
+                        () => document.documentElement.scrollWidth,
+                    ),
+                ).toBeLessThanOrEqual(width);
+                const trigger = page.locator('#accounts-school');
+
+                expect(
+                    await trigger.evaluate(
+                        (el) =>
+                            el
+                                .querySelector('[data-slot=select-value]')!
+                                .getBoundingClientRect().right <=
+                            el.lastElementChild!.getBoundingClientRect().left,
+                    ),
+                ).toBeTruthy();
+            }
+        };
+
+        await page.locator('#accounts-school').click();
+        await expect(
+            page.getByRole('option', { name: `${name} (${city})` }),
+        ).toBeVisible();
+        await page.keyboard.press('Escape');
+        await checkWidths();
+        await page
+            .getByRole('button', { name: 'Kursanci', exact: true })
+            .click();
+        await page.getByLabel('Szukaj osoby').fill('osoba12@example.test');
+        await expect(list.getByRole('button')).toHaveCount(1);
+        await list.getByRole('button').click();
+        await expect(page.getByLabel('Imię', { exact: true })).toHaveValue(
+            'Imie12',
+        );
+        await checkWidths();
+        expect(
+            await page
+                .locator('#accounts-school')
+                .evaluate(
+                    (el) =>
+                        getComputedStyle(
+                            el.closest('section')!,
+                        ).gridTemplateColumns.split(' ').length,
+                ),
+        ).toBe(2);
+        await page.getByLabel('Szukaj osoby').clear();
+        await page
+            .getByRole('button', { name: 'Instruktorzy', exact: true })
+            .click();
+        await expect(list.getByRole('button')).toHaveCount(2);
+    });
+}
 
 for (const width of [1440, 390]) {
     test(`server pagination, search and independent editing at ${width}px`, async ({
