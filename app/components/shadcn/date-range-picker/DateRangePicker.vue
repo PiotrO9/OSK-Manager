@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DateValue } from '@internationalized/date';
+import { formatCalendarRange } from '~/utils/date/formatCalendarRange';
 import type { DateRange } from 'reka-ui';
 import {
     Calendar as CalendarIcon,
@@ -106,53 +106,13 @@ const maxValueCal = computed(() => {
     return t && t.length > 0 ? isoDateStringToCalendarDate(t) : undefined;
 });
 
-const displayLabel = computed(() => {
-    const start = rangeValue.value.start;
-    const end = rangeValue.value.end;
-
-    if (!start && !end) {
-        return '';
-    }
-
-    if (start && !end) {
-        return `Od ${formatDateLabel(start)}`;
-    }
-
-    if (!start && end) {
-        return `Do ${formatDateLabel(end)}`;
-    }
-
-    return formatDateRangeLabel(start!, end!);
-});
+const displayLabel = computed(() =>
+    formatCalendarRange(rangeValue.value, props.locale),
+);
 
 const visiblePresets = computed(() =>
     dateRangePresets.filter((preset) => preset.isVisible),
 );
-
-function formatDateLabel(value: DateValue): string {
-    return new Intl.DateTimeFormat(props.locale, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    }).format(value.toDate('Europe/Warsaw'));
-}
-
-function formatDateRangeLabel(start: DateValue, end: DateValue): string {
-    const startDate = start.toDate('Europe/Warsaw');
-    const endDate = end.toDate('Europe/Warsaw');
-    const sameYear = startDate.getFullYear() === endDate.getFullYear();
-    const sameMonth = sameYear && startDate.getMonth() === endDate.getMonth();
-
-    if (sameMonth) {
-        const month = new Intl.DateTimeFormat(props.locale, {
-            month: 'long',
-        }).format(endDate);
-
-        return `${startDate.getDate()}-${endDate.getDate()} ${month} ${endDate.getFullYear()}`;
-    }
-
-    return `${formatDateLabel(start)} - ${formatDateLabel(end)}`;
-}
 
 function emitRange(range: DateRange): void {
     const start = range.start ? dateValueToIsoDateString(range.start) : '';
