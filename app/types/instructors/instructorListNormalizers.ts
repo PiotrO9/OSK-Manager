@@ -55,6 +55,7 @@ function normalizeInstructorItem(
         firstName,
         lastName,
         email,
+        phone: typeof o.phone === 'string' ? o.phone.trim() || null : null,
         avatarUrl: readAvatarUrlFromRecord(o),
         qualifiedCourseTypes: normalizeCourseTypesList(o.qualifiedCourseTypes),
         ...(userId !== undefined ? { userId } : {}),

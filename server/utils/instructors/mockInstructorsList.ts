@@ -6,6 +6,7 @@ import {
 import type { BffInstructorPatchBody } from './parseInstructorPatchBody';
 
 export interface MockInstructorListRow {
+    phone?: string;
     id: string;
     firstName: string;
     lastName: string;
@@ -83,6 +84,12 @@ function resolveMockQualifiedCourseTypes(
     return out.sort((a, b) => a.code.localeCompare(b.code, 'pl'));
 }
 
+function mockInstructorPhone(id: string): string {
+    const digits = id.replace(/\D/g, '').padEnd(6, '0');
+
+    return `+48 600 ${digits.slice(0, 3)} ${digits.slice(3, 6)}`;
+}
+
 function ensureSeedForSchool(schoolId: string): MockInstructorListRow[] {
     const store = getStore();
 
@@ -122,6 +129,7 @@ export function mockInstructorsListPayload(schoolId: string): {
 
             return {
                 ...row,
+                phone: mockInstructorPhone(row.id),
                 qualifiedCourseTypes: resolveMockQualifiedCourseTypes(
                     extras.qualifiedCourseTypeIds,
                 ),
@@ -252,7 +260,7 @@ function buildDetailPayload(
         email: row.email,
         avatarUrl: row.avatarUrl,
         licenseNumber: `OSK-LIC-${suffix.toUpperCase()}`,
-        phone: `+48 600 ${suffix.slice(0, 3)} ${suffix.slice(3, 6)}`,
+        phone: mockInstructorPhone(row.id),
         qualifications: extras.qualifications,
         qualifiedCourseTypes: resolveMockQualifiedCourseTypes(
             extras.qualifiedCourseTypeIds,

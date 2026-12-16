@@ -101,7 +101,7 @@ describe('managerInstructorsPage utils', () => {
                 firstName: 'Piotr',
                 lastName: 'Zieliński',
                 email: 'piotr@example.com',
-                phone: '500 100 200',
+                phone: '+48 500 100 200',
             }),
         ];
 
@@ -110,6 +110,18 @@ describe('managerInstructorsPage utils', () => {
                 (item) => item.id,
             ),
         ).toEqual(['instructor-1']);
+
+        for (const number of ['+48 500 100 200', '500100200']) {
+            expect(filterInstructorsForList(items, number, 'all')).toEqual([
+                items[1],
+            ]);
+        }
+
+        expect(
+            filterInstructorsForList(items, '', 'all', [
+                { id: 'phone', field: 'phone', operator: 'is_not_empty' },
+            ]),
+        ).toEqual([items[1]]);
         expect(
             filterInstructorsForList(items, '500', 'unqualified').map(
                 (item) => item.id,

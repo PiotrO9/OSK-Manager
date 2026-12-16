@@ -167,6 +167,7 @@ function instructorSearchHaystack(instructor: InstructorListItem): string {
             instructor.lastName,
             instructor.email,
             instructor.phone ?? '',
+            instructor.phone?.replace(/\D/g, '') ?? '',
             ...qualificationTokens,
         ].join(' '),
     );
