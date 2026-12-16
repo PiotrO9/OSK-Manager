@@ -13,25 +13,25 @@ const emit = defineEmits<{
 
 const rating = shallowRef<number | null>(null);
 const comment = shallowRef('');
-const validationMessage = shallowRef<string | null>(null);
+const showRatingError = shallowRef(false);
 
 watch(
     () => props.lesson.id,
     () => {
         rating.value = null;
         comment.value = '';
-        validationMessage.value = null;
+        showRatingError.value = false;
     },
 );
 
 function handleSubmit(): void {
     if (rating.value === null) {
-        validationMessage.value = 'Wybierz ocenę od 1 do 5.';
+        showRatingError.value = true;
 
         return;
     }
 
-    validationMessage.value = null;
+    showRatingError.value = false;
     const trimmedComment = comment.value.trim();
 
     emit('submit', {
@@ -90,12 +90,12 @@ function handleSubmit(): void {
         </div>
 
         <p
-            v-if="validationMessage"
+            v-if="showRatingError && rating === null"
             class="text-destructive text-sm"
             role="alert"
             aria-live="polite"
         >
-            {{ validationMessage }}
+            Wybierz ocenę od 1 do 5.
         </p>
 
         <div class="flex flex-wrap justify-end gap-2">

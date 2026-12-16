@@ -68,3 +68,45 @@ test.describe('mobile rating', () => {
         await expect(radio).toBeChecked();
     });
 });
+
+for (const method of ['keyboard', 'mouse', 'touch']) {
+    test.describe(method, () => {
+        test.use({
+            hasTouch: method === 'touch',
+            viewport: { width: method === 'touch' ? 390 : 1280, height: 850 },
+        });
+        test('rating validation clears without submitting', async ({
+            page,
+        }) => {
+            const writes: string[] = [];
+
+            page.on('request', (req) => {
+                if (req.method() === 'POST' && req.url().includes('rating'))
+                    writes.push(req.url());
+            });
+            const comment = page.locator('#lesson-rating-comment');
+
+            await comment.fill('Uwagi do jazdy');
+            const submit = page.getByRole('button', { name: 'Dodaj opinię' });
+            const error = page.getByText('Wybierz ocenę od 1 do 5.');
+
+            await submit.click();
+            await expect(error).toBeVisible();
+            const ratings = page.getByRole('radio');
+
+            for (let i = 0; i < 5; i++) {
+                const radio = ratings.nth(i);
+
+                if (method === 'keyboard') await radio.press('Space');
+                else if (method === 'touch') await radio.tap();
+                else await radio.click();
+
+                await expect(radio).toBeChecked();
+                await expect(error).toHaveCount(0);
+                await expect(comment).toHaveValue('Uwagi do jazdy');
+            }
+
+            expect(writes).toEqual([]);
+        });
+    });
+}
