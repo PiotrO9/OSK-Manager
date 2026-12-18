@@ -322,10 +322,20 @@ export function useManagerInstructorScheduleEventForm({
 
             return true;
         } catch (err: unknown) {
-            eventFormError.value = getApiFetchErrorMessage(
-                err,
-                'Nie udało się utworzyć bloku.',
-            );
+            const response = (
+                err as {
+                    data?: { data?: { code?: string }; code?: string };
+                } | null
+            )?.data;
+            const code = response?.data?.code ?? response?.code;
+
+            eventFormError.value =
+                code === 'INSTRUCTOR_BUSY'
+                    ? 'Wybrany termin jest już zajęty. Wybierz inny termin.'
+                    : getApiFetchErrorMessage(
+                          err,
+                          'Nie udało się utworzyć bloku.',
+                      );
 
             return false;
         }
