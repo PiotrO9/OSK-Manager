@@ -361,6 +361,30 @@ for (const role of ['MANAGER', 'STUDENT', 'INSTRUCTOR'] as const) {
                         }),
                     ),
             );
+
+            if (role === 'STUDENT') {
+                await page.route('**/availability/slots?*', (route) => {
+                    const params = new URL(route.request().url()).searchParams;
+                    const date = params.get('dateFrom');
+
+                    return route.fulfill(
+                        envelope({
+                            slots: [
+                                {
+                                    date,
+                                    startTime: '10:00',
+                                    endTime: '11:00',
+                                    instructorId: instructor,
+                                    instructorFirstName: 'Anna',
+                                    instructorLastName: date,
+                                },
+                            ],
+                            total: 1,
+                        }),
+                    );
+                });
+            }
+
             await page.goto(
                 role === 'MANAGER'
                     ? '/menedzer/harmonogram?view=week&date=2026-12-14'
@@ -400,6 +424,35 @@ for (const role of ['MANAGER', 'STUDENT', 'INSTRUCTOR'] as const) {
             for (let i = 0; i < 4; i++) await move('Następny tydzień');
 
             await check('styczeń 2027', '11');
+
+            if (role === 'STUDENT') {
+                const selectDay = async (day: string) => {
+                    await page
+                        .getByRole('button', { name: /Wybierz tydzień/ })
+                        .click();
+                    const cell = page.locator(`[data-value="2027-01-${day}"]`);
+
+                    await cell.click();
+                    await expect(cell).toBeHidden();
+                };
+
+                await selectDay('05');
+                await expect(
+                    page.getByText(/^4\s*–\s*10 stycznia$/),
+                ).toBeVisible();
+                await expect(
+                    page.getByRole('button', { name: /Anna 2027-01-04/ }),
+                ).toBeVisible();
+                await check('styczeń 2027', '4');
+                await selectDay('12');
+                await expect(
+                    page.getByRole('button', { name: /Anna 2027-01-11/ }),
+                ).toBeVisible();
+                await expect(
+                    page.getByText('Kurs B', { exact: true }).first(),
+                ).toBeVisible();
+            }
+
             await check('styczeń 2027', '11');
             await move('Poprzedni tydzień');
             await move('Poprzedni tydzień');

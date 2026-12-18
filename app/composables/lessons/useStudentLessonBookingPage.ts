@@ -314,13 +314,14 @@ export function useStudentLessonBookingPage() {
             return;
         }
 
-        let anchor = arr[0]!;
-
-        for (const entry of arr) {
-            if (toDate(entry).getTime() > toDate(anchor).getTime()) {
-                anchor = entry;
-            }
-        }
+        // The multi-select calendar also returns days of the highlighted week.
+        const anchor =
+            arr.find(
+                (day) =>
+                    !calendarSelected.value.some(
+                        (selected) => selected.compare(day) === 0,
+                    ),
+            ) ?? arr[0]!;
 
         const monday = getMonday(toDate(anchor));
         const minStart = getStudentLessonBookingMinWeekStart();
