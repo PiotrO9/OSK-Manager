@@ -1,3 +1,9 @@
+import { useEventListener } from '@vueuse/core';
+import {
+    getPolishScheduleDay,
+    getSchoolCalendarAnchor,
+    POLISH_TIME_ZONE,
+} from '~/utils/date/polishScheduleTime';
 import { useCoursesApi } from '~/composables/courses/useCoursesApi';
 import { useSchoolAvailabilitySlotsApi } from '~/composables/schools/useSchoolAvailabilitySlotsApi';
 import type { CourseListItem } from '~/types/courses/course';
@@ -10,6 +16,7 @@ import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 import {
     WEEK_PICKER_CALENDAR_MAX,
     WEEK_PICKER_CALENDAR_MIN,
+    getMonday,
     weekRangeFromMonday,
 } from '~/utils/date/weeklyCalendarDates';
 import {
@@ -64,6 +71,7 @@ export function useManagerSchoolWeeklyAvailabilityCalendar(
     const slots = ref<SchoolAvailabilitySlot[]>([]);
     const errorMessage = shallowRef<string | null>(null);
     const selectedMobileDate = shallowRef('');
+    let followsToday = true;
     const referenceNow = shallowRef(new Date());
     const { fetchSlots, isLoading } = useSchoolAvailabilitySlotsApi();
     const {
@@ -90,7 +98,10 @@ export function useManagerSchoolWeeklyAvailabilityCalendar(
     );
 
     const weekDays = computed(() =>
-        buildSchoolAvailabilityWeekDays(weekStart.value),
+        buildSchoolAvailabilityWeekDays(
+            weekStart.value,
+            getSchoolCalendarAnchor(referenceNow.value),
+        ),
     );
 
     const aggregatedSlotsFlat = computed((): LessonBookingAggregatedSlot[] =>
@@ -136,6 +147,7 @@ export function useManagerSchoolWeeklyAvailabilityCalendar(
     );
 
     function selectMobileDate(dateStr: string): void {
+        followsToday = false;
         selectedMobileDate.value = dateStr;
     }
 
@@ -191,7 +203,58 @@ export function useManagerSchoolWeeklyAvailabilityCalendar(
         });
     }
 
+    let midnightTimer: ReturnType<typeof setTimeout> | undefined;
+
+    function scheduleMidnightRefresh(now: Date): void {
+        const midnight = getPolishScheduleDay(now)
+            .add({ days: 1 })
+            .toDate(POLISH_TIME_ZONE);
+
+        midnightTimer = setTimeout(
+            refreshAvailability,
+            midnight.getTime() - now.getTime(),
+        );
+    }
+
+    function refreshAvailability(): void {
+        clearTimeout(midnightTimer);
+
+        if (document.hidden) return;
+
+        const now = new Date();
+
+        const monday = getMonday(getSchoolCalendarAnchor(now));
+
+        scheduleMidnightRefresh(now);
+        slots.value = [];
+
+        if (followsToday && monday.getTime() !== weekStart.value.getTime()) {
+            // The week watcher will fetch the new range.
+            weekStart.value = monday;
+
+            return;
+        }
+
+        void loadWeek();
+    }
+
+    onMounted(() => scheduleMidnightRefresh(new Date()));
+    useEventListener(
+        import.meta.client ? document : undefined,
+        'visibilitychange',
+        refreshAvailability,
+    );
+    useEventListener('pageshow', (event) => {
+        if (event.persisted) refreshAvailability();
+    });
+    onUnmounted(() => {
+        clearTimeout(midnightTimer);
+        fetchSequence++;
+        coursesLoadSequence++;
+    });
+
     async function loadWeek(): Promise<void> {
+        const requestSequence = ++fetchSequence;
         const trimmedSchoolId = schoolId().trim();
 
         if (!trimmedSchoolId) {
@@ -200,8 +263,6 @@ export function useManagerSchoolWeeklyAvailabilityCalendar(
 
             return;
         }
-
-        const requestSequence = ++fetchSequence;
 
         errorMessage.value = null;
         referenceNow.value = new Date();
@@ -242,6 +303,11 @@ export function useManagerSchoolWeeklyAvailabilityCalendar(
         { immediate: true },
     );
 
+    watch(weekStart, (monday) => {
+        followsToday =
+            monday.getTime() === getMonday(getSchoolCalendarAnchor()).getTime();
+    });
+
     watch(
         [weekStart, schoolId],
         () => {
@@ -253,21 +319,14 @@ export function useManagerSchoolWeeklyAvailabilityCalendar(
     watch(
         weekDays,
         (days) => {
-            const currentSelectionExists = days.some(
-                (day) => day.dateStr === selectedMobileDate.value,
-            );
-
-            if (currentSelectionExists) return;
-
-            selectedMobileDate.value =
-                days.find((day) => day.isToday)?.dateStr ??
-                days.find(
-                    (day) =>
-                        new Date(`${day.dateStr}T23:59:59`).getTime() >
-                        Date.now(),
-                )?.dateStr ??
-                days[0]?.dateStr ??
-                '';
+            if (followsToday) {
+                selectedMobileDate.value =
+                    days.find((day) => day.isToday)?.dateStr ?? '';
+            } else if (
+                !days.some((day) => day.dateStr === selectedMobileDate.value)
+            ) {
+                selectedMobileDate.value = days[0]?.dateStr ?? '';
+            }
         },
         { immediate: true },
     );

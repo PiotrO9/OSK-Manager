@@ -217,6 +217,122 @@ test.describe('UI: pulpit zależny od roli', () => {
         ).toBeVisible();
     });
 
+    test.describe('północ w ośrodku', () => {
+        test.use({ timezoneId: 'Pacific/Auckland' });
+
+        for (const scenario of [
+            'zmiana tygodnia na telefonie',
+            'zmiana dnia w tygodniu',
+            'powrót na desktopie',
+            'wybór ręczny',
+        ] as const) {
+            test(scenario, async ({ page, context, baseURL }) => {
+                const desktop = scenario === 'powrót na desktopie';
+                const manual = scenario === 'wybór ręczny';
+                const sameWeek = scenario === 'zmiana dnia w tygodniu';
+                const evening = sameWeek ? '2026-12-30' : '2027-01-03';
+                const tomorrow = sameWeek ? '2026-12-31' : '2027-01-04';
+
+                await page.setViewportSize({
+                    width: desktop ? 1366 : 360,
+                    height: 844,
+                });
+                await authenticateMockUser(context, baseURL!, 'MANAGER');
+                await mockManagerDashboard(page);
+                await page.clock.install({
+                    time: new Date(`${evening}T22:59:00Z`),
+                });
+                await page.clock.pauseAt(new Date(`${evening}T22:59:55Z`));
+                const ranges: string[] = [];
+
+                await page.route('**/availability/slots?*', (route) => {
+                    const query = new URL(route.request().url()).searchParams;
+                    const from = query.get('dateFrom');
+
+                    ranges.push(`${from}/${query.get('dateTo')}`);
+                    const slots =
+                        ranges.length === 2 && !manual
+                            ? [
+                                  {
+                                      date: tomorrow,
+                                      startTime: '10:00',
+                                      endTime: '11:00',
+                                      instructorId: 'instructor-1',
+                                      instructorFirstName: 'Anna',
+                                      instructorLastName: 'Nowak',
+                                  },
+                              ]
+                            : [];
+
+                    return route.fulfill({
+                        json: {
+                            success: true,
+                            data: { slots, total: slots.length },
+                        },
+                    });
+                });
+                await page.goto('/');
+                const tabs = page.getByRole('tablist', {
+                    name: 'Wybierz dzień tygodnia',
+                });
+                const selected = tabs.getByRole('tab', { selected: true });
+                const firstWeek = '2026-12-28/2027-01-03';
+                const nextWeek = '2027-01-04/2027-01-10';
+
+                await expect.poll(() => ranges.at(-1)).toBe(firstWeek);
+
+                if (manual) {
+                    await tabs.getByRole('tab').nth(4).click();
+                    await expect(selected).toContainText('1');
+                } else if (!desktop) {
+                    await expect(selected).toContainText(sameWeek ? '30' : '3');
+                }
+
+                if (desktop) {
+                    // Simulate a suspended tab, without firing its midnight timer.
+                    await page.clock.setSystemTime(
+                        new Date('2027-01-03T23:10:00Z'),
+                    );
+                    await page.evaluate(() =>
+                        document.dispatchEvent(new Event('visibilitychange')),
+                    );
+                } else {
+                    await page.clock.fastForward(6000);
+                }
+
+                await expect
+                    .poll(() => ranges)
+                    .toEqual([
+                        firstWeek,
+                        manual || sameWeek ? firstWeek : nextWeek,
+                    ]);
+
+                if (manual) {
+                    await expect(selected).toContainText('1');
+                    await expect(
+                        tabs.locator('[aria-label="Dzisiaj"]'),
+                    ).toHaveCount(0);
+                    await expect(
+                        page.getByRole('heading', { name: /1 stycznia/i }),
+                    ).toBeVisible();
+                } else {
+                    if (!desktop) {
+                        await expect(selected).toContainText(
+                            sameWeek ? '31' : '4',
+                        );
+                        await expect(
+                            selected.locator('[aria-label="Dzisiaj"]'),
+                        ).toBeVisible();
+                    }
+
+                    await expect(
+                        page.getByRole('button', { name: /10:00–11:00/ }),
+                    ).toBeVisible();
+                }
+            });
+        }
+    });
+
     for (const width of [360, 1366]) {
         test(`historia kartoteki z pulpitu przy ${width}px`, async ({
             page,
