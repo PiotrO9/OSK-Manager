@@ -1,3 +1,4 @@
+import { formatPolishScheduleTime } from '~/utils/date/polishScheduleTime';
 import type { EventStatusCode } from '~/types/events/instructorEvent';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import type { StatusTone } from '~/types/ui';
@@ -33,11 +34,7 @@ export function eventIsoToHm(iso: string): string {
         return iso;
     }
 
-    return new Intl.DateTimeFormat('pl-PL', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-    }).format(d);
+    return formatPolishScheduleTime(d);
 }
 
 export function displayEventsDayInstructorName(

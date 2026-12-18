@@ -6,7 +6,7 @@ describe('useEventsDayDateSelection', () => {
     it('moves selected date across days and back to today', () => {
         const selection = useEventsDayDateSelection({
             initialDate: '2026-08-16',
-            now: () => new Date('2026-08-20T10:00:00'),
+            now: () => new Date('2026-08-20T10:00:00+02:00'),
         });
 
         expect(selection.isToday.value).toBe(false);
@@ -25,7 +25,7 @@ describe('useEventsDayDateSelection', () => {
     it('updates selected date from calendar and closes the popover', () => {
         const selection = useEventsDayDateSelection({
             initialDate: '2026-08-16',
-            now: () => new Date('2026-08-16T10:00:00'),
+            now: () => new Date('2026-08-16T10:00:00+02:00'),
         });
 
         selection.isCalendarOpen.value = true;

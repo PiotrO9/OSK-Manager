@@ -163,13 +163,13 @@ describe('eventsDayScheduleGrid', () => {
         const events = [
             makeEvent({
                 id: 'early',
-                startTime: '2026-08-20T06:00:00',
-                endTime: '2026-08-20T07:00:00',
+                startTime: '2026-08-20T06:00:00+02:00',
+                endTime: '2026-08-20T07:00:00+02:00',
             }),
             makeEvent({
                 id: 'late',
-                startTime: '2026-08-20T19:00:00',
-                endTime: '2026-08-20T20:00:00',
+                startTime: '2026-08-20T19:00:00+02:00',
+                endTime: '2026-08-20T20:00:00+02:00',
             }),
         ];
         const range = getEventsDayScheduleHourRange(events);
@@ -205,18 +205,18 @@ describe('eventsDayScheduleGrid', () => {
             [
                 makeEvent({
                     id: 'long',
-                    startTime: '2026-08-20T08:30:00',
-                    endTime: '2026-08-20T10:00:00',
+                    startTime: '2026-08-20T08:30:00+02:00',
+                    endTime: '2026-08-20T10:00:00+02:00',
                 }),
                 makeEvent({
                     id: 'overlap',
-                    startTime: '2026-08-20T09:00:00',
-                    endTime: '2026-08-20T09:30:00',
+                    startTime: '2026-08-20T09:00:00+02:00',
+                    endTime: '2026-08-20T09:30:00+02:00',
                 }),
                 makeEvent({
                     id: 'later',
-                    startTime: '2026-08-20T10:00:00',
-                    endTime: '2026-08-20T11:00:00',
+                    startTime: '2026-08-20T10:00:00+02:00',
+                    endTime: '2026-08-20T11:00:00+02:00',
                 }),
             ],
             7,
@@ -241,8 +241,8 @@ describe('eventsDayScheduleGrid', () => {
         const [positioned] = getEventsDayPositionedEvents(
             [
                 makeEvent({
-                    startTime: '2026-08-20T23:00:00',
-                    endTime: '2026-08-21T01:00:00',
+                    startTime: '2026-08-20T23:00:00+02:00',
+                    endTime: '2026-08-21T01:00:00+02:00',
                 }),
             ],
             7,

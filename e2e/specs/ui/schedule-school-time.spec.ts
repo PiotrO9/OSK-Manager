@@ -161,3 +161,83 @@ for (const timezoneId of ['Europe/Warsaw', 'Europe/London']) {
         });
     });
 }
+
+for (const [timezoneId, now, width] of [
+    ['America/Los_Angeles', '2026-12-16T23:30:00Z', 360],
+    ['Europe/Warsaw', '2026-12-17T13:00:00Z', 1366],
+    ['Pacific/Auckland', '2026-12-17T13:00:00Z', 1366],
+] as const) {
+    test.describe(`Dzień instruktora w ${timezoneId}`, () => {
+        test.use({ timezoneId, viewport: { width, height: 840 } });
+        test('pulpit i wydarzenia pokazują ten sam dzień szkoły', async ({
+            page,
+            context,
+            baseURL,
+        }) => {
+            await authenticateMockUser(context, baseURL!, 'INSTRUCTOR');
+            await page.clock.setFixedTime(new Date(now));
+            const ranges: string[] = [];
+
+            await page.route('**/api/schedule/me?*', (route) => {
+                const q = new URL(route.request().url()).searchParams;
+                const from = q.get('dateFrom')!,
+                    to = q.get('dateTo')!;
+
+                ranges.push(`${from}/${to}`);
+                const items = ['2026-12-17', '2026-12-18']
+                    .filter((day) => day >= from && day <= to)
+                    .map((day) => ({
+                        id: day,
+                        kind: 'lesson',
+                        type: 'PRACTICE',
+                        status: 'SCHEDULED',
+                        categoryCode: 'B',
+                        startTime:
+                            day +
+                            (day.endsWith('17') ? 'T15:00:00Z' : 'T16:00:00Z'),
+                        endTime:
+                            day +
+                            (day.endsWith('17') ? 'T16:00:00Z' : 'T17:00:00Z'),
+                        instructor: {
+                            id: '4',
+                            firstName: 'Jan',
+                            lastName: 'Instruktor',
+                        },
+                        student: {
+                            id: day,
+                            firstName: 'Jan',
+                            lastName: day.endsWith('17') ? 'Lis' : 'Kot',
+                        },
+                    }));
+
+                return route.fulfill({
+                    json: { success: true, data: { items } },
+                });
+            });
+            await page.goto('/');
+            await expect.poll(() => ranges.at(-1)).toMatch(/^2026-12-17\//);
+            await page.goto('/wydarzenia');
+            const calendar = page.getByRole('button', {
+                name: 'Wybierz dzień w kalendarzu',
+            });
+            const check = async (day: string, label: string, hour: string) => {
+                await expect(calendar).toHaveText(day);
+                await expect(page.getByRole('toolbar')).toContainText(label);
+                await expect.poll(() => ranges.at(-1)).toBe(`${day}/${day}`);
+                await expect(
+                    page.getByText(hour, { exact: false }).first(),
+                ).toBeVisible();
+            };
+
+            await check('2026-12-17', 'Dzisiaj', '16:00');
+            await calendar.click();
+            await expect(
+                page.locator('[data-value="2026-12-17"][data-selected]'),
+            ).toBeVisible();
+            await page.locator('[data-value="2026-12-18"]').click();
+            await check('2026-12-18', 'Jutro', '17:00');
+            await page.getByRole('button', { name: 'Dzisiaj' }).click();
+            await check('2026-12-17', 'Dzisiaj', '16:00');
+        });
+    });
+}

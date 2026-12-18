@@ -1,8 +1,7 @@
 import type { CalendarDate, DateValue } from '@internationalized/date';
-import { parseDate } from '@internationalized/date';
+import { parseDate, toCalendarDate } from '@internationalized/date';
 import { computed, readonly, ref } from 'vue';
-import { toDate } from 'reka-ui/date';
-import { formatDateOnly } from '~/utils/date/weeklyCalendarDates';
+import { getPolishScheduleDay } from '~/utils/date/polishScheduleTime';
 
 export interface EventsDayDateSelectionOptions {
     initialDate?: string;
@@ -13,12 +12,13 @@ export function useEventsDayDateSelection(
     options: EventsDayDateSelectionOptions = {},
 ) {
     const getNow = options.now ?? (() => new Date());
+    const schoolToday = () => getPolishScheduleDay(getNow());
     const selectedDate = ref<string>(
-        options.initialDate ?? formatDateOnly(getNow()),
+        options.initialDate ?? schoolToday().toString(),
     );
     const isCalendarOpen = ref(false);
     const isToday = computed(
-        () => selectedDate.value === formatDateOnly(getNow()),
+        () => selectedDate.value === schoolToday().toString(),
     );
 
     const calendarSelected = computed<CalendarDate>(() =>
@@ -32,10 +32,9 @@ export function useEventsDayDateSelection(
             return selectedDate.value;
         }
 
-        const now = getNow();
-        const today = formatDateOnly(now);
-        const yesterday = formatDateOnly(new Date(now.getTime() - 86_400_000));
-        const tomorrow = formatDateOnly(new Date(now.getTime() + 86_400_000));
+        const today = schoolToday();
+        const yesterday = today.subtract({ days: 1 });
+        const tomorrow = today.add({ days: 1 });
 
         const label = new Intl.DateTimeFormat('pl-PL', {
             weekday: 'long',
@@ -44,15 +43,15 @@ export function useEventsDayDateSelection(
             year: 'numeric',
         }).format(d);
 
-        if (selectedDate.value === today) {
+        if (selectedDate.value === today.toString()) {
             return `Dzisiaj - ${label}`;
         }
 
-        if (selectedDate.value === yesterday) {
+        if (selectedDate.value === yesterday.toString()) {
             return `Wczoraj - ${label}`;
         }
 
-        if (selectedDate.value === tomorrow) {
+        if (selectedDate.value === tomorrow.toString()) {
             return `Jutro - ${label}`;
         }
 
@@ -60,21 +59,17 @@ export function useEventsDayDateSelection(
     });
 
     function handlePrevDay(): void {
-        const d = new Date(`${selectedDate.value}T00:00:00`);
-
-        d.setDate(d.getDate() - 1);
-        selectedDate.value = formatDateOnly(d);
+        selectedDate.value = calendarSelected.value
+            .subtract({ days: 1 })
+            .toString();
     }
 
     function handleNextDay(): void {
-        const d = new Date(`${selectedDate.value}T00:00:00`);
-
-        d.setDate(d.getDate() + 1);
-        selectedDate.value = formatDateOnly(d);
+        selectedDate.value = calendarSelected.value.add({ days: 1 }).toString();
     }
 
     function handleTodayClick(): void {
-        selectedDate.value = formatDateOnly(getNow());
+        selectedDate.value = schoolToday().toString();
     }
 
     function selectDate(date: string): void {
@@ -94,7 +89,7 @@ export function useEventsDayDateSelection(
             return;
         }
 
-        selectedDate.value = formatDateOnly(toDate(single));
+        selectedDate.value = toCalendarDate(single).toString();
         isCalendarOpen.value = false;
     }
 

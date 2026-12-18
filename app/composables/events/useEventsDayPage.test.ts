@@ -43,8 +43,8 @@ function scheduleEvent(
         kind: 'instructor_event',
         type: 'DRIVE',
         status: 'PLANNED',
-        startTime: '2026-08-16T08:00:00',
-        endTime: '2026-08-16T09:00:00',
+        startTime: '2026-08-16T08:00:00+02:00',
+        endTime: '2026-08-16T09:00:00+02:00',
         instructor: {
             id: 'user-1',
             firstName: 'Anna',

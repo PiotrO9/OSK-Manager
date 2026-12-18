@@ -1,3 +1,5 @@
+import { fromDate } from '@internationalized/date';
+import { POLISH_TIME_ZONE } from '~/utils/date/polishScheduleTime';
 import { formatInstructorDisplayName } from '~/types/instructors/instructor';
 import type { ScheduleLessonItem } from '~/types/schedule/schedule';
 import {
@@ -123,7 +125,7 @@ export function getEventsDayHourFromIso(iso: string): number | null {
         return null;
     }
 
-    return d.getHours();
+    return fromDate(d, POLISH_TIME_ZONE).hour;
 }
 
 export function getEventsDayInitialsForName(name: string): string {
@@ -222,7 +224,8 @@ export function getEventsDayScheduleHourRange(events: ScheduleLessonItem[]): {
                 return null;
             }
 
-            const startMinute = start.getHours() * 60 + start.getMinutes();
+            const localStart = fromDate(start, POLISH_TIME_ZONE);
+            const startMinute = localStart.hour * 60 + localStart.minute;
             const durationMinutes = Math.max(
                 0,
                 (end.getTime() - start.getTime()) / 60_000,
@@ -254,7 +257,8 @@ export function getEventsDayPositionedEvents(
                 return [];
             }
 
-            const startMinute = start.getHours() * 60 + start.getMinutes();
+            const localStart = fromDate(start, POLISH_TIME_ZONE);
+            const startMinute = localStart.hour * 60 + localStart.minute;
             const durationMinutes = Math.min(
                 24 * 60 - startMinute,
                 Math.max(15, (end.getTime() - start.getTime()) / 60_000),
