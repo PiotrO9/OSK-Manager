@@ -102,10 +102,10 @@ async function mockManagerDashboard(page: import('@playwright/test').Page) {
                     items: [
                         {
                             id: 'attention-1',
-                            type: 'student_missing_pkk',
+                            type: 'payment_overdue',
                             priority: 'todo',
-                            title: 'Brak numeru PKK',
-                            description: 'Uzupełnij dane kursanta.',
+                            title: 'Zaległa płatność',
+                            description: 'Sprawdź rozliczenie kursanta.',
                             entityId: 'student-1',
                             entityLabel: 'Jan Kursant',
                             dueDate: null,
@@ -216,6 +216,43 @@ test.describe('UI: pulpit zależny od roli', () => {
             page.getByRole('heading', { name: 'Wolne terminy instruktorów' }),
         ).toBeVisible();
     });
+
+    for (const width of [360, 1366]) {
+        test(`historia kartoteki z pulpitu przy ${width}px`, async ({
+            page,
+            context,
+            baseURL,
+        }) => {
+            await authenticateMockUser(context, baseURL!, 'MANAGER');
+            await mockManagerDashboard(page);
+            await page.setViewportSize({ width, height: 844 });
+
+            for (const fromVehicles of [false, true]) {
+                if (fromVehicles) await page.goto('/pojazdy');
+
+                await page.goto('/');
+                await waitForNuxtHydration(page);
+                await page
+                    .getByRole('link', { name: /Zaległa płatność/ })
+                    .click();
+                await expect(page).toHaveURL('/menedzer/kursanci/student-1');
+                await page.goBack();
+                await expect(page).toHaveURL('/');
+
+                if (fromVehicles) {
+                    await page.goBack();
+                    await expect(page).toHaveURL('/pojazdy');
+                }
+            }
+
+            await page.goto('/');
+            await waitForNuxtHydration(page);
+            await page.getByRole('link', { name: /Kursanci Profile/ }).click();
+            await expect(page).toHaveURL('/menedzer/kursanci');
+            await page.goBack();
+            await expect(page).toHaveURL('/');
+        });
+    }
 
     test('pokazuje managerowi skróty, sprawy i responsywną dostępność', async ({
         baseURL,

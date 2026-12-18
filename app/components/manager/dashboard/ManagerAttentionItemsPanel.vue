@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { canonicalizeAppUrl } from '~~/shared/routing/routePaths';
 import {
     AlertTriangle,
     CalendarClock,
@@ -158,7 +159,7 @@ function formatDueDate(date: string | null): string | null {
                 <NuxtLink
                     v-for="item in visibleItems"
                     :key="item.id"
-                    :to="item.actionTo"
+                    :to="canonicalizeAppUrl(item.actionTo)"
                     class="border-border hover:border-primary/40 hover:bg-primary-50/30 focus-visible:ring-primary group flex min-h-20 items-start justify-between gap-3 rounded-xl border p-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                 >
                     <div class="min-w-0 space-y-2">
