@@ -83,7 +83,7 @@ describe('useManagerInstructorScheduleReadModel', () => {
             weekStart: ref(new Date('2026-08-31T00:00:00.000Z')),
         });
 
-        expect(readModel.scheduleWeekLabel.value).toBe('31-6 września');
+        expect(readModel.scheduleWeekLabel.value).toBe('31 sie – 6 wrz');
         expect(readModel.nextScheduledItemLabel.value).toContain('3.09.2026');
     });
 

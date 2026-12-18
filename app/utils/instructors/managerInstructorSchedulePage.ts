@@ -39,15 +39,22 @@ export function formatManagerInstructorScheduleWeekCompact(
         monday.getMonth(),
         monday.getDate() + 6,
     );
-    const startDay = new Intl.DateTimeFormat('pl-PL', {
-        day: 'numeric',
-    }).format(start);
+
+    if (start.getMonth() !== end.getMonth()) {
+        const shortDate = new Intl.DateTimeFormat('pl-PL', {
+            day: 'numeric',
+            month: 'short',
+        });
+
+        return `${shortDate.format(start)} – ${shortDate.format(end)}`;
+    }
+
     const endLabel = new Intl.DateTimeFormat('pl-PL', {
         day: 'numeric',
         month: 'long',
     }).format(end);
 
-    return `${startDay}-${endLabel}`;
+    return `${start.getDate()}–${endLabel}`;
 }
 
 export function formatManagerInstructorScheduleWeekLabel(d: Date): string {

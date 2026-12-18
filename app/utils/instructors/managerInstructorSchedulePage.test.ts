@@ -29,13 +29,20 @@ describe('manager instructor schedule page helpers', () => {
         );
     });
 
+    it.each([
+        [new Date(2026, 8, 7), '7–13 września'],
+        [new Date(2026, 7, 31), '31 sie – 6 wrz'],
+        [new Date(2026, 11, 28), '28 gru – 3 sty'],
+    ] as const)('formats compact week starting %s', (monday, expected) => {
+        expect(formatManagerInstructorScheduleWeekCompact(monday)).toBe(
+            expected,
+        );
+    });
+
     it('formats schedule date labels and keeps invalid input unchanged', () => {
         expect(formatManagerInstructorScheduleRangeLabel('not-a-date')).toBe(
             'not-a-date',
         );
-        expect(
-            formatManagerInstructorScheduleWeekCompact(new Date(2026, 8, 7)),
-        ).toBe('7-13 września');
         expect(
             formatManagerInstructorScheduleWeekLabel(new Date(2026, 8, 7)),
         ).toBe('7 września 2026');
