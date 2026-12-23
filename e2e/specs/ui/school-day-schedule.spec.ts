@@ -256,6 +256,7 @@ async function mockStudentCard(
     page: Page,
     hasBooking: () => boolean,
     failPayments = false,
+    finishedMinutes?: number,
 ) {
     await page.route(`**/api/students/${student.userId}`, (route) =>
         route.fulfill({
@@ -272,7 +273,10 @@ async function mockStudentCard(
                         {
                             id: historicalCourseId,
                             name: 'Poprzedni kurs',
-                            status: 'COMPLETED',
+                            status:
+                                finishedMinutes === undefined
+                                    ? 'COMPLETED'
+                                    : 'FINISHED',
                             category: 'B',
                         },
                         {
@@ -294,14 +298,18 @@ async function mockStudentCard(
                 .url()
                 .includes(historicalCourseId);
             const scheduledMinutes = historical ? 0 : hasBooking() ? 420 : 360;
-            const completedMinutes = historical ? 1800 : 720;
+            const completedMinutes = historical
+                ? (finishedMinutes ?? 1800)
+                : 720;
+            const totalMinutes =
+                historical && finishedMinutes !== undefined ? 960 : 1800;
 
             return route.fulfill({
                 json: {
                     success: true,
                     data: {
                         courseId: historical ? historicalCourseId : courseId,
-                        totalMinutes: 1800,
+                        totalMinutes,
                         planningDuration: {
                             defaultMinutes: 60,
                             minMinutes: 60,
@@ -311,7 +319,7 @@ async function mockStudentCard(
                         scheduledMinutes,
                         pendingSettlementMinutes: 0,
                         remainingMinutes:
-                            1800 - scheduledMinutes - completedMinutes,
+                            totalMinutes - scheduledMinutes - completedMinutes,
                         canBook: !historical,
                     },
                 },
@@ -1388,5 +1396,60 @@ for (const width of [390, 1440]) {
         await expect(picker).toHaveAttribute('aria-activedescendant', lastId!);
         await picker.press('Enter');
         await expect(dialog.getByText(/Wybrano: Celina Kursant/)).toBeVisible();
+    });
+}
+
+for (const width of [390, 1366]) {
+    test(`OSK-102 finished course and active course at ${width}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await mockStudentCard(page, () => false, false, 0);
+        await page.goto(studentCardPath);
+        const header = page.getByRole('region', {
+            name: 'Bilans kursanta',
+        });
+        const plan = header.getByRole('button', { name: 'Zaplanuj jazdy' });
+        const select = async (name: string) => {
+            await header.getByRole('combobox').click();
+            await page.getByRole('option', { name }).click();
+        };
+
+        const checkFinished = async () => {
+            await expect(
+                header
+                    .getByText('Niewykorzystane')
+                    .locator('..')
+                    .locator('strong'),
+            ).toHaveText('16 h');
+            await expect(
+                header.getByText('Kurs zakończony. Rezerwacje są niedostępne.'),
+            ).toBeVisible();
+            await expect(header.getByText('do zaplanowania')).toHaveCount(0);
+            await expect(plan).toBeDisabled();
+        };
+
+        await checkFinished();
+        await select('Kurs praktyczny B');
+        await expect(plan).toBeEnabled();
+        await expect(header.getByText('do zaplanowania')).toBeVisible();
+        await page.reload();
+        await expect(plan).toBeEnabled();
+        await select('Poprzedni kurs');
+        await checkFinished();
+        await page.reload();
+        await checkFinished();
+        await mockStudentCard(page, () => false, false, 960);
+        await page.reload();
+        await expect(
+            header.getByText('Niewykorzystane').locator('..').locator('strong'),
+        ).toHaveText('0 h');
+        await expect(
+            header.getByText('Zrealizowane').locator('..'),
+        ).toContainText('16 h');
+        await expect(
+            header.getByText('Zaplanowane', { exact: true }).locator('..'),
+        ).toContainText('0 h');
+        await expect(plan).toBeDisabled();
     });
 }

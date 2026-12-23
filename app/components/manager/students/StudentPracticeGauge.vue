@@ -2,7 +2,10 @@
 import type { StudentPracticeSummary } from '~/composables/students/useStudentPracticeSummary';
 import { formatDuration } from '~/utils/students/practiceDuration';
 
-const props = defineProps<{ summary: StudentPracticeSummary }>();
+const props = defineProps<{
+    summary: StudentPracticeSummary;
+    isFinished: boolean;
+}>();
 const metrics = computed(() => [
     {
         label: 'Zrealizowane',
@@ -87,9 +90,9 @@ const segments = computed(() => {
                             : formatDuration(summary.remainingMinutes)
                     }}</strong
                 >
-                <span class="text-muted-foreground text-xs"
-                    >do zaplanowania</span
-                >
+                <span class="text-muted-foreground text-xs">{{
+                    isFinished ? 'Niewykorzystane' : 'do zaplanowania'
+                }}</span>
             </div>
         </div>
         <dl

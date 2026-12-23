@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import UiDatePicker from '~/components/shadcn/date-picker/DatePicker.vue';
-import type { StudentPaymentPlanOption } from '~/utils/students/managerStudentPaymentsSection';
+import {
+    studentPaymentAmountError,
+    type StudentPaymentPlanOption,
+} from '~/utils/students/managerStudentPaymentsSection';
 
 defineProps<{
     canCreatePayment: boolean;
@@ -16,6 +19,11 @@ const amount = defineModel<string>('amount', { required: true });
 const dueDate = defineModel<string>('dueDate', { required: true });
 const method = defineModel<string>('method', { required: true });
 const paymentPlanId = defineModel<string>('paymentPlanId', { required: true });
+
+const amountTouched = ref(false);
+const amountError = computed(() =>
+    amountTouched.value ? studentPaymentAmountError(amount.value) : '',
+);
 
 const paymentMethods = [
     { value: 'transfer', label: 'Przelew' },
@@ -57,9 +65,23 @@ const paymentMethods = [
             v-model="amount"
             class="bg-background rounded-lg"
             inputmode="decimal"
+            :aria-invalid="amountError ? 'true' : undefined"
+            :aria-describedby="
+                amountError ? 'student-payment-amount-error' : undefined
+            "
             placeholder="Kwota"
             :disabled="isSaving"
+            @blur="amountTouched = true"
+            @keydown.enter="amountTouched = true"
         />
+        <p
+            v-if="amountError"
+            id="student-payment-amount-error"
+            role="alert"
+            class="text-destructive text-sm lg:order-last lg:col-span-full"
+        >
+            {{ amountError }}
+        </p>
         <label for="student-payment-due-date" class="sr-only"
             >Termin płatności</label
         >

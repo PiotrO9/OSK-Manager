@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSessionStorage } from '@vueuse/core';
 import StudentPracticeGauge from './StudentPracticeGauge.vue';
 import { formatDuration } from '~/utils/students/practiceDuration';
 import { CalendarPlus, Wallet } from '@lucide/vue';
@@ -16,22 +17,40 @@ const props = defineProps<{
     paymentsError: string | null;
 }>();
 const { startPlanning, takeReturningCourse } = useStudentPlanningIntent();
+const { session } = useAuthSession();
+const lastCourse = useSessionStorage(
+    `manager-practice-course:${session.value?.userId ?? ''}:${props.student.userId}`,
+    '',
+);
 const { courseId, summary, isLoading, hasError } = useStudentPracticeSummary(
     () => props.student,
-    takeReturningCourse(props.student.userId),
+    takeReturningCourse(props.student.userId) ?? lastCourse.value,
+);
+
+watch(
+    courseId,
+    (id) => {
+        lastCourse.value = id;
+    },
+    { immediate: true },
+);
+const selectedCourse = computed(() =>
+    props.student.courses.find(({ id }) => id === courseId.value),
+);
+const isFinished = computed(
+    () => selectedCourse.value?.status.trim().toUpperCase() === 'FINISHED',
+);
+const canPlan = computed(
+    () =>
+        !isFinished.value &&
+        summary.value?.canBook &&
+        summary.value.courseId === courseId.value,
 );
 
 async function planLessons() {
-    const course = props.student.courses.find(
-        ({ id }) => id === courseId.value,
-    );
+    const course = selectedCourse.value;
 
-    if (
-        !course ||
-        !summary.value?.canBook ||
-        summary.value.courseId !== course.id
-    )
-        return;
+    if (!course || !canPlan.value) return;
 
     await startPlanning({
         studentUserId: props.student.userId,
@@ -91,11 +110,21 @@ async function planLessons() {
             <UiButton
                 v-if="courseId"
                 class="w-full sm:w-auto"
-                :disabled="!summary?.canBook"
+                :disabled="!canPlan"
+                :aria-describedby="
+                    isFinished ? 'finished-course-reason' : undefined
+                "
                 @click="planLessons"
                 ><CalendarPlus aria-hidden="true" class="size-4" /> Zaplanuj
                 jazdy</UiButton
             >
+            <p
+                v-if="isFinished"
+                id="finished-course-reason"
+                class="text-muted-foreground text-sm"
+            >
+                Kurs zakończony. Rezerwacje są niedostępne.
+            </p>
         </div>
         <div
             v-if="courseId"
@@ -125,6 +154,7 @@ async function planLessons() {
             <StudentPracticeGauge
                 v-else-if="summary && summary.totalMinutes !== null"
                 :summary="summary"
+                :is-finished="isFinished"
             />
             <p v-else class="text-muted-foreground text-sm">
                 Kurs bez pakietu jazd

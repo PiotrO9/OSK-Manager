@@ -294,6 +294,50 @@ describe('manager lesson cancellation and page coordination', () => {
         });
     });
 
+    it.each(['availability', 'patch'])(
+        'leaves a cancelled lesson after %s rejection',
+        async (stage) => {
+            route.params.id = 'lesson-a';
+            const page = createPage();
+
+            await nextTick();
+            await nextTick();
+
+            if (stage === 'availability')
+                form.recheckLessonAvailability.mockResolvedValueOnce('error');
+
+            updateLesson.mockRejectedValueOnce({ statusCode: 400 });
+            fetchLesson.mockResolvedValueOnce({
+                ...lesson(),
+                status: 'CANCELLED',
+            });
+            await page.handleSubmit();
+            expect(page.isNotEditable.value).toBe(true);
+            expect(page.canCancelLesson.value).toBe(false);
+            expect(addToast).toHaveBeenCalledWith(
+                expect.objectContaining({ title: 'Jazda została odwołana' }),
+            );
+            expect(navigateTo).toHaveBeenCalledOnce();
+            await page.handleSubmit();
+            expect(updateLesson).toHaveBeenCalledTimes(
+                stage === 'availability' ? 0 : 1,
+            );
+        },
+    );
+
+    it('keeps the editor for an unrelated 400', async () => {
+        route.params.id = 'lesson-a';
+        const page = createPage();
+
+        await nextTick();
+        await nextTick();
+        updateLesson.mockRejectedValueOnce({ statusCode: 400 });
+        await page.handleSubmit();
+        expect(page.formError.value).toBe('Nie udało się zapisać lekcji.');
+        expect(navigateTo).not.toHaveBeenCalled();
+        expect(addToast).not.toHaveBeenCalled();
+    });
+
     it('saves once if submit is repeated during availability validation', async () => {
         route.params.id = 'lesson-a';
         const page = createPage();

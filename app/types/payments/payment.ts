@@ -30,6 +30,7 @@ export interface StudentPaymentsSummary extends CoursePaymentTotals {
 }
 
 export interface StudentPaymentsPayload {
+    alreadyPaid?: boolean;
     payments: StudentPaymentItem[];
     paymentPlans: StudentPaymentPlan[];
     summary: StudentPaymentsSummary;
@@ -256,6 +257,9 @@ export function normalizeStudentPaymentsPayload(
     const record = data as Record<string, unknown>;
 
     return {
+        ...(typeof record.alreadyPaid === 'boolean'
+            ? { alreadyPaid: record.alreadyPaid }
+            : {}),
         payments: normalizeStudentPayments(record.payments ?? data),
         paymentPlans: Array.isArray(record.paymentPlans)
             ? record.paymentPlans

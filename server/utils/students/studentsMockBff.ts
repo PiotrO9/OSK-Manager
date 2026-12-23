@@ -445,11 +445,18 @@ export function bffMockMarkStudentPaymentPaid(
         });
     }
 
-    payment.status = 'PAID';
-    payment.paidAt = new Date().toISOString();
-    payment.date = payment.paidAt;
+    const alreadyPaid = payment.status === 'PAID';
 
-    return dataSuccess(mockStudentPaymentsPayload(studentUserId));
+    if (!alreadyPaid) {
+        payment.status = 'PAID';
+        payment.paidAt = new Date().toISOString();
+        payment.date = payment.paidAt;
+    }
+
+    return dataSuccess({
+        ...mockStudentPaymentsPayload(studentUserId),
+        alreadyPaid,
+    });
 }
 
 export function bffMockMarkStudentPaymentUnpaid(

@@ -97,6 +97,38 @@ describe('manager student payments section utilities', () => {
         });
     });
 
+    it.each([
+        '',
+        ' ',
+        '0',
+        '00,00',
+        '-9',
+        '1,0,1',
+        'abc',
+        '0.001',
+        '1.',
+        '1e3',
+    ])('blocks invalid amount %j', (amount) => {
+        expect(canCreateStudentPayment('plan', amount, false)).toBe(false);
+    });
+
+    it.each([
+        ['0,01', '0.01'],
+        ['125,45', '125.45'],
+        ['1.10', '1.10'],
+        ['125', '125'],
+    ])('sends %s as a decimal string', (amount, expected) => {
+        expect(canCreateStudentPayment('plan', amount, false)).toBe(true);
+        expect(
+            buildCreateStudentPaymentPayload({
+                paymentPlanId: 'plan',
+                amount,
+                dueDate: '',
+                method: '',
+            }).amount,
+        ).toBe(expected);
+    });
+
     it('guards payment creation and builds create/update payloads', () => {
         expect(canCreateStudentPayment('plan-1', '10', false)).toBe(true);
         expect(canCreateStudentPayment('', '10', false)).toBe(false);

@@ -8,6 +8,7 @@ const markStudentPaymentPaid = vi.fn();
 const markStudentPaymentUnpaid = vi.fn();
 
 function installNuxtStudentPaymentsGlobals(): void {
+    vi.stubGlobal('useAppToast', () => ({ addToast: vi.fn() }));
     vi.stubGlobal('ref', ref);
     vi.stubGlobal('computed', computed);
     vi.stubGlobal('usePaymentsApi', () => ({

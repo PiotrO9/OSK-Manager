@@ -382,3 +382,120 @@ test('closing the time drawer on mobile preserves the last applied draft and sen
     ).toBeEnabled();
     expect(mocked.getWriteCount()).toBe(0);
 });
+
+for (const width of [414, 1366]) {
+    test(`student cancels while manager edits the lesson at ${width}`, async ({
+        page,
+        browser,
+        baseURL,
+    }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await authenticateMockUser(page.context(), baseURL!, 'MANAGER');
+        const mocked = await mockLessonApis(page);
+        const student = await browser.newPage({
+            baseURL,
+            timezoneId: 'Europe/Warsaw',
+        });
+
+        try {
+            await authenticateMockUser(student.context(), baseURL!, 'STUDENT');
+            await student.clock.install();
+            const item = {
+                ...lesson(mocked.times),
+                kind: 'lesson',
+                type: 'PRACTICE',
+                studentCancellation: {
+                    allowed: true,
+                    noticeHours: 24,
+                    deadline: new Date(
+                        Date.parse(mocked.times.startTime) - 86400000,
+                    ).toISOString(),
+                },
+            };
+            let cancellations = 0;
+
+            await student.route('**/api/schedule/me?**', (route) =>
+                route.fulfill({
+                    json: {
+                        success: true,
+                        data: { items: cancellations ? [] : [item] },
+                    },
+                }),
+            );
+            await student.route(
+                `**/api/lessons/${lessonId}/cancel`,
+                (route) => {
+                    cancellations++;
+                    item.status = 'CANCELLED';
+
+                    return route.fulfill({
+                        json: { success: true, data: { lesson: item } },
+                    });
+                },
+            );
+            await page.route(`**/api/lessons/${lessonId}`, (route) =>
+                item.status === 'CANCELLED' &&
+                route.request().method() === 'GET'
+                    ? route.fulfill({
+                          json: { success: true, data: { lesson: item } },
+                      })
+                    : route.fallback(),
+            );
+            await page.route('**/api/schedule/availability-check', (route) =>
+                cancellations
+                    ? route.fulfill({
+                          status: 400,
+                          json: {
+                              message: 'Only scheduled lessons can be edited',
+                          },
+                      })
+                    : route.fallback(),
+            );
+            await page.goto(`/menedzer/lekcje/${lessonId}/edytuj`);
+            await page.getByRole('button', { name: 'Zmień termin' }).click();
+            const sheet = page.getByRole('dialog');
+
+            await sheet
+                .getByRole('button', { name: /Pokaż wszystkie godziny/ })
+                .click();
+            await sheet
+                .getByRole('button', { name: '14:00', exact: true })
+                .click();
+            await sheet.getByRole('button', { name: 'Wybierz termin' }).click();
+            await student.goto('/moje-lekcje');
+            await student.locator('html[data-app-ready=true]').waitFor();
+            await student.getByRole('tab', { name: 'Lista' }).click();
+            await student
+                .getByRole('button', { name: 'Następny tydzień' })
+                .click();
+            await student
+                .getByRole('button', { name: /Odwołaj jazdę/ })
+                .click();
+            await student.clock.fastForward(5100);
+            await student
+                .getByRole('dialog')
+                .getByRole('button', { name: /Odwołaj jazdę/ })
+                .click();
+            await expect.poll(() => cancellations).toBe(1);
+            const save = page.getByRole('button', {
+                name: 'Zapisz',
+                exact: true,
+            });
+
+            await save.click();
+            await expect(
+                page
+                    .getByText('Jazda została odwołana', { exact: true })
+                    .first(),
+            ).toBeVisible();
+            await expect(page).toHaveURL(/menedzer\/harmonogram/);
+            await expect(save).toHaveCount(0);
+            await expect(
+                page.getByRole('button', { name: 'Anuluj rezerwację' }),
+            ).toHaveCount(0);
+            expect(mocked.getWriteCount()).toBe(0);
+        } finally {
+            await student.close();
+        }
+    });
+}

@@ -24,6 +24,7 @@ function createDefaultStudentPaymentsSummary(): StudentPaymentsSummary {
 }
 
 export function useManagerStudentPayments(input: { getUserId: () => unknown }) {
+    const { addToast } = useAppToast();
     const {
         createStudentPayment,
         fetchStudentPayments,
@@ -130,9 +131,17 @@ export function useManagerStudentPayments(input: { getUserId: () => unknown }) {
     async function handleMarkStudentPaymentPaid(
         paymentId: string,
     ): Promise<void> {
-        await handleStudentPaymentAction((userId) =>
+        const result = await handleStudentPaymentAction((userId) =>
             markStudentPaymentPaid(userId, paymentId),
         );
+
+        if (result)
+            addToast({
+                title: result.alreadyPaid
+                    ? 'Rata była już opłacona'
+                    : 'Oznaczono ratę jako opłaconą',
+                variant: result.alreadyPaid ? 'info' : 'success',
+            });
     }
 
     async function handleMarkStudentPaymentUnpaid(
@@ -145,7 +154,7 @@ export function useManagerStudentPayments(input: { getUserId: () => unknown }) {
 
     async function handleStudentPaymentAction(
         action: (userId: string) => Promise<StudentPaymentsPayload>,
-    ): Promise<boolean> {
+    ): Promise<StudentPaymentsPayload | null> {
         paymentsActionError.value = null;
 
         const userId = getStudentDetailsRouteUserIdString(input.getUserId());
@@ -153,7 +162,7 @@ export function useManagerStudentPayments(input: { getUserId: () => unknown }) {
         if (!userId) {
             paymentsActionError.value = 'Brak identyfikatora kursanta.';
 
-            return false;
+            return null;
         }
 
         const requestSequence = ++paymentsFetchSequence;
@@ -168,22 +177,22 @@ export function useManagerStudentPayments(input: { getUserId: () => unknown }) {
                 requestSequence !== paymentsFetchSequence ||
                 userId !== getStudentDetailsRouteUserIdString(input.getUserId())
             )
-                return false;
+                return null;
 
             payments.value = data.payments;
             paymentPlans.value = data.paymentPlans;
             paymentsSummary.value = data.summary;
 
-            return true;
+            return data;
         } catch (err: unknown) {
-            if (requestSequence !== paymentsFetchSequence) return false;
+            if (requestSequence !== paymentsFetchSequence) return null;
 
             paymentsActionError.value = getApiFetchErrorMessage(
                 err,
                 'Nie udało się zapisać płatności kursanta.',
             );
 
-            return false;
+            return null;
         } finally {
             if (requestSequence === paymentsFetchSequence)
                 paymentsSaving.value = false;

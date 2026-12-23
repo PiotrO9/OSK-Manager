@@ -4,6 +4,26 @@ import { normalizeStudentPaymentsPayload } from '~/types/payments/payment';
 const requestBffData = vi.fn();
 
 describe('usePaymentsApi', () => {
+    it.each([true, false])(
+        'keeps the mark-paid result (%s) with the full balance',
+        (alreadyPaid) => {
+            const payload = {
+                alreadyPaid,
+                payments: [],
+                paymentPlans: [],
+                summary: {
+                    paidAmount: '100.00',
+                    unpaidAmount: '0.00',
+                    overdueAmount: '0.00',
+                    overdueCount: 0,
+                    nextDueDate: null,
+                    currency: 'PLN',
+                },
+            };
+
+            expect(normalizeStudentPaymentsPayload(payload)).toEqual(payload);
+        },
+    );
     it('preserves confirmed currency amounts and keeps unknown individual debt unavailable', () => {
         const schoolOverdue = [
             { amount: '0.00', currency: 'EUR' },

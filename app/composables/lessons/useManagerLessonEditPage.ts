@@ -248,6 +248,40 @@ export function useManagerLessonEditPage() {
         { immediate: true },
     );
 
+    async function leaveEditor(lesson: ManagerLessonDetail) {
+        loadedLesson.value = null;
+        isNotEditable.value = true;
+        addToast({
+            title:
+                lesson.status === 'CANCELLED'
+                    ? 'Jazda została odwołana'
+                    : 'Nie można edytować tej jazdy',
+            description: 'Nie można już zmienić jej terminu.',
+            variant: 'info',
+        });
+        await navigateTo(
+            buildEventsDayReturnRoute(
+                route.query.from,
+                route.query.date,
+                lesson.schoolId ?? '',
+            ) ?? appPaths.managerSchedule(),
+            { replace: true },
+        );
+    }
+
+    async function checkEditability(id: string, isCurrent: () => boolean) {
+        const lesson = await fetchLesson(id).catch(() => null);
+
+        if (!isCurrent()) return false;
+
+        if (!lesson || isManagerLessonEditable(lesson.status, lesson.endTime))
+            return true;
+
+        await leaveEditor(lesson);
+
+        return false;
+    }
+
     async function loadLesson(): Promise<void> {
         const id = lessonId.value;
         const requestSequence = ++loadSequence;
@@ -280,20 +314,7 @@ export function useManagerLessonEditPage() {
             if (lesson.schoolId) scheduleSchoolId.value = lesson.schoolId;
 
             if (!isManagerLessonEditable(lesson.status, lesson.endTime)) {
-                isNotEditable.value = true;
-                addToast({
-                    title: 'Nie można edytować tej jazdy',
-                    description: 'Jazda została zakończona lub anulowana.',
-                    variant: 'info',
-                });
-                await navigateTo(
-                    buildEventsDayReturnRoute(
-                        route.query.from,
-                        route.query.date,
-                        lesson.schoolId ?? '',
-                    ) ?? appPaths.managerSchedule(),
-                    { replace: true },
-                );
+                await leaveEditor(lesson);
 
                 return;
             }
@@ -344,7 +365,8 @@ export function useManagerLessonEditPage() {
     }
 
     async function handleSubmit(): Promise<void> {
-        if (isCancelLoading.value || isSaving.value) return;
+        if (isNotEditable.value || isCancelLoading.value || isSaving.value)
+            return;
 
         formError.value = null;
 
@@ -415,6 +437,12 @@ export function useManagerLessonEditPage() {
 
             if (!isCurrent() || availabilityStatus === 'unavailable') return;
 
+            if (
+                availabilityStatus === 'error' &&
+                !(await checkEditability(id, isCurrent))
+            )
+                return;
+
             const updated = await updateLesson(id, result.payload);
 
             if (!isCurrent()) return;
@@ -435,6 +463,12 @@ export function useManagerLessonEditPage() {
             });
         } catch (err: unknown) {
             if (!isCurrent()) return;
+
+            if (
+                getApiErrorStatusCode(err) === 400 &&
+                !(await checkEditability(id, isCurrent))
+            )
+                return;
 
             formError.value = managerLessonEditErrorMessage(
                 err,

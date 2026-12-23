@@ -562,3 +562,184 @@ test('OSK-12 przypisanie zaległej raty aktualizuje bilans kursanta', async ({
     expect(fullLoads).toBe(1);
     await expect(header).toContainText(/300(?:[,.]00)?\s*zł/);
 });
+
+test('two tabs distinguish an already paid installment and show the same balance', async ({
+    context,
+    page,
+    baseURL,
+}) => {
+    await authenticateMockUser(context, baseURL!, 'MANAGER');
+    const other = await context.newPage();
+
+    await other.setViewportSize({ width: 414, height: 900 });
+    let paid = false;
+    const payload = () => ({
+        payments: [{ ...existingPayment, status: paid ? 'PAID' : 'UNPAID' }],
+        paymentPlans: [],
+        summary: paid
+            ? { ...summary, paidAmount: '100.00', unpaidAmount: '0.00' }
+            : summary,
+    });
+    const path = `**/api/students/${studentUserId}`;
+
+    await context.route(path, (route) =>
+        route.fulfill({
+            json: {
+                success: true,
+                data: {
+                    id: 'student-profile-1',
+                    userId: studentUserId,
+                    schoolId,
+                    firstName: 'Anna',
+                    lastName: 'Kowalska',
+                    email: 'anna@example.com',
+                    courses: [],
+                },
+            },
+        }),
+    );
+    await context.route(`${path}/payments`, (route) =>
+        route.fulfill({ json: { success: true, data: payload() } }),
+    );
+    await context.route(
+        `${path}/payments/existing-payment/mark-paid`,
+        (route) => {
+            const alreadyPaid = paid;
+
+            paid = true;
+
+            return route.fulfill({
+                json: { success: true, data: { ...payload(), alreadyPaid } },
+            });
+        },
+    );
+    const tabs = [page, other];
+
+    await Promise.all(
+        tabs.map(async (tab) => {
+            await tab.goto(`/menedzer/kursanci/${studentUserId}?tab=payments`);
+            await expect(
+                tab.getByRole('button', { name: 'Opłacona' }),
+            ).toBeVisible();
+        }),
+    );
+
+    for (const [index, tab] of tabs.entries()) {
+        await tab.getByRole('button', { name: 'Opłacona' }).click();
+        await expect(
+            tab
+                .getByText(
+                    index
+                        ? 'Rata była już opłacona'
+                        : 'Oznaczono ratę jako opłaconą',
+                    { exact: true },
+                )
+                .first(),
+        ).toBeVisible();
+        await expect(tab.getByRole('button', { name: 'Cofnij' })).toBeVisible();
+        await expect(
+            tab.getByText('Do zapłaty', { exact: true }).locator('..'),
+        ).toHaveText(/^Do zapłaty\s*0\s*zł$/);
+        await tab.reload();
+        await expect(tab.getByRole('button', { name: 'Cofnij' })).toBeVisible();
+        await expect(
+            tab.getByText('Do zapłaty', { exact: true }).locator('..'),
+        ).toHaveText(/^Do zapłaty\s*0\s*zł$/);
+    }
+});
+
+for (const width of [390, 1366]) {
+    test(`OSK-100 validates payment amounts before POST at ${width}`, async ({
+        context,
+        page,
+        baseURL,
+    }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await authenticateMockUser(context, baseURL!, 'MANAGER');
+        const path = `**/api/students/${studentUserId}`;
+        const posted: string[] = [];
+
+        await page.route(path, (route) =>
+            route.fulfill({
+                json: {
+                    success: true,
+                    data: {
+                        id: 'student-profile-1',
+                        userId: studentUserId,
+                        schoolId,
+                        firstName: 'Anna',
+                        lastName: 'Kowalska',
+                        email: 'anna@example.com',
+                        courses: [],
+                    },
+                },
+            }),
+        );
+        await page.route(`${path}/payments`, (route) => {
+            if (route.request().method() === 'POST')
+                posted.push(route.request().postDataJSON().amount);
+
+            return route.fulfill({
+                json: {
+                    success: true,
+                    data: {
+                        payments: [existingPayment],
+                        paymentPlans: [
+                            {
+                                id: paymentPlanId,
+                                courseId: 'course-1',
+                                courseName: 'Kurs B',
+                                currency: 'PLN',
+                            },
+                        ],
+                        summary,
+                    },
+                },
+            });
+        });
+        await page.goto(`/menedzer/kursanci/${studentUserId}?tab=payments`);
+        const amount = page.getByPlaceholder('Kwota', { exact: true });
+        const form = page.locator('form').filter({ has: amount });
+        const submit = form.getByRole('button', { name: 'Dodaj' });
+        const dueDate = form.getByLabel('Termin płatności');
+        const method = form.getByRole('combobox', {
+            name: 'Metoda płatności',
+        });
+
+        await dueDate.click();
+        await page.getByRole('button', { name: 'Dzisiaj' }).click();
+        const date = await dueDate.innerText();
+
+        await method.click();
+        await page.getByRole('option', { name: 'Przelew' }).click();
+
+        for (const input of ['', '0', '-9', '1,0,1', 'abc', '0.001']) {
+            await amount.fill(input);
+            await amount.blur();
+            await expect(amount).toHaveAttribute('aria-invalid', 'true');
+            await amount.press('Enter');
+            await expect(amount).toHaveAttribute('aria-invalid', 'true');
+            await expect(amount).toHaveAccessibleDescription(/kwot/i);
+            await expect(submit).toBeDisabled();
+            await submit.click({ force: true });
+            expect(posted).toEqual([]);
+        }
+
+        await amount.fill('0,01');
+        await expect(form.getByRole('alert')).toHaveCount(0);
+        await expect(dueDate).toHaveText(date);
+        await expect(method).toContainText('Przelew');
+        await expect(
+            form.getByRole('combobox', { name: 'Plan płatności' }),
+        ).toContainText('Kurs B');
+
+        for (const value of ['0,01', '125,45', '1.10', '125']) {
+            await amount.fill(value);
+            await submit.click();
+            await expect(amount).toHaveValue('');
+            await expect(form.getByRole('alert')).toHaveCount(0);
+        }
+
+        expect(posted).toEqual(['0.01', '125.45', '1.10', '125']);
+    });
+}

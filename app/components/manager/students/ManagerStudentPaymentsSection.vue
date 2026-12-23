@@ -171,6 +171,7 @@ function handleCreate(): void {
                 />
 
                 <ManagerStudentPaymentCreateForm
+                    :key="props.createSuccessVersion"
                     v-model:amount="createAmount"
                     v-model:due-date="createDueDate"
                     v-model:method="createMethod"

@@ -88,12 +88,28 @@ export function buildStudentPaymentEditState(
     };
 }
 
+export function studentPaymentAmountError(amount: string): string {
+    const value = amount.trim();
+
+    if (!value) return 'Wpisz kwotę.';
+
+    if (!/^\d+(?:[.,]\d{1,2})?$/.test(value) || !/[1-9]/.test(value)) {
+        return 'Wpisz kwotę większą od zera, maksymalnie z dwoma miejscami po przecinku.';
+    }
+
+    return '';
+}
+
 export function canCreateStudentPayment(
     paymentPlanId: string,
     amount: string,
     isSaving: boolean,
 ): boolean {
-    return paymentPlanId.length > 0 && amount.trim().length > 0 && !isSaving;
+    return (
+        paymentPlanId.length > 0 &&
+        !studentPaymentAmountError(amount) &&
+        !isSaving
+    );
 }
 
 export function buildCreateStudentPaymentPayload(input: {
