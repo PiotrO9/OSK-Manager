@@ -30,6 +30,7 @@ function installNuxtStudentDetailsGlobals(route: {
     vi.stubGlobal('useStudentsApi', () => ({
         fetchProcessStatus,
     }));
+    vi.stubGlobal('useAppToast', () => ({ addToast: vi.fn() }));
     vi.stubGlobal('usePaymentsApi', () => ({
         createStudentPayment,
         fetchStudentPayments,
