@@ -1,7 +1,5 @@
 import type { AddToastInput, ToastItem } from '~/types/toast';
 
-export type { AddToastInput, ToastItem, ToastVariant } from '~/types/toast';
-
 export function useAppToast() {
     const toasts = useState<ToastItem[]>('ui_toasts', () => []);
 
