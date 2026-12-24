@@ -30,10 +30,25 @@ for (const viewport of [
         let optionsRequests = 0;
         let patchBody: Record<string, unknown> | null = null;
         let savedEvent = event;
+        let rejectStatus = true;
 
         await page.route(`**/api/events/${eventId}`, async (route) => {
             if (route.request().method() === 'PATCH') {
                 patchBody = route.request().postDataJSON();
+
+                if (rejectStatus && route.request().postDataJSON().status) {
+                    rejectStatus = false;
+                    await route.fulfill({
+                        status: 404,
+                        json: {
+                            success: false,
+                            error: 'Nie znaleziono wydarzenia',
+                        },
+                    });
+
+                    return;
+                }
+
                 savedEvent = {
                     ...savedEvent,
                     ...(patchBody as Partial<typeof event>),
@@ -134,6 +149,28 @@ for (const viewport of [
         await expect(
             page.getByRole('button', { name: 'Godzina końca wydarzenia' }),
         ).toHaveText('11:30');
+        const status = page.locator('#edit-event-status');
+
+        await expect(page.getByText(/Zmiana statusu zapisuje/)).toBeVisible();
+        await status.click();
+        await page.getByRole('option', { name: 'Anulowane' }).click();
+        await expect(
+            page.getByText(/Nie znaleziono wydarzenia/).first(),
+        ).toBeVisible();
+        await expect(status).toContainText('Zaplanowane');
+        await expect(page.getByText('Zapisano status wydarzenia')).toHaveCount(
+            0,
+        );
+        await status.click();
+        await page.getByRole('option', { name: 'Zrealizowane' }).click();
+        await expect(
+            page.getByText('Zapisano status wydarzenia').first(),
+        ).toBeVisible();
+        expect(patchBody).toEqual({ status: 'DONE' });
+        patchBody = null;
+        await expect(
+            page.getByRole('button', { name: 'Godzina końca wydarzenia' }),
+        ).toHaveText('11:30');
         await page
             .getByRole('group', { name: 'Akcje formularza' })
             .getByRole('button', { name: 'Zapisz zmiany' })
@@ -155,6 +192,12 @@ for (const viewport of [
             endTime: '2026-08-16T09:30:00.000Z',
         });
         await page.goto(`/menedzer/wydarzenia/${eventId}/edytuj`);
+        await expect(status).toContainText('Zrealizowane');
+        await status.click();
+        await page.getByRole('option', { name: 'Anulowane' }).click();
+        await expect.poll(() => patchBody).toEqual({ status: 'CANCELLED' });
+        await page.reload();
+        await expect(status).toContainText('Anulowane');
         await expect(
             page.getByRole('button', { name: 'Godzina końca wydarzenia' }),
         ).toHaveText('11:30');

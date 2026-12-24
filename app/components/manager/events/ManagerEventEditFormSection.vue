@@ -73,6 +73,10 @@ const vehicleId = defineModel<string>('vehicleId', { required: true });
                         :show-badge="false"
                         @update:status="$emit('statusPatched', $event)"
                     />
+                    <p class="text-muted-foreground text-sm">
+                        Zmiana statusu zapisuje się od razu. Pozostałe zmiany
+                        zapisz przyciskiem „Zapisz zmiany”.
+                    </p>
                 </div>
 
                 <ManagerEventResourceFields

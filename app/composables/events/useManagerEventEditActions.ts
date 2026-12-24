@@ -1,6 +1,10 @@
 import type { ComputedRef, Ref } from 'vue';
 import type { InstructorEvent } from '~/types/events/instructorEvent';
 import type { ScheduleAvailabilityStatus } from '~/types/schedule/scheduleAvailability';
+import {
+    INSTRUCTOR_EVENT_STATUS_LABELS,
+    normalizeInstructorEventStatus,
+} from '~/utils/events/instructorEventStatusDisplay';
 import { buildEventsDayReturnRoute } from '~/utils/events/eventsDayNavigation';
 import { useManagerEventEditActionLabels } from './useManagerEventEditActionLabels';
 import { useManagerEventEditDeleteAction } from './useManagerEventEditDeleteAction';
@@ -193,6 +197,14 @@ export function useManagerEventEditActions(input: {
         }
 
         input.loadedEvent.value = { ...event, status };
+        addToast({
+            title: 'Zapisano status wydarzenia',
+            description:
+                INSTRUCTOR_EVENT_STATUS_LABELS[
+                    normalizeInstructorEventStatus(status)
+                ],
+            variant: 'success',
+        });
     }
 
     return {
