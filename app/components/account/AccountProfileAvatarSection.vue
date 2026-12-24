@@ -20,6 +20,7 @@ const emit = defineEmits<{
     avatarFileChange: [event: Event];
 }>();
 
+const requirementsOpen = ref(false);
 const avatarFileInput = useTemplateRef<HTMLInputElement>('avatarFileInput');
 
 function chooseAvatar(): void {
@@ -78,17 +79,25 @@ function chooseAvatar(): void {
             </UiButton>
 
             <TooltipProvider>
-                <Tooltip>
+                <Tooltip
+                    v-model:open="requirementsOpen"
+                    disable-closing-trigger
+                >
                     <TooltipTrigger as-child>
                         <button
                             type="button"
                             class="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                             aria-label="Wymagania dotyczące zdjęcia profilowego"
+                            @click="requirementsOpen = true"
                         >
                             <Info class="size-3.5" aria-hidden="true" />
                         </button>
                     </TooltipTrigger>
-                    <TooltipContent side="top" align="end">
+                    <TooltipContent
+                        side="top"
+                        align="end"
+                        class="max-w-[calc(100vw-2rem)]"
+                    >
                         JPEG, PNG lub WebP, maksymalnie 4 MB.
                     </TooltipContent>
                 </Tooltip>
