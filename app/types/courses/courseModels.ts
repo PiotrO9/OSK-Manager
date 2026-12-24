@@ -19,6 +19,7 @@ export interface CourseCreatePayload {
 }
 
 export interface CourseInstructorRef {
+    profileId?: string;
     id: string;
     name: string;
     avatarUrl: string | null;

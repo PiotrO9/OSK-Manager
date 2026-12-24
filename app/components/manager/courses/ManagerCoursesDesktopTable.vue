@@ -87,9 +87,10 @@ const emit = defineEmits<{ requestDelete: [course: CourseListItem] }>();
                     >
                         <template #name>
                             <NuxtLink
+                                v-if="course.instructor.profileId"
                                 :to="{
                                     path: appPaths.managerInstructor(
-                                        course.instructor.id,
+                                        course.instructor.profileId,
                                     ),
                                 }"
                                 target="_blank"
@@ -98,6 +99,7 @@ const emit = defineEmits<{ requestDelete: [course: CourseListItem] }>();
                                 :aria-label="`Otwórz szczegóły instruktora ${course.instructor.name}`"
                                 >{{ course.instructor.name }}</NuxtLink
                             >
+                            <span v-else>{{ course.instructor.name }}</span>
                         </template>
                     </AppUserIdentity>
                     <span

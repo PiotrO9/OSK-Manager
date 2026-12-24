@@ -15,7 +15,12 @@ export interface MockCourseListRow {
     courseType?: MockDrivingSchoolOfferedType;
     type: 'THEORY_GROUP' | 'PRACTICAL' | 'EXTRA';
     totalHours: number;
-    instructor: { id: string; name: string; avatarUrl: string | null } | null;
+    instructor: {
+        profileId?: string;
+        id: string;
+        name: string;
+        avatarUrl: string | null;
+    } | null;
     /** Tylko typ THEORY_GROUP; brak pola = domyślne 24 w szczegółach (seedy demo). */
     capacity?: number | null;
     theoryStartDate?: string | null;
@@ -54,11 +59,10 @@ function ensureSeedForSchool(schoolId: string): MockCourseListRow[] {
             totalHours: 30,
             theoryStartDate: '2026-11-01',
             theoryEndDate: '2026-11-30',
-            instructor: {
-                id: crypto.randomUUID(),
-                name: 'Anna Nowak',
-                avatarUrl: null,
-            },
+            instructor: resolveInstructorRefForSchool(
+                schoolId,
+                mockInstructorsListPayload(schoolId).instructors[0]?.id ?? null,
+            ),
         },
         {
             id: crypto.randomUUID(),
@@ -74,11 +78,10 @@ function ensureSeedForSchool(schoolId: string): MockCourseListRow[] {
             category: 'B',
             type: 'EXTRA',
             totalHours: 10,
-            instructor: {
-                id: crypto.randomUUID(),
-                name: 'Piotr Kowalski',
-                avatarUrl: null,
-            },
+            instructor: resolveInstructorRefForSchool(
+                schoolId,
+                mockInstructorsListPayload(schoolId).instructors[1]?.id ?? null,
+            ),
         },
     ];
 
@@ -123,7 +126,12 @@ function resolveMockCourseTypeByCategory(
 function resolveInstructorRefForSchool(
     schoolId: string,
     instructorProfileId: string | null,
-): { id: string; name: string; avatarUrl: string | null } | null {
+): {
+    profileId?: string;
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+} | null {
     if (!instructorProfileId) {
         return null;
     }
@@ -149,6 +157,7 @@ function resolveInstructorRefForSchool(
 
     return {
         id: instructorProfileId,
+        profileId: instructorProfileId,
         name,
         avatarUrl: instructor.avatarUrl,
     };

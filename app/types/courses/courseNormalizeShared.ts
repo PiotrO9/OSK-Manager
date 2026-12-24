@@ -49,7 +49,17 @@ export function normalizeInstructorRef(
         return null;
     }
 
-    return { id, name, avatarUrl: readAvatarUrlFromRecord(courseRecord) };
+    const profileId =
+        typeof courseRecord.profileId === 'string'
+            ? courseRecord.profileId.trim()
+            : '';
+
+    return {
+        id,
+        name,
+        ...(profileId ? { profileId } : {}),
+        avatarUrl: readAvatarUrlFromRecord(courseRecord),
+    };
 }
 
 export function normalizeCourseListItem(raw: unknown): CourseListItem | null {
