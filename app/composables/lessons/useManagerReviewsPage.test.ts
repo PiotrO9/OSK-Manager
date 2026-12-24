@@ -50,8 +50,6 @@ describe('useManagerReviewsPage', () => {
         vi.unstubAllGlobals();
         vi.clearAllMocks();
         route.query = {
-            schoolId: 'school-2',
-            instructorId: 'instructor-1',
             period: 'last30days',
             page: '2',
         };
@@ -60,6 +58,27 @@ describe('useManagerReviewsPage', () => {
         fetchManagerRatings.mockResolvedValue(ratingsPayload);
         replace.mockResolvedValue(undefined);
         installGlobals();
+    });
+
+    it('uses the profile before the first ratings request and retains it across periods', async () => {
+        route.query = { schoolId: 'school-2', instructorId: 'instructor-1' };
+        const { useManagerReviewsPage } =
+            await import('./useManagerReviewsPage');
+        const page = useManagerReviewsPage();
+
+        await page.initialize();
+        expect(fetchInstructors).toHaveBeenCalledWith('school-2');
+        expect(fetchManagerRatings).toHaveBeenCalledOnce();
+        await page.handlePeriodChange('all');
+        expect(fetchManagerRatings.mock.calls.map(([input]) => input)).toEqual(
+            ['last7days', 'all'].map((period) => ({
+                period,
+                schoolId: 'school-2',
+                instructorId: 'instructor-1',
+                page: 1,
+                limit: 20,
+            })),
+        );
     });
 
     it('ignores URL filters, uses defaults and removes legacy query parameters', async () => {

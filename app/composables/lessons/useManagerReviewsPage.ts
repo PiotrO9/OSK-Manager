@@ -188,10 +188,20 @@ export function useManagerReviewsPage() {
     }
 
     async function initialize(): Promise<void> {
+        const { schoolId, instructorId } = route.query;
+
         await removeLegacyFilterQuery();
         await loadSchools();
 
         if (!activeSchoolId.value) return;
+
+        if (
+            typeof instructorId === 'string' &&
+            schools.value.some((school) => school.id === schoolId)
+        ) {
+            activeSchoolId.value = String(schoolId);
+            activeInstructorId.value = instructorId;
+        }
 
         await loadInstructors();
         await loadRatings();
