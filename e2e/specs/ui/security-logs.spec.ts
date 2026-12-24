@@ -302,3 +302,106 @@ test.describe('UI: dziennik bezpieczeństwa', () => {
         );
     });
 });
+
+for (const width of [1440, 390]) {
+    for (const [path, id, endpoint] of [
+        ['instruktorzy', 'instructors-page-school', 'instructors'],
+        ['kursanci', 'students-page-school', 'students'],
+        [
+            'logi-bezpieczenstwa',
+            'security-logs-school',
+            'manager/security-logs',
+        ],
+    ] as const) {
+        test(`default school ${path} ${width}`, async ({
+            context,
+            page,
+            baseURL,
+        }) => {
+            await authenticateMockUser(context, baseURL!, 'MANAGER');
+            await page.setViewportSize({ width, height: 900 });
+            await page.route('**/api/driving-schools', (route) =>
+                route.fulfill({
+                    json: {
+                        success: true,
+                        data: schools.map((s) => ({
+                            ...s,
+                            isDefault: s.id === schoolBId,
+                        })),
+                    },
+                }),
+            );
+            await page.route('**/api/courses?*', (route) =>
+                route.fulfill({ json: { success: true, data: [] } }),
+            );
+            const requested: (string | null)[] = [];
+
+            await page.route(`**/api/${endpoint}?*`, (route) => {
+                const school = new URL(route.request().url()).searchParams.get(
+                    'schoolId',
+                );
+
+                requested.push(school);
+                const firstName = school === schoolBId ? 'Anna' : 'Maria';
+                const items = [
+                    {
+                        id: loginId,
+                        userId: loginId,
+                        firstName,
+                        lastName: 'Nowak',
+                        email: 'a@example.org',
+                        createdAt: occurredAt,
+                    },
+                ];
+                const data =
+                    endpoint === 'instructors'
+                        ? items
+                        : endpoint === 'students'
+                          ? { items, total: 1, page: 1, limit: 20 }
+                          : {
+                                items: [
+                                    {
+                                        ...login,
+                                        actor: {
+                                            ...login.actor,
+                                            displayName: `${firstName} Nowak`,
+                                        },
+                                    },
+                                ],
+                                pageInfo: {
+                                    nextCursor: null,
+                                    previousCursor: null,
+                                    hasNextPage: false,
+                                    hasPreviousPage: false,
+                                },
+                                collectionStatus: 'OK',
+                            };
+
+                return route.fulfill({ json: { success: true, data } });
+            });
+            const trigger = page.locator(`#${id}`);
+
+            async function check(second: boolean) {
+                await expect(trigger).toContainText(
+                    second ? 'OSK Druga' : 'OSK Pierwsza',
+                );
+                await expect(
+                    page
+                        .getByText(second ? /Anna Nowak/ : /Maria Nowak/)
+                        .filter({ visible: true })
+                        .first(),
+                ).toBeVisible();
+                expect(requested.at(-1)).toBe(second ? schoolBId : schoolAId);
+            }
+
+            await page.goto(`/menedzer/${path}`);
+            await check(true);
+            expect(requested[0]).toBe(schoolBId);
+            await trigger.click();
+            await page.getByRole('option', { name: /OSK Pierwsza/ }).click();
+            await check(false);
+            await page.reload();
+            await check(true);
+        });
+    }
+}

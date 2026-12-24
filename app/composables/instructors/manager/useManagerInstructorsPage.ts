@@ -1,3 +1,4 @@
+import { resolveInitialSchoolId } from '~/utils/schools/resolveInitialSchoolId';
 import { appPaths } from '~~/shared/routing/appPaths';
 import { useManagerInstructorsAdvancedFilters } from './useManagerInstructorsAdvancedFilters';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
@@ -89,12 +90,24 @@ export function useManagerInstructorsPage() {
         advancedFilterState.clearAdvancedFilters();
     }
 
-    function resolveInitialActiveSchoolId(): string {
-        const selectedSchool = schools.value.find(
-            (school) => school.id === activeSchoolId.value,
-        );
+    const route = useRoute();
+    const automaticSchoolId = useState(
+        'manager-instructors-automatic-school-id',
+        () => '',
+    );
 
-        return selectedSchool?.id ?? schools.value[0]?.id ?? '';
+    function resolveInitialActiveSchoolId(): string {
+        const requested = route.query.schoolId;
+        const selected =
+            activeSchoolId.value === automaticSchoolId.value
+                ? ''
+                : activeSchoolId.value;
+        const preferred = typeof requested === 'string' ? requested : selected;
+        const schoolId = resolveInitialSchoolId(schools.value, preferred);
+
+        automaticSchoolId.value = schoolId === preferred ? '' : schoolId;
+
+        return schoolId;
     }
 
     async function loadSchools() {
@@ -163,6 +176,7 @@ export function useManagerInstructorsPage() {
     }
 
     async function handleActiveSchoolChange() {
+        automaticSchoolId.value = '';
         instructorsLoadError.value = null;
         await loadInstructors();
     }

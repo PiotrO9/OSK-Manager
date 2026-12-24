@@ -64,6 +64,7 @@ describe('useManagerInstructorsPage', () => {
         vi.clearAllMocks();
         fetchSchoolsList.mockResolvedValue([]);
         fetchInstructorsList.mockResolvedValue([]);
+        vi.stubGlobal('useRoute', () => ({ query: {} }));
         vi.stubGlobal('ref', ref);
         vi.stubGlobal('computed', computed);
         vi.stubGlobal('reactive', reactive);

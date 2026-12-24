@@ -1,3 +1,4 @@
+import { resolveInitialSchoolId } from '~/utils/schools/resolveInitialSchoolId';
 import { shallowRef, type Ref } from 'vue';
 import {
     readQueryTruthyFlag,
@@ -5,6 +6,7 @@ import {
 } from '~/utils/students/managerStudentsPage';
 
 interface SchoolRef {
+    isDefault?: boolean;
     id: string;
 }
 
@@ -36,14 +38,8 @@ export function useManagerStudentsPageInit({
         return readUuidQueryValue(route.query.schoolId);
     });
 
-    function resolveInitialActiveSchoolId(): string {
-        const pre = prefillSchoolId.value;
-
-        if (pre && schools.value.some((s) => s.id === pre)) {
-            return pre;
-        }
-
-        return schools.value[0]?.id ?? '';
+    function resolveInitialActiveSchoolId() {
+        return resolveInitialSchoolId(schools.value, prefillSchoolId.value);
     }
 
     onMounted(async () => {

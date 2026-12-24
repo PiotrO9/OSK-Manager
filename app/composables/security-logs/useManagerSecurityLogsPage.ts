@@ -1,3 +1,4 @@
+import { resolveInitialSchoolId } from '~/utils/schools/resolveInitialSchoolId';
 import { useManagerSecurityLogDetails } from './useManagerSecurityLogDetails';
 import { useSecurityLogPersonOptions } from './useSecurityLogPersonOptions';
 import type { DrivingSchool } from '~/types/schools/drivingSchool';
@@ -323,10 +324,7 @@ export function useManagerSecurityLogsPage() {
                     ? route.query.schoolId
                     : '';
 
-            schoolId.value =
-                schools.value.find((school) => school.id === preferred)?.id ??
-                schools.value[0]?.id ??
-                '';
+            schoolId.value = resolveInitialSchoolId(schools.value, preferred);
 
             if (schoolId.value) await loadList();
         } catch (cause) {
