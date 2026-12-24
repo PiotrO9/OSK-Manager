@@ -1,4 +1,6 @@
-import type { MaybeRefOrGetter } from 'vue';
+import { computed, type MaybeRefOrGetter } from 'vue';
+import { getApiErrorStatusCode } from '~/utils/api/apiEnvelope';
+import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 import type {
     ScheduleAvailabilityOptionsRequest,
     ScheduleAvailabilityOptionsResult,
@@ -45,6 +47,21 @@ export function useScheduleAvailabilityOptions(
 
     return {
         status: request.status,
+        vehicleUnavailable: computed(() => {
+            const error = request.error.value;
+
+            if (getApiErrorStatusCode(error) !== 400) return false;
+
+            const { data } = error as {
+                data?: { code?: unknown; data?: { code?: unknown } };
+            };
+            const code = data?.data?.code ?? data?.code;
+
+            return code
+                ? code === 'VEHICLE_UNAVAILABLE'
+                : getApiFetchErrorMessage(error, '') ===
+                      'Vehicle is unavailable';
+        }),
         result: request.result,
         reload: request.execute,
     };

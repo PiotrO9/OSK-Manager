@@ -32,6 +32,7 @@ const {
     displayedTimes,
     selected,
     optionsStatus,
+    vehicleUnavailable,
     emptyMessage,
     durationOutsidePolicy,
     reloadOptions,
@@ -185,8 +186,16 @@ const subtitle = computed(() => {
                                 class="space-y-2"
                                 role="alert"
                             >
-                                <p>Nie udało się pobrać dostępnych godzin.</p>
+                                <p v-if="vehicleUnavailable">
+                                    Przypisany pojazd jest niedostępny. Zmień
+                                    pojazd w edycji jazdy lub przywróć jego
+                                    dostępność w sekcji „Pojazdy”.
+                                </p>
+                                <p v-else>
+                                    Nie udało się pobrać dostępnych godzin.
+                                </p>
                                 <UiButton
+                                    v-if="!vehicleUnavailable"
                                     size="sm"
                                     variant="outline"
                                     @click="reloadOptions()"

@@ -21,6 +21,7 @@ export function useDebouncedAbortableRequest<TCandidate, TResult>(
 ) {
     const status = shallowRef<DebouncedRequestStatus>('idle');
     const result = shallowRef<TResult | null>(null);
+    const error = shallowRef<unknown>(null);
     let controller: AbortController | null = null;
     let timeoutId: ReturnType<typeof globalThis.setTimeout> | null = null;
     let sequence = 0;
@@ -31,6 +32,7 @@ export function useDebouncedAbortableRequest<TCandidate, TResult>(
             timeoutId = null;
         }
 
+        error.value = null;
         controller?.abort();
         controller = null;
         sequence += 1;
@@ -67,12 +69,13 @@ export function useDebouncedAbortableRequest<TCandidate, TResult>(
 
             result.value = next;
             status.value = 'success';
-        } catch {
+        } catch (cause) {
             if (requestSequence !== sequence || nextController.signal.aborted) {
                 return status.value;
             }
 
             result.value = null;
+            error.value = cause;
             status.value = 'error';
         } finally {
             if (controller === nextController) controller = null;
@@ -115,6 +118,7 @@ export function useDebouncedAbortableRequest<TCandidate, TResult>(
     return {
         status: readonly(status),
         result: readonly(result),
+        error: readonly(error),
         execute,
     };
 }

@@ -383,3 +383,26 @@ test('OSK-9: a concurrent move reloads the current day and requires a new select
     expect(state.times.startTime).toBe(`${originalDate}T11:00:00.000Z`);
     expect(state.writes).toBe(1);
 });
+test('the schedule explains an unavailable vehicle without moving the lesson', async ({
+    page,
+}) => {
+    const state = await mockSchedule(page);
+
+    await page.route('**/api/schedule/availability-options', (route) =>
+        route.fulfill({
+            status: 400,
+            json: {
+                statusCode: 400,
+                statusMessage: 'Bad request',
+                data: { code: 'VEHICLE_UNAVAILABLE' },
+            },
+        }),
+    );
+    const sheet = await enter(page, 'day');
+
+    await expect(sheet).toContainText('Przypisany pojazd jest niedostępny');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    expect(state.writes).toBe(0);
+    expect(state.times).toEqual(original);
+});

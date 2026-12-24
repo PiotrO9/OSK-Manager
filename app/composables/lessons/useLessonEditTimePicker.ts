@@ -232,6 +232,7 @@ export function useLessonEditTimePicker(
         chooseStart,
         status: availability.status,
         reload: availability.reload,
+        vehicleUnavailable: availability.vehicleUnavailable,
         emptyMessage,
         nextDay,
         searchStatus,

@@ -30,6 +30,7 @@ const {
     chooseStart,
     status,
     reload,
+    vehicleUnavailable,
     emptyMessage,
     nextDay,
     searchStatus,
@@ -116,8 +117,14 @@ function confirm() {
                         class="space-y-2"
                         role="alert"
                     >
-                        <p>Nie udało się pobrać dostępnych godzin.</p>
+                        <p v-if="vehicleUnavailable">
+                            Przypisany pojazd jest niedostępny. Wybierz inny
+                            pojazd w formularzu lub przywróć jego dostępność w
+                            sekcji „Pojazdy”.
+                        </p>
+                        <p v-else>Nie udało się pobrać dostępnych godzin.</p>
                         <UiButton
+                            v-if="!vehicleUnavailable"
                             type="button"
                             size="sm"
                             variant="outline"

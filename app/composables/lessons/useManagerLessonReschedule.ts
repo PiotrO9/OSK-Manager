@@ -331,6 +331,7 @@ export function useManagerLessonReschedule(
         displayedTimes,
         selected,
         optionsStatus: options.status,
+        vehicleUnavailable: options.vehicleUnavailable,
         emptyMessage,
         durationOutsidePolicy: computed(
             () => options.result.value?.emptyReason === 'DURATION_NOT_ALLOWED',

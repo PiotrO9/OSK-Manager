@@ -499,3 +499,83 @@ for (const width of [414, 1366]) {
         }
     });
 }
+
+for (const width of [1440, 390]) {
+    test(`unavailable vehicle and retry at ${width}`, async ({
+        context,
+        page,
+        baseURL,
+    }) => {
+        await authenticateMockUser(context, baseURL!, 'MANAGER');
+        await page.setViewportSize({ width, height: 900 });
+        const mocked = await mockLessonApis(page);
+        let mode = 'unavailable';
+
+        await page.route('**/api/schedule/availability-options', (r) => {
+            if (
+                mode === 'ok' ||
+                r.request().postDataJSON().vehicleId === substituteVehicleId
+            )
+                return r.fallback();
+
+            if (mode === 'network') return r.abort();
+
+            return r.fulfill({
+                status: 400,
+                json: {
+                    statusCode: 400,
+                    statusMessage:
+                        mode === 'other'
+                            ? 'Invalid date'
+                            : 'Vehicle is unavailable',
+                    data:
+                        width === 1440 && mode === 'unavailable'
+                            ? { code: 'VEHICLE_UNAVAILABLE' }
+                            : {},
+                },
+            });
+        });
+        await page.goto(`/menedzer/lekcje/${lessonId}/edytuj`);
+        const open = page.getByRole('button', { name: 'Zmień termin' });
+        const sheet = page.getByRole('dialog');
+        const retry = sheet.getByRole('button', {
+            name: 'Spróbuj ponownie',
+        });
+        const slots = sheet.getByRole('button', { name: /^\d{2}:\d{2}$/ });
+
+        await open.click();
+        await expect(sheet).toContainText('Przypisany pojazd jest niedostępny');
+        await expect(sheet).toContainText('przywróć jego dostępność');
+        await expect(retry).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(sheet).toHaveCount(0);
+        expect(mocked.getWriteCount()).toBe(0);
+        mode = 'network';
+        await open.click();
+        await expect(retry).toBeVisible();
+        mode = 'other';
+        await Promise.all([
+            page.waitForResponse(
+                (r) =>
+                    r.url().includes('availability-options') &&
+                    r.status() === 400,
+            ),
+            retry.click(),
+        ]);
+        await expect(retry).toBeVisible();
+        await expect(sheet).not.toContainText('pojazd jest niedostępny');
+        mode = 'ok';
+        await retry.click();
+        await expect(slots).toHaveCount(3);
+        await page.keyboard.press('Escape');
+        await expect(sheet).toHaveCount(0);
+        mode = 'unavailable';
+        await page.locator('#lesson-vehicle').click();
+        await page.getByRole('option', { name: /Skoda Fabia/ }).click();
+        await open.click();
+        await expect(slots).toHaveCount(3);
+        await expect(sheet).not.toContainText('pojazd jest niedostępny');
+        await page.keyboard.press('Escape');
+        expect(mocked.getWriteCount()).toBe(0);
+    });
+}

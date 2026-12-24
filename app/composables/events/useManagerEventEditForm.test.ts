@@ -41,6 +41,7 @@ describe('useManagerEventEditForm', () => {
         optionsResult.value = null;
         vi.mocked(useScheduleAvailabilityOptions).mockReturnValue({
             status: optionsStatus,
+            vehicleUnavailable: computed(() => false),
             result: optionsResult,
             reload: vi.fn(),
         });
