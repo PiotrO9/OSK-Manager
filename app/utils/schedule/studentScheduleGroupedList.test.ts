@@ -37,6 +37,17 @@ const item = (
 });
 
 describe('student schedule grouped list utilities', () => {
+    it.each([
+        [1, '1 uczestnik'],
+        [2, '2 uczestników'],
+        [5, '5 uczestników'],
+    ] as const)('formats %i theory participants', (participantCount, label) => {
+        expect(
+            getStudentScheduleItemDescription(
+                item({ type: 'THEORY', vehicle: undefined, participantCount }),
+            ),
+        ).toBe(label);
+    });
     it('builds stable date keys and time ranges', () => {
         expect(getStudentScheduleDateKeyFromIso(item().startTime)).toBe(
             '2026-09-05',
@@ -120,7 +131,7 @@ describe('student schedule grouped list utilities', () => {
                     participantCount: 12,
                 }),
             ),
-        ).toBe('12 uczestnikow');
+        ).toBe('12 uczestników');
         expect(getStudentScheduleStatusLabel('DONE')).toBe('Zakończone');
         expect(getStudentScheduleStatusLabel('NO_SHOW')).toBe('Nieobecność');
         expect(getStudentScheduleStatusTone('NO_SHOW')).toBe('warning');

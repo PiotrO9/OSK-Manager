@@ -160,7 +160,9 @@ export function getStudentScheduleItemDescription(
         isStudentScheduleTheoryItem(item) &&
         item.participantCount != null
     ) {
-        parts.push(`${item.participantCount} uczestnikow`);
+        parts.push(
+            `${item.participantCount} ${item.participantCount === 1 ? 'uczestnik' : 'uczestników'}`,
+        );
     } else {
         parts.push('Sala lub pojazd przypisany');
     }
