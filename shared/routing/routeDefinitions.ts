@@ -7,6 +7,12 @@ export const routeDefinitions = [
         file: 'index.vue',
     },
     {
+        key: 'testLandingPage',
+        en: '/test-landing-page',
+        pl: '/test-landing-page',
+        file: 'test-landing-page.vue',
+    },
+    {
         key: 'login',
         en: '/login',
         pl: '/logowanie',

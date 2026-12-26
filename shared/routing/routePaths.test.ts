@@ -80,6 +80,7 @@ describe('page URL contracts', () => {
     });
 
     it.each([
+        '/test-landing-page',
         '/login',
         '/logowanie/',
         '/forgot-password',
@@ -90,10 +91,14 @@ describe('page URL contracts', () => {
         expect(isPublicAuthPath(path)).toBe(true);
     });
 
-    it.each(['/api/auth/login', '/menedzer/konta', '/login/unknown'])(
-        'does not classify protected or unknown paths as auth: %s',
-        (path) => {
-            expect(isPublicAuthPath(path)).toBe(false);
-        },
-    );
+    it.each([
+        '/',
+        '/test-landing-page/unknown',
+        '/menedzer/harmonogram',
+        '/api/auth/login',
+        '/menedzer/konta',
+        '/login/unknown',
+    ])('does not classify protected or unknown paths as auth: %s', (path) => {
+        expect(isPublicAuthPath(path)).toBe(false);
+    });
 });

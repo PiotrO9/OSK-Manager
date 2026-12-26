@@ -4,6 +4,9 @@ export function isPublicAuthPath(path: string): boolean {
     const key = matchAppRoute(path)?.definition.key;
 
     return (
-        key === 'login' || key === 'forgotPassword' || key === 'resetPassword'
+        key === 'testLandingPage' ||
+        key === 'login' ||
+        key === 'forgotPassword' ||
+        key === 'resetPassword'
     );
 }
