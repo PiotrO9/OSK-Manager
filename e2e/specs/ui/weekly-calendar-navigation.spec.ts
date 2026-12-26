@@ -460,3 +460,54 @@ for (const role of ['MANAGER', 'STUDENT', 'INSTRUCTOR'] as const) {
         });
     }
 }
+
+for (const width of [390, 1440]) {
+    test(`instructor weekly header labels and navigation at ${width}`, async ({
+        page,
+        context,
+        baseURL,
+    }) => {
+        await authenticateMockUser(context, baseURL!, 'MANAGER');
+        await page.setViewportSize({ width, height: 900 });
+        await page.clock.setFixedTime(new Date('2026-12-07T12:00:00Z'));
+        await page.route('**/api/instructors/*/availability/slots?*', (route) =>
+            route.fulfill(envelope({ items: [], slots: [], total: 0 })),
+        );
+        const loaded = page.waitForResponse(
+            '**/api/instructors/*/availability/slots?*',
+        );
+
+        await page.goto(`/menedzer/instruktorzy/${instructor}/dostepnosc`);
+        await loaded;
+
+        if (width < 768) {
+            const tab = page.getByRole('tab', { name: 'Wolne terminy' });
+
+            await expect(async () => {
+                await tab.click();
+                await expect(tab).toHaveAttribute('aria-selected', 'true', {
+                    timeout: 500,
+                });
+            }).toPass({ timeout: 6000 });
+        }
+
+        const header = page.getByRole('toolbar', {
+            name: 'Nawigacja tygodnia kalendarza slotów',
+        });
+        const prev = header.getByRole('button', {
+            name: 'Poprzedni tydzień',
+            exact: true,
+        });
+        const next = header.getByRole('button', {
+            name: 'Następny tydzień',
+            exact: true,
+        });
+
+        await expect(prev).toHaveText('Poprzedni');
+        await expect(next).toHaveText('Następny');
+        await next.click();
+        await expect(header).toContainText(/14\s*–\s*20 grudnia/);
+        await prev.click();
+        await expect(header).toContainText(/7\s*–\s*13 grudnia/);
+    });
+}

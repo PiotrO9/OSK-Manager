@@ -70,7 +70,7 @@ const calendarOpen = computed({
                 type="button"
                 variant="outline"
                 class="h-10 rounded-xl px-4 font-semibold shadow-sm"
-                aria-label="Poprzedni tydzien"
+                aria-label="Poprzedni tydzień"
                 :disabled="isLoading"
                 @click="emit('prevWeek')"
             >
@@ -82,11 +82,11 @@ const calendarOpen = computed({
                 type="button"
                 variant="outline"
                 class="h-10 rounded-xl px-4 font-semibold shadow-sm"
-                aria-label="Nastepny tydzien"
+                aria-label="Następny tydzień"
                 :disabled="isLoading"
                 @click="emit('nextWeek')"
             >
-                Nastepny
+                Następny
                 <ChevronRight class="ml-2 size-4" aria-hidden="true" />
             </UiButton>
         </div>
