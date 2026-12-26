@@ -192,9 +192,7 @@ describe('useManagerEventEditFieldSave', () => {
             false,
         );
         expect(updateInstructorEvent).not.toHaveBeenCalled();
-        expect(formError.value).toBe(
-            'Wybrany pojazd jest zajęty w tym terminie.',
-        );
+        expect(formError.value).toBeNull();
     });
 
     it('allows the final PATCH when the availability preview fails', async () => {

@@ -87,9 +87,9 @@ export function useManagerEventEditFieldSave(
         const availabilityStatus = await input.recheckEventAvailability();
 
         if (availabilityStatus === 'unavailable') {
-            input.formError.value =
-                input.eventAvailabilityMessage.value ||
-                'Wybrany termin jest niedostępny.';
+            input.formError.value = input.eventAvailabilityMessage.value
+                ? null
+                : 'Wybrany termin jest niedostępny.';
 
             return false;
         }

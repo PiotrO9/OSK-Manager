@@ -203,3 +203,120 @@ for (const viewport of [
         ).toHaveText('11:30');
     });
 }
+
+for (const width of [390, 1440]) {
+    test(`theory duration shows one error and accepts correction at ${width}`, async ({
+        page,
+        context,
+        baseURL,
+    }) => {
+        await authenticateMockUser(context, baseURL!, 'MANAGER');
+        await page.setViewportSize({ width, height: 900 });
+        const theory = {
+            ...event,
+            type: 'THEORY',
+            vehicleId: null,
+            startTime: '2026-08-16T09:00:00.000Z',
+            endTime: '2026-08-16T09:45:00.000Z',
+            studentUserIds: [],
+        };
+        const policy = { minDurationMinutes: 45, maxDurationMinutes: 90 };
+
+        await page.route(`**/api/events/${eventId}`, (r) => {
+            if (r.request().method() === 'PATCH')
+                Object.assign(theory, r.request().postDataJSON());
+
+            return r.fulfill({
+                json: { success: true, data: { event: theory } },
+            });
+        });
+        await page.route(`**/api/instructors/${instructorId}`, (r) =>
+            r.fulfill({
+                json: {
+                    success: true,
+                    data: {
+                        id: instructorId,
+                        schoolId,
+                        firstName: 'Anna',
+                        lastName: 'Nowak',
+                    },
+                },
+            }),
+        );
+        await page.route('**/api/schedule/availability-options', (r) =>
+            r.fulfill({
+                json: {
+                    success: true,
+                    data: {
+                        policy,
+                        stepMinutes: 15,
+                        options: [
+                            { startTime: '10:00', endTimes: ['10:45'] },
+                            { startTime: '11:00', endTimes: ['11:45'] },
+                        ],
+                    },
+                },
+            }),
+        );
+        await page.route('**/api/schedule/availability-check', (r) => {
+            const body = JSON.stringify(r.request().postDataJSON());
+            const invalid = body.includes('10:00') && body.includes('11:45');
+
+            return r.fulfill({
+                json: {
+                    success: true,
+                    data: {
+                        policy,
+                        available: !invalid,
+                        issues: invalid ? [{ code: 'DURATION_TOO_LONG' }] : [],
+                    },
+                },
+            });
+        });
+        const change = async (part: string) => {
+            await page
+                .getByRole('button', {
+                    name: `Godzina ${part} wydarzenia`,
+                })
+                .click();
+            await page
+                .locator('[data-clock-option]')
+                .getByText('10', { exact: true })
+                .click();
+            await page.getByRole('button', { name: 'Zastosuj' }).click();
+            await expect(page.locator('[data-clock-option]')).toHaveCount(0);
+        };
+
+        const save = page
+            .getByRole('group', { name: 'Akcje formularza' })
+            .getByRole('button', { name: 'Zapisz zmiany' });
+        const error = page.getByText(
+            'Wybrany blok przekracza maksymalny czas szkoły.',
+        );
+
+        await page.goto(`/menedzer/wydarzenia/${eventId}/edytuj`);
+
+        for (let i = 0; i < 2; i++) {
+            await expect(
+                page.getByRole('button', {
+                    name: 'Godzina początku wydarzenia',
+                }),
+            ).toHaveText('11:00');
+            await change('początku');
+            await save.click();
+            await expect(error).toHaveCount(1);
+
+            if (!i) await page.reload();
+        }
+
+        await change('końca');
+        await expect(error).toHaveCount(0);
+        await save.click();
+        await expect.poll(() => theory.endTime).toContain('08:45');
+        await page.waitForURL('**/terminarz*');
+        await page.goto(`/menedzer/wydarzenia/${eventId}/edytuj`);
+        await expect(
+            page.getByRole('button', { name: 'Godzina końca wydarzenia' }),
+        ).toHaveText('10:45');
+    });
+}
