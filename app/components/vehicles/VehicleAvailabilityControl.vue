@@ -3,8 +3,8 @@ import UiDatePicker from '~/components/shadcn/date-picker/DatePicker.vue';
 import type { Vehicle } from '~/types/vehicles/vehicle';
 import type { VehicleStatusUpdateBody } from '~/composables/vehicles/useVehiclesApi';
 import {
-    addUtcDaysYmd,
-    getUtcTodayYmd,
+    getVehiclePresetDate,
+    getSchoolTodayYmd,
     isUnavailableUntilSelectable,
 } from '~/utils/vehicles/availability';
 
@@ -34,7 +34,7 @@ const showDateTouched = shallowRef(false);
 
 const isInactive = computed(() => props.vehicle.status === 'UNAVAILABLE');
 const isDisabled = computed(() => props.disabled || props.busy);
-const minDate = computed(() => getUtcTodayYmd());
+const minDate = computed(() => getSchoolTodayYmd());
 const dateErrorId = computed(
     () => `${props.idPrefix}-${props.vehicle.id}-date-error`,
 );
@@ -94,7 +94,7 @@ function setIndefinite() {
 function setPreset(days: number) {
     if (isDisabled.value) return;
 
-    const unavailableUntil = addUtcDaysYmd(days);
+    const unavailableUntil = getVehiclePresetDate(days);
 
     selectedMode.value = 'date';
     customDate.value = unavailableUntil;
@@ -133,7 +133,7 @@ function handleCustomDateUpdate(value: string) {
 </script>
 
 <template>
-    <div class="min-w-0 space-y-2">
+    <div class="@container min-w-0 space-y-2">
         <VehicleStatusControl
             :id="`${idPrefix}-switch-${vehicle.id}`"
             :status="vehicle.status"
@@ -194,7 +194,7 @@ function handleCustomDateUpdate(value: string) {
 
             <div
                 v-if="selectedMode === 'date'"
-                class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+                class="grid min-w-0 gap-2 @min-[21rem]:grid-cols-[minmax(0,1fr)_auto]"
             >
                 <UiDatePicker
                     :id="`${idPrefix}-date-${vehicle.id}`"
@@ -219,7 +219,7 @@ function handleCustomDateUpdate(value: string) {
                 <p
                     v-if="showDateError"
                     :id="dateErrorId"
-                    class="text-destructive text-xs sm:col-span-2"
+                    class="text-destructive text-xs @min-[21rem]:col-span-2"
                     role="alert"
                 >
                     Wybierz dzisiejszą albo przyszłą datę.

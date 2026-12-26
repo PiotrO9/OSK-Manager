@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vehicle } from '~/types/vehicles/vehicle';
 import {
-    addUtcDaysYmd,
+    getVehiclePresetDate,
     formatYmdDatePl,
     isUnavailableUntilSelectable,
     vehicleAvailabilityLabel,
@@ -50,9 +50,32 @@ describe('vehicle availability helpers', () => {
         ).toBe('Nieaktywny');
     });
 
-    it('generates preset end dates from the current UTC day', () => {
-        expect(addUtcDaysYmd(7, now)).toBe('2026-07-10');
-        expect(addUtcDaysYmd(14, now)).toBe('2026-07-17');
+    it('generates preset end dates from the school day', () => {
+        expect(getVehiclePresetDate(7, now)).toBe('2026-07-10');
+        expect(getVehiclePresetDate(14, now)).toBe('2026-07-17');
+    });
+
+    it.each([
+        ['2026-12-17T22:59:59Z', '2026-12-24', '2026-12-31'],
+        ['2026-12-17T23:00:00Z', '2026-12-25', '2027-01-01'],
+        ['2026-12-18T00:01:00Z', '2026-12-25', '2027-01-01'],
+        ['2026-07-02T21:59:59Z', '2026-07-09', '2026-07-16'],
+        ['2026-07-02T22:00:00Z', '2026-07-10', '2026-07-17'],
+    ] as const)(
+        'uses Warsaw calendar days at %s',
+        (instant, week, fortnight) => {
+            expect(getVehiclePresetDate(7, new Date(instant))).toBe(week);
+            expect(getVehiclePresetDate(14, new Date(instant))).toBe(fortnight);
+        },
+    );
+
+    it('rejects yesterday from midnight in Warsaw', () => {
+        const midnight = new Date('2026-12-17T23:00:00Z');
+
+        expect(isUnavailableUntilSelectable('2026-12-17', midnight)).toBe(
+            false,
+        );
+        expect(isUnavailableUntilSelectable('2026-12-18', midnight)).toBe(true);
     });
 
     it('validates selectable temporary dates', () => {

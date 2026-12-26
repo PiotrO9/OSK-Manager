@@ -62,9 +62,11 @@ const statusModel = computed({
             />
         </div>
 
-        <div class="flex flex-col gap-3 md:flex-row md:items-center">
+        <div
+            class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center"
+        >
             <div
-                class="relative min-w-0 flex-1 md:max-w-xl"
+                class="relative min-w-0 flex-1 md:max-w-xl md:basis-60"
                 role="search"
                 aria-label="Wyszukiwanie pojazdów"
             >
@@ -79,7 +81,7 @@ const statusModel = computed({
                     maxlength="120"
                     autocomplete="off"
                     spellcheck="false"
-                    class="pr-11 pl-9"
+                    class="pr-11 pl-9 [&::-webkit-search-cancel-button]:hidden"
                     placeholder="Szukaj po nazwie lub rejestracji…"
                     aria-label="Szukaj po nazwie pojazdu lub numerze rejestracyjnym"
                 />

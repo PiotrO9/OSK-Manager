@@ -19,7 +19,7 @@ function displayText(value: string): string {
 </script>
 
 <template>
-    <div class="p-4 sm:p-5">
+    <div class="@container p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
                 <p class="text-foreground text-sm font-semibold">
@@ -30,19 +30,23 @@ function displayText(value: string): string {
                 </p>
             </div>
         </div>
-        <div class="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+        <div
+            class="mt-3 grid grid-cols-1 gap-2 @min-[37rem]:grid-cols-2 @min-[55rem]:grid-cols-3"
+        >
             <div
                 v-for="vehicle in vehicles"
                 :key="`status-control-${vehicle.id}`"
-                class="border-border bg-background flex min-w-0 flex-col items-stretch justify-between gap-3 rounded-xl border px-3 py-3 sm:flex-row sm:items-start"
+                class="border-border bg-background flex min-w-0 flex-col gap-3 rounded-xl border p-3"
             >
                 <span class="min-w-0">
                     <span
-                        class="text-foreground block truncate text-sm font-semibold"
+                        class="text-foreground block text-sm font-semibold wrap-anywhere"
                     >
                         {{ displayText(vehicle.name) }}
                     </span>
-                    <span class="text-muted-foreground block text-xs">
+                    <span
+                        class="text-muted-foreground block text-xs wrap-anywhere"
+                    >
                         {{ displayText(vehicle.registrationNumber) }}
                     </span>
                 </span>

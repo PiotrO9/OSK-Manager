@@ -1,3 +1,4 @@
+import { getPolishScheduleDay } from '~/utils/date/polishScheduleTime';
 import type { Vehicle } from '~/types/vehicles/vehicle';
 
 export type VehicleAvailabilityTone = 'success' | 'warning';
@@ -39,20 +40,12 @@ export function formatYmdDatePl(value: string | null): string {
     return `${day}.${month}.${year}`;
 }
 
-export function getUtcTodayYmd(now = new Date()): string {
-    return formatUtcDateYmd(
-        new Date(
-            Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-        ),
-    );
+export function getSchoolTodayYmd(now = new Date()): string {
+    return getPolishScheduleDay(now).toString();
 }
 
-export function addUtcDaysYmd(days: number, now = new Date()): string {
-    const today = new Date(`${getUtcTodayYmd(now)}T00:00:00.000Z`);
-
-    today.setUTCDate(today.getUTCDate() + days);
-
-    return formatUtcDateYmd(today);
+export function getVehiclePresetDate(days: number, now = new Date()): string {
+    return getPolishScheduleDay(now).add({ days }).toString();
 }
 
 export function isUnavailableUntilSelectable(
@@ -63,7 +56,7 @@ export function isUnavailableUntilSelectable(
 
     if (!selected) return false;
 
-    const today = parseYmd(getUtcTodayYmd(now));
+    const today = parseYmd(getSchoolTodayYmd(now));
 
     return today !== null && selected.getTime() >= today.getTime();
 }
@@ -98,12 +91,4 @@ export function vehicleAvailabilityTone(
     vehicle: Vehicle,
 ): VehicleAvailabilityTone {
     return vehicle.status === 'UNAVAILABLE' ? 'warning' : 'success';
-}
-
-function formatUtcDateYmd(value: Date): string {
-    const year = value.getUTCFullYear();
-    const month = String(value.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(value.getUTCDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
 }
