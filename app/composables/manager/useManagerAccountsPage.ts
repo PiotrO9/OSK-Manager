@@ -18,6 +18,29 @@ export function useManagerAccountsPage() {
     const actionError = shallowRef('');
     const archiveObligationsUserId = shallowRef('');
 
+    // Match the server filters against saved data, even on a different results page.
+    const outsideResults = computed(() => {
+        const account = selection.selectedAccount.value;
+
+        if (!account) return false;
+
+        if (
+            list.roleFilter.value !== 'ALL' &&
+            account.role !== list.roleFilter.value
+        )
+            return true;
+
+        const fields = [account.firstName, account.lastName, account.email].map(
+            (value) => value.toLowerCase(),
+        );
+
+        return list.search.value
+            .trim()
+            .toLowerCase()
+            .split(/\s+/)
+            .some((term) => !fields.some((field) => field.includes(term)));
+    });
+
     let mounted = false;
 
     function resetActionMessages() {
@@ -261,6 +284,7 @@ export function useManagerAccountsPage() {
         schoolId,
         ...list,
         ...selection,
+        outsideResults,
         busy,
         actionMessage,
         actionError,

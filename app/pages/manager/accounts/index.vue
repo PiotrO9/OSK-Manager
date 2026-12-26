@@ -10,6 +10,7 @@ const {
     schools,
     schoolId,
     selectedUserId,
+    outsideResults,
     search,
     roleFilter,
     loading,
@@ -37,6 +38,33 @@ const {
     archiveAccount,
     reconcileEmail,
 } = useManagerAccountsPage();
+
+const editor = useTemplateRef<{ hasUnsavedChanges: boolean }>('editor');
+const pendingUserId = shallowRef('');
+
+watch(selectedUserId, () => {
+    pendingUserId.value = '';
+});
+
+function requestAccountChange(userId: string) {
+    if (busy.value || userId === selectedUserId.value) return;
+
+    if (editor.value?.hasUnsavedChanges) {
+        pendingUserId.value = userId;
+
+        return;
+    }
+
+    selectAccount(userId);
+}
+
+function discardAndSelect() {
+    const userId = pendingUserId.value;
+
+    pendingUserId.value = '';
+
+    if (userId) selectAccount(userId);
+}
 
 function accountPath() {
     return selectedAccount.value?.role === 'STUDENT'
@@ -77,7 +105,7 @@ function accountPath() {
                     :busy="busy"
                     :error-message="errorMessage"
                     :has-school="Boolean(schoolId)"
-                    @select="selectAccount"
+                    @select="requestAccountChange"
                     @page="changePage"
                     @refresh="loadAccounts"
                 />
@@ -105,6 +133,8 @@ function accountPath() {
                 </div>
                 <ManagerAccountEditor
                     v-else-if="selectedAccount"
+                    ref="editor"
+                    :outside-results="outsideResults"
                     :account="selectedAccount"
                     :busy="busy"
                     :message="actionMessage"
@@ -166,5 +196,12 @@ function accountPath() {
                 >
             </div>
         </section>
+        <ManagerAccountActionDialog
+            v-if="selectedAccount && pendingUserId"
+            action="discard"
+            :account="selectedAccount"
+            @cancel="pendingUserId = ''"
+            @confirm="discardAndSelect"
+        />
     </div>
 </template>

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-type AccountAction = 'block' | 'archive' | 'email';
+import type { ManagerAccount } from '~/types/manager/account';
+
+type AccountAction = 'discard' | 'block' | 'archive' | 'email';
 
 const props = defineProps<{
     action: AccountAction | null;
-    accountName: string;
+    account: ManagerAccount;
     newEmail?: string;
 }>();
 
@@ -12,10 +14,17 @@ const emit = defineEmits<{
     confirm: [];
 }>();
 
+const accountName = computed(
+    () =>
+        `${props.account.firstName} ${props.account.lastName} (${props.account.email})`,
+);
+
 const title = computed(() => {
     switch (props.action) {
         case 'block':
             return 'Zablokować konto?';
+        case 'discard':
+            return 'Odrzucić niezapisane zmiany?';
         case 'archive':
             return 'Zarchiwizować konto?';
         case 'email':
@@ -29,6 +38,8 @@ const confirmLabel = computed(() => {
     switch (props.action) {
         case 'block':
             return 'Zablokuj konto';
+        case 'discard':
+            return 'Odrzuć zmiany';
         case 'archive':
             return 'Archiwizuj';
         case 'email':
@@ -41,14 +52,15 @@ const confirmLabel = computed(() => {
 
 <template>
     <UiDialog :open="action !== null" @update:open="!$event && emit('cancel')">
-        <UiDialogContent
-            :show-close-button="false"
-            aria-describedby="manager-account-action-description"
-        >
+        <UiDialogContent :show-close-button="false">
             <UiDialogHeader>
                 <UiDialogTitle>{{ title }}</UiDialogTitle>
-                <UiDialogDescription id="manager-account-action-description">
-                    <template v-if="action === 'block'">
+                <UiDialogDescription class="[overflow-wrap:anywhere]">
+                    <template v-if="action === 'discard'"
+                        >Po przejściu do innej osoby utracisz niezapisane zmiany
+                        na koncie {{ accountName }}.</template
+                    >
+                    <template v-else-if="action === 'block'">
                         Dostęp do konta {{ accountName }} zostanie zablokowany,
                         a aktywne sesje zakończone.
                     </template>

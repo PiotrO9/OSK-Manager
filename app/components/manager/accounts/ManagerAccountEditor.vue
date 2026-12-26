@@ -4,6 +4,7 @@ import type { ManagerAccount } from '~/types/manager/account';
 const props = defineProps<{
     account: ManagerAccount;
     busy: boolean;
+    outsideResults: boolean;
     message: string;
     error: string;
 }>();
@@ -37,6 +38,16 @@ watch(
     },
     { immediate: true },
 );
+
+const hasUnsavedChanges = computed(
+    () =>
+        firstName.value !== props.account.firstName ||
+        lastName.value !== props.account.lastName ||
+        phone.value !== (props.account.phone ?? '') ||
+        email.value !== props.account.email,
+);
+
+defineExpose({ hasUnsavedChanges });
 
 function confirmStatus() {
     if (props.account.isActive) {
@@ -82,7 +93,7 @@ function applyConfirmedAction() {
         <header
             class="border-border flex flex-wrap items-start justify-between gap-4 border-b pb-5"
         >
-            <div>
+            <div class="min-w-0 [overflow-wrap:anywhere]">
                 <p
                     class="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase"
                 >
@@ -105,6 +116,16 @@ function applyConfirmedAction() {
                           : 'Zablokowane'
                 }}</span
             >
+            <p
+                v-if="outsideResults"
+                role="status"
+                class="border-border bg-muted text-foreground w-full rounded-lg border px-3 py-2 text-sm"
+            >
+                <strong class="font-semibold">Konto poza wynikami</strong>
+                <span class="text-muted-foreground block"
+                    >Zmiany dotyczą osoby wskazanej powyżej.</span
+                >
+            </p>
         </header>
 
         <p
@@ -242,7 +263,7 @@ function applyConfirmedAction() {
         </div>
         <ManagerAccountActionDialog
             :action="pendingAction"
-            :account-name="`${account.firstName} ${account.lastName}`"
+            :account="account"
             :new-email="pendingEmail"
             @cancel="pendingAction = null"
             @confirm="applyConfirmedAction"

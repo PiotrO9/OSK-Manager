@@ -231,6 +231,9 @@ for (const width of [1440, 390]) {
             .click();
         await expect(list.getByRole('button')).toHaveCount(2);
         await expect(page.getByText('Strona 1 z 1 · Konta: 2')).toBeVisible();
+        await expect(
+            page.getByText('Konto poza wynikami', { exact: true }),
+        ).toBeVisible();
         expect(listQueries.at(-1)?.get('role')).toBe('INSTRUCTOR');
         expect(listQueries.at(-1)?.get('page')).toBe('1');
         await page.getByLabel('Szukaj osoby').fill('nieistniejaca');
@@ -252,6 +255,8 @@ for (const width of [1440, 390]) {
         await expect(page.getByLabel('Imię', { exact: true })).toHaveValue(
             'Niezapisane',
         );
+        expect(accounts[23]!.firstName).toBe('Niezapisane');
+        expect(accounts[25]!.firstName).toBe('Imie25');
         expect(
             listQueries.every(
                 (query) =>
@@ -324,3 +329,71 @@ test('po błędzie 500 kierownik może ponowić wczytanie listy kont', async ({
     await expect(page.getByText('Strona 1 z 2 · Konta: 26')).toBeVisible();
     await expect(error).toHaveCount(0);
 });
+
+for (const width of [390, 1440]) {
+    test(`filters retain the account and switching protects drafts at ${width}px`, async ({
+        page,
+    }, testInfo) => {
+        await page.setViewportSize({ width, height: 900 });
+        const { accounts } = await prepare(page);
+
+        await page.goto(
+            `${path}?schoolId=${schoolId}&userId=${accounts[0]!.id}`,
+        );
+        const name = page.locator('#account-first-name');
+        const email = page.locator('#account-email');
+        const search = page.getByLabel('Szukaj osoby');
+        const notice = page.getByText('Konto poza wynikami', { exact: true });
+        const dialog = page.getByRole('dialog');
+        const list = page.getByLabel('Osoby z wybranego ośrodka');
+
+        await expect(name).toHaveValue('Imie0');
+        await name.fill('Szkic');
+        await search.fill('BrakWynikuQA');
+        await expect(
+            page.getByText('Brak kont pasujących do wyszukiwania.'),
+        ).toBeVisible();
+        await expect(notice).toBeVisible();
+        await expect(name).toHaveValue('Szkic');
+        await notice.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: testInfo.outputPath('outside.png') });
+
+        for (const label of ['Zablokuj konto', 'Archiwizuj']) {
+            await page
+                .getByRole('button', { name: label, exact: true })
+                .click();
+            await expect(dialog).toHaveAccessibleDescription(
+                /Imie0 Osoba0 \(osoba0@example\.test\)/,
+            );
+            await dialog.getByText('Anuluj').click();
+        }
+
+        await search.clear();
+        await expect(notice).toHaveCount(0);
+        await expect(name).toHaveValue('Szkic');
+        await search.fill('osoba1@example.test');
+        await expect(list.getByRole('button')).toHaveCount(1);
+        await expect(notice).toBeVisible();
+        await list.getByRole('button').click();
+        await expect(dialog).toHaveAccessibleDescription(
+            /Imie0 Osoba0 \(osoba0@example\.test\)/,
+        );
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+        await expect(name).toHaveValue('Szkic');
+        await name.fill('Imie0');
+        await email.fill('szkic@example.test');
+        await list.getByRole('button').click();
+        await dialog.getByText('Anuluj').click();
+        await expect(email).toHaveValue('szkic@example.test');
+        await list.getByRole('button').click();
+        await dialog.getByText('Odrzuć zmiany').click();
+        await expect(name).toHaveValue('Imie1');
+        await expect(email).toHaveValue('osoba1@example.test');
+        await expect(notice).toHaveCount(0);
+        await search.clear();
+        await list.getByRole('button').first().click();
+        await expect(name).toHaveValue('Imie0');
+        await expect(email).toHaveValue('osoba0@example.test');
+    });
+}

@@ -306,6 +306,23 @@ describe('account selection and actions', () => {
         expect(page.busy.value).toBe(false);
     });
 
+    it('distinguishes filtering from pagination using saved account fields', async () => {
+        route.query.userId = userId;
+        const page = scope.run(() => useManagerAccountsPage())!;
+
+        await mounted;
+        expect(page.outsideResults.value).toBe(false);
+        page.search.value = '  KOWAL  Jan@EXAMPLE ';
+        expect(page.outsideResults.value).toBe(false);
+        page.search.value = 'Jan Nowak';
+        expect(page.outsideResults.value).toBe(true);
+        page.search.value = '';
+        page.roleFilter.value = 'INSTRUCTOR';
+        expect(page.outsideResults.value).toBe(true);
+        page.roleFilter.value = 'STUDENT';
+        expect(page.outsideResults.value).toBe(false);
+    });
+
     it('keeps account writes single-flight while updating an email', async () => {
         route.query.userId = userId;
         const page = scope.run(() => useManagerAccountsPage())!;
