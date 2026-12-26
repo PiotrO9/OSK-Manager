@@ -49,6 +49,7 @@ function setupParticipantsSave(
         formStartLocal: ref('2026-08-16T10:00'),
         formEndLocal: ref('2026-08-16T11:00'),
         formError,
+        theoryStudentsBaseline: ref(['student-1']),
         draftTheoryStudentUserIds,
         replaceStudentsOnEvent,
         checkStudentsAvailability,
@@ -93,10 +94,11 @@ describe('useManagerEventEditParticipantsSave', () => {
             startTime: '2026-08-16T10:00:00.000Z',
             endTime: '2026-08-16T11:00:00.000Z',
         });
-        expect(replaceStudentsOnEvent).toHaveBeenCalledWith('event-1', [
-            'student-1',
-            'student-2',
-        ]);
+        expect(replaceStudentsOnEvent).toHaveBeenCalledWith(
+            'event-1',
+            ['student-1', 'student-2'],
+            ['student-1'],
+        );
     });
 
     it('blocks replacement and preserves the draft when preflight is unavailable', async () => {
@@ -140,7 +142,9 @@ describe('useManagerEventEditParticipantsSave', () => {
         } = setupParticipantsSave({
             replaceStudentsOnEvent: vi.fn().mockRejectedValue({
                 statusCode: 409,
-                message: 'Conflict',
+                data: {
+                    message: 'Brak miejsc. Lista uczestników zmieniła się.',
+                },
             }),
         });
 
@@ -159,7 +163,7 @@ describe('useManagerEventEditParticipantsSave', () => {
             'student-1',
         ]);
         expect(formError.value).toBe(
-            'Zmiany bloku zapisane, ale lista uczestników wymaga korekty — zdejmij lub zmień kursantów z kolizją grafiku i zapisz ponownie.',
+            'Zmiany bloku zapisane, ale lista uczestników wymaga korekty. Brak miejsc. Lista uczestników zmieniła się.',
         );
     });
 

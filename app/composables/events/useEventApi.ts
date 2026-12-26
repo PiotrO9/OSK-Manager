@@ -139,6 +139,7 @@ export function useEventApi() {
     async function replaceStudentsOnEvent(
         eventId: string,
         studentIds: string[],
+        expectedStudentIds: string[],
     ): Promise<ReplaceStudentsOnEventResponse> {
         const eid = eventId.trim();
 
@@ -154,7 +155,7 @@ export function useEventApi() {
                 'PUT',
                 `/api/events/${encodeURIComponent(eid)}/students`,
                 {
-                    body: { studentIds },
+                    body: { studentIds, expectedStudentIds },
                     fallbackMessage: 'Nie udało się zapisać listy kursantów.',
                     invalidMessage: 'Nieprawidłowa odpowiedź serwera.',
                     normalize: (data) =>

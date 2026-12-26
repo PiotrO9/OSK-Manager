@@ -73,6 +73,7 @@ function createInput() {
         theoryStudentsError: ref<string | null>(null),
         studentAttendanceKnown: computed(() => true),
         capacityForStudentPicker: computed(() => 2),
+        theoryStudentsBaseline: ref<string[]>([]),
         draftTheoryStudentUserIds: ref<string[]>([]),
         localDatetimeToIso: vi.fn((local: string) => `${local}:00.000Z`),
         needsTimeOrInstructorSlotValidation: vi.fn(() => false),

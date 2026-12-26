@@ -7,10 +7,12 @@ interface UseManagerEventEditParticipantsSaveInput {
     formStartLocal: Ref<string>;
     formEndLocal: Ref<string>;
     formError: Ref<string | null>;
+    theoryStudentsBaseline: Ref<string[]>;
     draftTheoryStudentUserIds: Ref<string[]>;
     replaceStudentsOnEvent: (
         id: string,
         studentUserIds: string[],
+        expectedStudentIds: string[],
     ) => Promise<unknown>;
     checkStudentsAvailability: (
         id: string,
@@ -32,6 +34,7 @@ export function useManagerEventEditParticipantsSave(
         id: string,
         eventFieldsWereSaved: boolean,
     ): Promise<boolean> {
+        const expectedStudentIds = [...input.theoryStudentsBaseline.value];
         const studentIds = input.sortedStudentIds(
             input.draftTheoryStudentUserIds.value,
         );
@@ -62,7 +65,11 @@ export function useManagerEventEditParticipantsSave(
                 return false;
             }
 
-            await input.replaceStudentsOnEvent(id, studentIds);
+            await input.replaceStudentsOnEvent(
+                id,
+                studentIds,
+                expectedStudentIds,
+            );
 
             return true;
         } catch (err: unknown) {
@@ -79,7 +86,9 @@ export function useManagerEventEditParticipantsSave(
                 }
 
                 input.formError.value = eventFieldsWereSaved
-                    ? 'Zmiany bloku zapisane, ale lista uczestników wymaga korekty — zdejmij lub zmień kursantów z kolizją grafiku i zapisz ponownie.'
+                    ? `Zmiany bloku zapisane, ale lista uczestników wymaga korekty. ${
+                          message
+                      }`
                     : message;
 
                 return false;

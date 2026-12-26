@@ -19,10 +19,18 @@ export default defineEventHandler(async (event) => {
         });
     }
 
+    const expected = validateEventStudentsBody({
+        studentIds: rawBody.expectedStudentIds,
+    });
+
+    if (!expected.ok)
+        throw createError({ statusCode: 400, message: expected.message });
+
     return executeBffAdapter(event, {
         upstream: ({ upstreamBase }) =>
             bffEventStudentsPut(event, upstreamBase, eventId, {
                 studentIds: parsed.data.studentIds,
+                expectedStudentIds: expected.data.studentIds,
             }),
         mock: async () => {
             await requireManagerFromCookie(event);

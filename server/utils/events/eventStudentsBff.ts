@@ -59,7 +59,7 @@ export async function bffEventStudentsPut(
     event: H3Event,
     upstreamBase: string,
     eventId: string,
-    body: { studentIds: string[] },
+    body: { studentIds: string[]; expectedStudentIds: string[] },
 ): Promise<{
     success: true;
     data: EventStudentsReplaceResponse;

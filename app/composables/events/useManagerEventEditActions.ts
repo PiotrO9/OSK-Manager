@@ -27,6 +27,7 @@ export function useManagerEventEditActions(input: {
     theoryStudentsError: Ref<string | null>;
     studentAttendanceKnown: ComputedRef<boolean>;
     capacityForStudentPicker: ComputedRef<number | null>;
+    theoryStudentsBaseline: Ref<string[]>;
     draftTheoryStudentUserIds: Ref<string[]>;
     localDatetimeToIso: (local: string) => string | null;
     refreshEligibleForCurrentTime: () => Promise<void>;
@@ -93,6 +94,7 @@ export function useManagerEventEditActions(input: {
         formStartLocal: input.formStartLocal,
         formEndLocal: input.formEndLocal,
         formError: input.formError,
+        theoryStudentsBaseline: input.theoryStudentsBaseline,
         draftTheoryStudentUserIds: input.draftTheoryStudentUserIds,
         replaceStudentsOnEvent,
         checkStudentsAvailability,
