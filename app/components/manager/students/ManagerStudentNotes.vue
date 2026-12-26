@@ -15,6 +15,8 @@ interface Props {
 
 const { addToast } = useAppToast();
 
+const expectedNotes = ref<string | null>(null);
+const hasConflict = ref(false);
 const isEditing = ref(false);
 const draftNotes = ref('');
 const isSaving = ref(false);
@@ -34,6 +36,8 @@ function getDisplayNotes(): string {
 
 function handleStartEdit() {
     saveError.value = null;
+    expectedNotes.value = props.initialNotes;
+    hasConflict.value = false;
     draftNotes.value = getDisplayNotes();
     isEditing.value = true;
 }
@@ -69,6 +73,7 @@ async function handleSaveNotes() {
         const saved = await updateNotes({
             userId: trimmedUserId,
             notes: notesPayload,
+            expectedNotes: expectedNotes.value,
         });
 
         emit('update:notes', saved);
@@ -80,6 +85,30 @@ async function handleSaveNotes() {
             variant: 'success',
         });
     } catch (err: unknown) {
+        if ((err as { statusCode?: number })?.statusCode === 409) {
+            try {
+                const current = await requestBffData<{ notes: string | null }>(
+                    'GET',
+                    `/api/students/${encodeURIComponent(trimmedUserId)}`,
+                    { fallbackMessage: 'Nie udało się odczytać notatki.' },
+                );
+
+                if (current.notes !== null && typeof current.notes !== 'string')
+                    throw new Error('Nieprawidłowa odpowiedź serwera.', {
+                        cause: err,
+                    });
+
+                expectedNotes.value = current.notes;
+                emit('update:notes', current.notes);
+                hasConflict.value = true;
+            } catch {
+                saveError.value =
+                    'Nie udało się pobrać zmienionej notatki. Spróbuj ponownie. Szkic został zachowany.';
+            }
+
+            return;
+        }
+
         saveError.value =
             err instanceof Error
                 ? err.message
@@ -101,6 +130,8 @@ async function handleSaveNotes() {
     <ManagerStudentNotesContent
         v-model:draft-notes="draftNotes"
         :notes="initialNotes"
+        :has-conflict="hasConflict"
+        :current-notes="expectedNotes"
         :school-id="schoolId"
         :is-editing="isEditing"
         :is-saving="isSaving"

@@ -40,6 +40,14 @@ export default defineEventHandler(async (event) => {
         });
     }
 
+    const expectedNotes = rawBody.expectedNotes;
+
+    if (expectedNotes !== null && typeof expectedNotes !== 'string')
+        throw createError({
+            statusCode: 400,
+            message: 'Brak poprzedniej treści notatki.',
+        });
+
     let notes: string | null;
 
     if (rawNotes === null) {
@@ -64,6 +72,7 @@ export default defineEventHandler(async (event) => {
                 upstreamBase,
                 studentUserId,
                 notes,
+                expectedNotes,
             ),
         mock: async () => {
             await requireManagerFromCookie(event);
@@ -72,6 +81,7 @@ export default defineEventHandler(async (event) => {
                 studentUserId,
                 notes,
                 NOTES_MAX_LEN,
+                expectedNotes,
             );
         },
     });

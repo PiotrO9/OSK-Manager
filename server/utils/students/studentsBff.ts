@@ -100,11 +100,12 @@ export async function bffUpstreamUpdateStudentNotes(
     upstreamBase: string,
     userId: string,
     notes: string | null,
+    expectedNotes: string | null,
 ): Promise<{ success: true; data: unknown }> {
     const { data } = await upstreamRequest<unknown>(event, upstreamBase, {
         path: `/students/${encodeURIComponent(userId)}`,
         method: 'PATCH',
-        body: { notes },
+        body: { notes, expectedNotes },
         fallbackError: 'Nie udało się zapisać notatki kursanta',
     });
 

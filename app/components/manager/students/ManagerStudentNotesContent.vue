@@ -3,12 +3,21 @@ withDefaults(
     defineProps<{
         notes: string | null;
         schoolId: string;
+        hasConflict?: boolean;
+        currentNotes?: string | null;
         isEditing?: boolean;
         draftNotes?: string;
         isSaving?: boolean;
         saveError?: string | null;
     }>(),
-    { isEditing: false, draftNotes: '', isSaving: false, saveError: null },
+    {
+        hasConflict: false,
+        currentNotes: null,
+        isEditing: false,
+        draftNotes: '',
+        isSaving: false,
+        saveError: null,
+    },
 );
 const emit = defineEmits<{
     'update:draftNotes': [value: string];
@@ -56,7 +65,7 @@ const sectionHeadingId = useId();
         <div class="p-5">
             <template v-if="!isEditing">
                 <p
-                    class="text-foreground min-h-16 text-sm whitespace-pre-wrap"
+                    class="text-foreground min-h-16 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap"
                     :class="{
                         'text-muted-foreground': !notes?.trim(),
                     }"
@@ -67,6 +76,21 @@ const sectionHeadingId = useId();
 
             <template v-else>
                 <div class="space-y-3">
+                    <div
+                        v-if="hasConflict"
+                        role="alert"
+                        class="space-y-2 text-sm"
+                    >
+                        <p>
+                            Notatka zmieniła się w innej sesji. Porównaj treści
+                            przed zapisem.
+                        </p>
+                        <p class="font-medium">Aktualna notatka</p>
+                        <p class="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                            {{ currentNotes || 'Brak notatki.' }}
+                        </p>
+                        <p class="font-medium">Twój szkic</p>
+                    </div>
                     <UiTextarea
                         :model-value="draftNotes"
                         :maxlength="NOTES_MAX_LEN"
@@ -94,10 +118,20 @@ const sectionHeadingId = useId();
                         <UiButton
                             type="button"
                             :disabled="isSaving"
-                            aria-label="Zapisz notatkę"
+                            :aria-label="
+                                hasConflict
+                                    ? 'Zapisz uzgodnioną treść'
+                                    : 'Zapisz notatkę'
+                            "
                             @click="emit('save')"
                         >
-                            {{ isSaving ? 'Zapisywanie…' : 'Zapisz' }}
+                            {{
+                                isSaving
+                                    ? 'Zapisywanie…'
+                                    : hasConflict
+                                      ? 'Zapisz uzgodnioną treść'
+                                      : 'Zapisz'
+                            }}
                         </UiButton>
                         <UiButton
                             type="button"

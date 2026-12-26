@@ -18,6 +18,7 @@ describe('useStudentsApi', () => {
 
         await expect(
             api.updateNotes({
+                expectedNotes: null,
                 userId: ' student-user ',
                 notes: 'ważna notatka',
             }),
@@ -27,7 +28,7 @@ describe('useStudentsApi', () => {
             'PATCH',
             '/api/students/student-user',
             {
-                body: { notes: 'ważna notatka' },
+                body: { expectedNotes: null, notes: 'ważna notatka' },
                 fallbackMessage: 'Nie udało się zapisać notatki.',
             },
         );
@@ -40,6 +41,7 @@ describe('useStudentsApi', () => {
 
         await expect(
             api.updateNotes({
+                expectedNotes: null,
                 userId: 'student-user',
                 notes: null,
             }),
@@ -53,6 +55,7 @@ describe('useStudentsApi', () => {
 
         await expect(
             api.updateNotes({
+                expectedNotes: null,
                 userId: 'student-user',
                 notes: 'tekst',
             }),

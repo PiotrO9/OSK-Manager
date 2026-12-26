@@ -260,7 +260,14 @@ export function bffMockUpdateStudentNotes(
     studentUserId: string,
     notes: string | null,
     notesMaxLen: number,
+    expectedNotes: string | null,
 ): { success: true; data: unknown } {
+    if (mockStudentDetailPayload(studentUserId)?.notes !== expectedNotes)
+        throw createError({
+            statusCode: 409,
+            message: 'Notatka zmieniła się w innej sesji.',
+        });
+
     const updated = mockUpdateStudentNotes(studentUserId, notes);
 
     if (!updated.ok) {

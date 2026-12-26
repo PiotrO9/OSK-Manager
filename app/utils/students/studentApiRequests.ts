@@ -33,6 +33,7 @@ export interface StudentProcessStatusParams {
 }
 
 export interface UpdateStudentNotesParams {
+    expectedNotes: string | null;
     userId: string;
     notes: string | null;
 }

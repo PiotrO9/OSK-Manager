@@ -77,7 +77,10 @@ export function useStudentsApi() {
             'PATCH',
             buildStudentPath(userId),
             {
-                body: { notes: params.notes },
+                body: {
+                    notes: params.notes,
+                    expectedNotes: params.expectedNotes,
+                },
                 fallbackMessage: 'Nie udało się zapisać notatki.',
             },
         );
