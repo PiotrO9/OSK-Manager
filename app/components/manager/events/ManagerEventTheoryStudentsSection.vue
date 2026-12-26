@@ -104,9 +104,8 @@ const allEligibleStudentsSelected = computed(() => {
                     class="text-muted-foreground border-border rounded-md border border-dashed px-3 py-2 text-sm"
                     role="status"
                 >
-                    Ten blok nie ma przypisanego kursu (
-                    <code class="text-xs">courseId</code>
-                    ) — lista kursantów jest niedostępna.
+                    Do tych zajęć nie przypisano kursu, dlatego lista kursantów
+                    jest niedostępna.
                 </p>
                 <p
                     v-else-if="isTheoryEligibleLoading"

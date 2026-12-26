@@ -320,3 +320,60 @@ for (const width of [390, 1440]) {
         ).toHaveText('10:45');
     });
 }
+
+for (const width of [390, 1440]) {
+    test(`missing course explanation at ${width}px`, async ({
+        page,
+        context,
+        baseURL,
+    }) => {
+        await authenticateMockUser(context, baseURL!, 'MANAGER');
+        await page.setViewportSize({ width, height: 900 });
+        let courseId: string | null = null;
+
+        await page.route(`**/api/events/${eventId}`, (route) =>
+            route.fulfill({
+                json: {
+                    success: true,
+                    data: {
+                        event: {
+                            ...event,
+                            type: 'THEORY',
+                            vehicleId: null,
+                            courseId,
+                            studentUserIds: [],
+                        },
+                    },
+                },
+            }),
+        );
+        await page.route('**/api/events/*/students', (route) =>
+            route.fulfill({
+                json: { success: true, data: { studentUserIds: [] } },
+            }),
+        );
+        await page.goto(`/menedzer/wydarzenia/${eventId}/edytuj`);
+        const message = page.getByText(
+            'Do tych zajęć nie przypisano kursu, dlatego lista kursantów jest niedostępna.',
+            { exact: true },
+        );
+
+        await expect(message).toBeVisible();
+        expect(
+            await message.evaluate(
+                (el) =>
+                    el.scrollWidth <= el.clientWidth &&
+                    el.scrollHeight <= el.clientHeight,
+            ),
+        ).toBe(true);
+        courseId = schoolId;
+        const eligible = page.waitForRequest(
+            '**/api/events/*/eligible-students*',
+        );
+
+        await page.reload();
+        await eligible;
+        await expect(page.getByText('Kurs:', { exact: true })).toBeVisible();
+        await expect(message).toHaveCount(0);
+    });
+}
