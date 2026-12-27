@@ -138,6 +138,7 @@ describe('course body parsers', () => {
         expect(
             parseCoursePatchInstructorBody({
                 name: '  Nowy kurs  ',
+                expectedName: 'Kurs B',
                 category: 'B',
                 kind: 'THEORY_GROUP',
                 totalHours: 32,
@@ -149,6 +150,7 @@ describe('course body parsers', () => {
         ).toEqual({
             record: {
                 name: 'Nowy kurs',
+                expectedName: 'Kurs B',
                 category: 'B',
                 kind: 'THEORY_GROUP',
                 totalHours: 32,

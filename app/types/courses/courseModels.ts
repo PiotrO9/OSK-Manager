@@ -64,6 +64,7 @@ export interface CoursePatchInstructorPayload {
 }
 
 export interface CoursePatchPayload {
+    expectedName?: string;
     instructorId?: string | null;
     name?: string;
     category?: string;

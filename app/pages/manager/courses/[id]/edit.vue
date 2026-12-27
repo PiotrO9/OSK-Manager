@@ -8,6 +8,7 @@ import type {
 import type { InstructorListItem } from '~/types/instructors/instructor';
 import { resolveInstructorProfileIdForCourseSelection } from '~/types/instructors/instructor';
 import { buildCoursePatchPayload } from '~/utils/courses/buildCoursePatchPayload';
+import { getApiErrorStatusCode } from '~/utils/api/apiEnvelope';
 import { getApiFetchErrorMessage } from '~/utils/api/apiFetchErrorMessage';
 
 definePageMeta({ layout: 'app-shell', middleware: ['manager'] });
@@ -27,6 +28,9 @@ const instructors = ref<InstructorListItem[]>([]);
 const isLoading = ref(true);
 const loadError = ref<string | null>(null);
 const saveError = ref<string | null>(null);
+const conflictingName = ref<string | null>(null);
+const checkingName = ref(false);
+const saving = computed(() => isPatchLoading.value || checkingName.value);
 const isSaved = ref(false);
 
 const courseId = computed(() => String(route.params.id ?? ''));
@@ -63,6 +67,8 @@ async function load() {
     isLoading.value = true;
     loadError.value = null;
     course.value = null;
+    conflictingName.value = null;
+    saveError.value = null;
 
     try {
         const loadedCourse = await fetchById(courseId.value);
@@ -97,8 +103,15 @@ async function load() {
 onMounted(() => void load());
 watch(courseId, () => void load());
 
+function resolveName() {
+    if (!course.value || conflictingName.value === null) return;
+
+    course.value.name = conflictingName.value;
+    conflictingName.value = null;
+}
+
 async function handleSubmit(payload: CourseCreatePayload) {
-    if (!course.value || isPatchLoading.value) return;
+    if (!course.value || saving.value || conflictingName.value !== null) return;
 
     saveError.value = null;
 
@@ -125,6 +138,32 @@ async function handleSubmit(payload: CourseCreatePayload) {
         });
         await navigateTo(detailPath.value, { replace: true });
     } catch (error) {
+        if (
+            changes.name !== undefined &&
+            getApiErrorStatusCode(error) === 409
+        ) {
+            checkingName.value = true;
+
+            try {
+                const latest = await fetchById(current.id);
+
+                if (course.value !== current) return;
+
+                if (latest.name !== current.name) {
+                    conflictingName.value = latest.name;
+
+                    return;
+                }
+            } catch {
+                saveError.value =
+                    'Nie udało się pobrać aktualnej nazwy. Szkic został zachowany. Spróbuj ponownie.';
+
+                return;
+            } finally {
+                checkingName.value = false;
+            }
+        }
+
         saveError.value = getApiFetchErrorMessage(
             error,
             'Nie udało się zapisać zmian kursu.',
@@ -144,10 +183,10 @@ async function handleSubmit(payload: CourseCreatePayload) {
                     v-if="course"
                     type="submit"
                     form="course-edit-form"
-                    :disabled="isPatchLoading"
-                    :aria-busy="isPatchLoading"
+                    :disabled="saving || conflictingName !== null"
+                    :aria-busy="saving"
                 >
-                    {{ isPatchLoading ? 'Zapisywanie…' : 'Zapisz zmiany' }}
+                    {{ saving ? 'Zapisywanie…' : 'Zapisz zmiany' }}
                 </UiButton>
             </template>
         </PageHeader>
@@ -180,11 +219,13 @@ async function handleSubmit(payload: CourseCreatePayload) {
                 :instructors="instructors"
                 :is-instructors-loading="false"
                 :instructors-load-error="null"
-                :is-saving="isPatchLoading"
+                :is-saving="saving"
+                :conflicting-name="conflictingName"
                 :is-created="isSaved"
                 :api-error="saveError"
                 :initial-course="course"
                 :initial-instructor-id="initialInstructorId"
+                @resolve-name="resolveName"
                 @submit="handleSubmit"
             />
         </template>

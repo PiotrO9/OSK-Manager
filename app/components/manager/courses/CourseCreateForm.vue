@@ -23,12 +23,14 @@ const props = defineProps<{
     isSaving: boolean;
     isCreated: boolean;
     apiError: string | null;
+    conflictingName?: string | null;
     initialCourse?: CourseDetail;
     initialInstructorId?: string;
 }>();
 
 const emit = defineEmits<{
     submit: [payload: CourseCreatePayload];
+    resolveName: [];
     retryInstructors: [];
 }>();
 
@@ -129,6 +131,23 @@ onBeforeUnmount(() =>
 );
 onBeforeUnmount(() => finishLeaveDecision(false));
 
+const conflictPanel = useTemplateRef<HTMLElement>('conflictPanel');
+
+watch(
+    () => props.conflictingName,
+    () => conflictPanel.value?.focus(),
+    { flush: 'post' },
+);
+
+function chooseName(useCurrent: boolean) {
+    if (props.conflictingName == null) return;
+
+    if (useCurrent) nameModel.value = props.conflictingName;
+
+    emit('resolveName');
+    void submitForm();
+}
+
 async function submitForm() {
     if (!handleSubmit()) {
         await nextTick();
@@ -147,7 +166,11 @@ async function submitForm() {
         ref="formElement"
         class="border-border bg-background overflow-hidden rounded-2xl border shadow-sm"
         novalidate
-        @submit.prevent="submitForm"
+        @submit.prevent="
+            props.conflictingName == null
+                ? submitForm()
+                : conflictPanel?.focus()
+        "
     >
         <div
             class="border-border flex flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:items-start sm:justify-between md:px-5"
@@ -165,6 +188,35 @@ async function submitForm() {
         </div>
 
         <div class="space-y-5 px-4 py-5 md:px-5">
+            <section
+                v-if="props.conflictingName != null"
+                ref="conflictPanel"
+                tabindex="-1"
+                aria-labelledby="name-conflict-title"
+                class="border-border bg-muted space-y-3 rounded-xl border p-4 text-sm [overflow-wrap:anywhere]"
+            >
+                <h3 id="name-conflict-title" class="font-semibold">
+                    Nazwa kursu zmieniła się podczas edycji
+                </h3>
+                <p>Wybierz nazwę, z którą zapisać zmiany.</p>
+                <p>
+                    <strong>Aktualna nazwa</strong><br />{{
+                        props.conflictingName
+                    }}
+                </p>
+                <p><strong>Twój szkic</strong><br />{{ nameModel }}</p>
+                <div class="flex flex-wrap gap-2">
+                    <UiButton
+                        type="button"
+                        variant="outline"
+                        @click="chooseName(true)"
+                        >Zachowaj aktualną nazwę</UiButton
+                    >
+                    <UiButton type="button" @click="chooseName(false)"
+                        >Zapisz moją nazwę</UiButton
+                    >
+                </div>
+            </section>
             <p
                 v-if="apiError"
                 class="text-destructive text-sm"
@@ -276,7 +328,7 @@ async function submitForm() {
 
         <CourseCreateFormActions
             :is-saving="isSaving"
-            :is-blocked="isFormBlocked"
+            :is-blocked="isFormBlocked || props.conflictingName != null"
             :is-editing="Boolean(props.initialCourse)"
             :cancel-to="
                 props.initialCourse

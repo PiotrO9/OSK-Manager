@@ -11,7 +11,10 @@ export function buildCoursePatchPayload(
 ): CoursePatchPayload {
     const changes: CoursePatchPayload = {};
 
-    if (payload.name !== current.name) changes.name = payload.name;
+    if (payload.name !== current.name) {
+        changes.name = payload.name;
+        changes.expectedName = current.name;
+    }
 
     if (payload.category !== current.category)
         changes.category = payload.category;

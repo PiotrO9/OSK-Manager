@@ -22,6 +22,12 @@ const draft: CourseCreatePayload = {
 };
 
 describe('course edit changes', () => {
+    it('guards only a changed name with its original value', () => {
+        expect(
+            buildCoursePatchPayload(practical, { ...draft, name: 'B2' }, ''),
+        ).toEqual({ name: 'B2', expectedName: 'Kurs B' });
+    });
+
     it('omits unchanged fields of practical and theory courses, including empty optional dates', () => {
         expect(buildCoursePatchPayload(practical, draft, '')).toEqual({});
         expect(

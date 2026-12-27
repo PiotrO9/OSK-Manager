@@ -8,6 +8,7 @@ const coursePatchRecordSchema = z.custom<Record<string, unknown>>(
 export interface BffCoursePatchInstructorBody {
     instructorId?: string | null;
     name?: string;
+    expectedName?: string;
     category?: string;
     kind?: 'THEORY_GROUP' | 'PRACTICAL' | 'EXTRA';
     totalHours?: number;
@@ -41,6 +42,13 @@ export function parseCoursePatchInstructorBody(
             return { error: `Nieprawidłowe pole ${key}.` };
 
         record[key] = value.trim();
+    }
+
+    if (record.name !== undefined) {
+        if (typeof coursePatchRecord.expectedName !== 'string')
+            return { error: 'Brakuje poprzedniej nazwy kursu.' };
+
+        record.expectedName = coursePatchRecord.expectedName;
     }
 
     if ('kind' in coursePatchRecord) {

@@ -110,6 +110,12 @@ export function bffMockCoursesPatch(
     if (!existing)
         throw createError({ statusCode: 404, message: 'Kurs nie istnieje.' });
 
+    if (record.name !== undefined && existing.name !== record.expectedName)
+        throw createError({
+            statusCode: 409,
+            message: 'Nazwa kursu zmieniła się od otwarcia formularza.',
+        });
+
     if (record.instructorId) {
         if (
             !mockInstructorBelongsToSchool(

@@ -11,7 +11,11 @@ defineProps<{
 </script>
 
 <template>
-    <PageHeader :title="title" :description="description">
+    <PageHeader
+        class="[&_h1]:wrap-anywhere"
+        :title="title"
+        :description="description"
+    >
         <template #actions>
             <UiButton
                 as-child
