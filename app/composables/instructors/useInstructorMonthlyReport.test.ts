@@ -9,6 +9,7 @@ import {
 
 const request = vi.fn();
 const download = vi.fn();
+const refreshAccessToken = vi.fn();
 let scope = effectScope();
 const report = { reportVersion: 'first', month: '2026-11', schoolId: 'school' };
 
@@ -19,6 +20,7 @@ beforeEach(() => {
     vi.stubGlobal('watch', watch);
     vi.stubGlobal('requestBffData', request);
     vi.stubGlobal('fetch', download);
+    vi.stubGlobal('useAuthSession', () => ({ refreshAccessToken }));
 });
 afterEach(() => {
     scope.stop();
@@ -95,4 +97,50 @@ it('distinguishes a read failure from an empty report', async () => {
     state.refresh();
     await vi.waitFor(() => expect(state.report.value?.rows).toEqual([]));
     expect(state.loadError.value).toBe('');
+});
+
+it.each([false, true])(
+    'stops after unauthorized CSV when refresh succeeds=%s but access remains denied',
+    async (renewed) => {
+        request.mockResolvedValue(report);
+        download.mockResolvedValue(new Response(null, { status: 401 }));
+        refreshAccessToken.mockResolvedValue(renewed);
+        const state = scope.run(() =>
+            useInstructorMonthlyReport(ref('me'), ref('school')),
+        )!;
+
+        await vi.waitFor(() => expect(state.report.value).toEqual(report));
+        await state.downloadCsv();
+        expect(refreshAccessToken).toHaveBeenCalledTimes(1);
+        expect(download).toHaveBeenCalledTimes(renewed ? 2 : 1);
+        expect(state.downloadError.value).toContain('Zaloguj');
+        expect(state.exporting.value).toBe(false);
+    },
+);
+
+it('downloads the same CSV once after renewing access', async () => {
+    request.mockResolvedValue(report);
+    download
+        .mockResolvedValueOnce(new Response(null, { status: 401 }))
+        .mockResolvedValueOnce(
+            new Response('csv', { headers: { 'Content-Type': 'text/csv' } }),
+        );
+    refreshAccessToken.mockResolvedValue(true);
+    const click = vi.fn();
+
+    vi.stubGlobal('document', {
+        createElement: () => ({ click, remove: vi.fn() }),
+        body: { append: vi.fn() },
+    });
+    const state = scope.run(() =>
+        useInstructorMonthlyReport(ref('me'), ref('school')),
+    )!;
+
+    await vi.waitFor(() => expect(state.report.value).toEqual(report));
+    await Promise.all([state.downloadCsv(), state.downloadCsv()]);
+    expect(refreshAccessToken).toHaveBeenCalledTimes(1);
+    expect(download).toHaveBeenCalledTimes(2);
+    expect(download.mock.calls[1]).toEqual(download.mock.calls[0]);
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(state.downloadError.value).toBe('');
 });

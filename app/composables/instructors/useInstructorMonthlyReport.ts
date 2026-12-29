@@ -10,6 +10,7 @@ export function useInstructorMonthlyReport(
     instructorId: Readonly<Ref<string>>,
     schoolId: Readonly<Ref<string>>,
 ) {
+    const { refreshAccessToken } = useAuthSession();
     const month = shallowRef(currentReportMonth());
     const status = shallowRef<MonthlyReportStatus | 'all'>('all');
     const report = shallowRef<InstructorMonthlyReport | null>(null);
@@ -83,16 +84,32 @@ export function useInstructorMonthlyReport(
         downloadError.value = '';
 
         try {
-            const response = await fetch(
-                `${
-                    endpoint.value
-                }&format=csv&reportVersion=${encodeURIComponent(
-                    data.reportVersion,
-                )}`,
-                { signal: request.signal, credentials: 'same-origin' },
-            );
+            const urlPath = `${endpoint.value}&format=csv&reportVersion=${encodeURIComponent(data.reportVersion)}`;
+            const fetchCsv = () =>
+                fetch(urlPath, {
+                    signal: request.signal,
+                    credentials: 'same-origin',
+                });
+            let response = await fetchCsv();
 
             if (request.signal.aborted) return;
+
+            if (response.status === 401) {
+                const renewed = await refreshAccessToken();
+
+                if (request.signal.aborted) return;
+
+                if (renewed) response = await fetchCsv();
+
+                if (request.signal.aborted) return;
+
+                if (response.status === 401) {
+                    downloadError.value =
+                        'Sesja wygasła. Zaloguj się ponownie, aby pobrać CSV.';
+
+                    return;
+                }
+            }
 
             if (response.status === 409) {
                 stale.value = true;
